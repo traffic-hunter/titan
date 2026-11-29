@@ -10,6 +10,9 @@ import org.traffichunter.titan.core.spi.RuntimeLauncher;
 
 class MonitorRuntimeLauncherTest {
 
+    private static final ServerSettings SERVER =
+            new ServerSettings(ServerSettings.Transport.TCP, null, 61613, 1, null, null, null, null);
+
     @Test
     void runtime_launcher_is_discoverable_by_service_loader() {
         List<RuntimeLauncher> launchers = RuntimeLauncher.load();
@@ -19,12 +22,9 @@ class MonitorRuntimeLauncherTest {
     }
 
     @Test
-    void runtime_launcher_stays_idle_when_monitor_is_disabled() {
-        MonitorRuntimeLauncher launcher = new MonitorRuntimeLauncher();
-        ServerSettings server = new ServerSettings(
-                ServerSettings.Transport.TCP, null, 61613, 1, null, null, null, null);
-        Settings settings = new Settings(server, Settings.MonitorSettings.disabled(), null);
+    void runtime_launcher_stays_idle_when_monitor_and_otel_are_disabled() {
+        Settings settings = new Settings(SERVER, Settings.MonitorSettings.disabled(), null);
 
-        assertThat(launcher.start(settings, List.of())).isEmpty();
+        assertThat(new MonitorRuntimeLauncher().start(settings, List.of())).isEmpty();
     }
 }
