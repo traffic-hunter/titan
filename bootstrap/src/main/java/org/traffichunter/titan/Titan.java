@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan;
 
+import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Configurations;
 import org.traffichunter.titan.bootstrap.TitanBootstrap;
 
@@ -25,10 +26,18 @@ import org.traffichunter.titan.bootstrap.TitanBootstrap;
  * and leaves all startup work to {@link TitanBootstrap}. Embedded tests and
  * other launchers call {@link TitanBootstrap} too, so they start the same way
  * as this main method.</p>
+ *
+ * <p>If startup fails, the process exits with status 1. The shutdown hook then
+ * closes whatever had already started, so no server is left listening.</p>
  */
 public class Titan {
 
     public static void main(String[] args) {
-        TitanBootstrap.run(Configurations.environment());
+        try {
+            TitanBootstrap.run(Configurations.environment());
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger(Titan.class).error("Titan failed to start", e);
+            System.exit(1);
+        }
     }
 }

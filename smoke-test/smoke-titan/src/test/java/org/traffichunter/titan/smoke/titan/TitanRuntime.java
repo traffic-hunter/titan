@@ -78,6 +78,24 @@ final class TitanRuntime implements AutoCloseable {
     }
 
     void start(TitanSmokeTransport transport, int maxFrameLength) throws Exception {
+        launch(transport, maxFrameLength);
+        awaitReady();
+    }
+
+    /**
+     * Starts the server on {@code port}, which the caller keeps busy, and returns the
+     * process exit status. Fails if the process is still running after {@code timeout}.
+     */
+    int startOnBusyPort(TitanSmokeTransport transport, int port, Duration timeout) throws Exception {
+        this.port = port;
+        launch(transport, 1_048_576);
+        if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            throw new IllegalStateException("Titan process kept running after a failed startup:\n" + logs());
+        }
+        return process.exitValue();
+    }
+
+    private void launch(TitanSmokeTransport transport, int maxFrameLength) throws Exception {
         if (isRunning()) {
             throw new IllegalStateException("Titan server is already running");
         }
@@ -106,8 +124,6 @@ final class TitanRuntime implements AutoCloseable {
         ).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
                 .start();
-
-        awaitReady();
     }
 
     void restart() throws Exception {

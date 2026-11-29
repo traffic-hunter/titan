@@ -15,7 +15,10 @@
  */
 package org.traffichunter.titan.smoke.titan;
 
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +55,16 @@ class TitanLifecycleSmokeTest {
 
         assertThat(runtime.stop()).as("packaged Titan process must terminate").isTrue();
         assertThat(runtime.isRunning()).isFalse();
+    }
+
+    @Test
+    void packaged_server_exits_with_status_1_when_startup_fails(TitanRuntime runtime) throws Exception {
+        try (ServerSocket busy = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            int status = runtime.startOnBusyPort(TitanSmokeTransport.TCP, busy.getLocalPort(), Duration.ofSeconds(15));
+
+            assertThat(status).as("exit status:\n%s", runtime.logs()).isEqualTo(1);
+            assertThat(runtime.logs()).contains("Titan failed to start");
+        }
     }
 
     @ParameterizedTest(name = "explicit disconnect, transport={0}")

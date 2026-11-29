@@ -97,6 +97,7 @@ public class TitanApplication implements ApplicationStarter {
                             server
                     ));
             server.start();
+            SHUTDOWN_HOOK.addShutdownCallback(GlobalShutdownHook.SERVER_ORDER, server::stop);
             log.info("Started TitanServer at {}", server.name());
             managedServers.add(server);
         });
@@ -110,10 +111,6 @@ public class TitanApplication implements ApplicationStarter {
                 launcher.start(settings, List.copyOf(managedServers))
                         .forEach(closeable -> SHUTDOWN_HOOK.addShutdownCallback(
                                 GlobalShutdownHook.RUNTIME_ORDER, () -> closeQuietly(closeable)))
-        );
-
-        managedServers.forEach(managedServer ->
-                SHUTDOWN_HOOK.addShutdownCallback(GlobalShutdownHook.SERVER_ORDER, managedServer::stop)
         );
     }
 
