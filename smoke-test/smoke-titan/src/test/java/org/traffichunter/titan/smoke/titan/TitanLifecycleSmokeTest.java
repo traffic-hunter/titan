@@ -15,8 +15,14 @@
  */
 package org.traffichunter.titan.smoke.titan;
 
+import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -64,6 +70,37 @@ class TitanLifecycleSmokeTest {
 
             assertThat(status).as("exit status:\n%s", runtime.logs()).isEqualTo(1);
             assertThat(runtime.logs()).contains("Failed bootstrapping titan");
+        }
+    }
+
+    @Test
+    void packaged_server_runs_monitor_http_and_otlp_export_together(TitanRuntime runtime) throws Exception {
+        LinkedBlockingQueue<String> requests = new LinkedBlockingQueue<>();
+        HttpServer receiver = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        receiver.createContext("/", exchange -> {
+            byte[] body = exchange.getRequestBody().readAllBytes();
+            requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + " "
+                    + new String(body, StandardCharsets.ISO_8859_1));
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        receiver.start();
+        try (HttpClient http = HttpClient.newHttpClient()) {
+            int monitorPort = TitanRuntime.availablePort();
+            runtime.monitor(monitorPort, "http://127.0.0.1:" + receiver.getAddress().getPort());
+            runtime.start(TitanSmokeTransport.TCP);
+
+            assertThat(requests.poll(10, TimeUnit.SECONDS))
+                    .as("OTLP request from the packaged server:\n%s", runtime.logs())
+                    .startsWith("POST /v1/metrics ")
+                    .contains("titan.channel.write.buffer.count", "titan.queue.pending.bytes");
+            HttpRequest health = HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + monitorPort + "/titan/monitor/health")).build();
+            await().atMost(10, TimeUnit.SECONDS).ignoreExceptions().untilAsserted(() ->
+                    assertThat(http.send(health, HttpResponse.BodyHandlers.discarding()).statusCode())
+                            .isEqualTo(200));
+        } finally {
+            receiver.stop(0);
         }
     }
 

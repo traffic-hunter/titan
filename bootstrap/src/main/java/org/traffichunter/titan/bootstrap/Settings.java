@@ -57,7 +57,8 @@ public record Settings(
             String host,
             int port,
             String token,
-            int threadPoolSize
+            int threadPoolSize,
+            OtelSettings otel
     ) {
 
         public static MonitorSettings disabled() {
@@ -71,11 +72,34 @@ public record Settings(
                 @Nullable String token,
                 int threadPoolSize
         ) {
+            this(enabled, host, port, token, threadPoolSize, null);
+        }
+
+        public MonitorSettings(
+                boolean enabled,
+                @Nullable String host,
+                int port,
+                @Nullable String token,
+                int threadPoolSize,
+                @Nullable OtelSettings otel
+        ) {
             this.enabled = enabled;
             this.host = host == null || host.isBlank() ? "127.0.0.1" : host;
             this.port = port <= 0 || port > 65535 ? 7777 : port;
             this.token = token == null ? "" : token;
             this.threadPoolSize = threadPoolSize <= 0 ? 8 : threadPoolSize;
+            this.otel = otel == null ? OtelSettings.disabled() : otel;
+        }
+    }
+
+    /**
+     * OTLP metrics export. It does not depend on the monitor HTTP server being enabled.
+     * Exporter details come from the standard {@code OTEL_*} environment variables.
+     */
+    public record OtelSettings(boolean enabled) {
+
+        public static OtelSettings disabled() {
+            return new OtelSettings(false);
         }
     }
 

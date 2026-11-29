@@ -27,7 +27,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.net.TlsOptions;
@@ -52,11 +54,13 @@ final class TitanRuntime implements AutoCloseable {
     private static final String KEY_STORE_PASSWORD = "changeit";
 
     private final List<TitanClient> clients = new ArrayList<>();
+    private final Map<String, String> environment = new HashMap<>();
     private final Path directory;
     private final Path configuration;
     private final Path log;
     private final Path keyStore;
     private String keyStoreResource = "/tls/titan-test.p12";
+    private String monitorSection = "";
     private Process process;
     private TitanSmokeTransport transport;
     private int maxFrameLength;
@@ -115,15 +119,16 @@ final class TitanRuntime implements AutoCloseable {
         }
 
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        process = new ProcessBuilder(
+        ProcessBuilder builder = new ProcessBuilder(
                 java.toString(),
                 "-Dtitan.environment.path=" + configuration,
                 "-Dtitan.banner.mode=off",
                 "-jar",
                 jar.toString()
         ).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
-                .start();
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
+        builder.environment().putAll(environment);
+        process = builder.start();
     }
 
     void restart() throws Exception {
@@ -132,6 +137,23 @@ final class TitanRuntime implements AutoCloseable {
         }
         stop();
         start(transport, maxFrameLength);
+    }
+
+    /**
+     * Serves the monitor HTTP API on {@code httpPort} and exports metrics over OTLP to
+     * {@code otlpEndpoint} every 200 ms. Call before {@link #start}.
+     */
+    void monitor(int httpPort, String otlpEndpoint) {
+        monitorSection = """
+                  monitor:
+                    enabled: true
+                    host: %s
+                    port: %d
+                    otel:
+                      enabled: true
+                """.formatted(HOST, httpPort);
+        environment.put("OTEL_EXPORTER_OTLP_ENDPOINT", otlpEndpoint);
+        environment.put("OTEL_METRIC_EXPORT_INTERVAL", "200");
     }
 
     /** Uses another key store resource for TLS transports. Call before {@link #start}. */
@@ -283,6 +305,7 @@ final class TitanRuntime implements AutoCloseable {
                 .replace("${host}", HOST)
                 .replace("${port}", Integer.toString(port))
                 .replace("${maxFrameLength}", Integer.toString(maxFrameLength))
+                .replace("${monitor}", monitorSection)
                 .replace("${tls}", transport.isTls() ? tlsSection() : "");
     }
 
@@ -304,7 +327,7 @@ final class TitanRuntime implements AutoCloseable {
         }
     }
 
-    private static int availablePort() throws IOException {
+    static int availablePort() throws IOException {
         try (ServerSocket socket = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             return socket.getLocalPort();
         }

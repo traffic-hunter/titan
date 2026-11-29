@@ -1,7 +1,8 @@
 # Monitoring and CLI
 
 Titan exposes a local HTTP monitor and a terminal-first CLI for inspecting a
-running node.
+running node. To send metrics to an OpenTelemetry collector instead, see
+[OpenTelemetry metrics](opentelemetry.md).
 
 ## Enable the monitor
 
