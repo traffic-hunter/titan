@@ -14,13 +14,13 @@ package org.traffichunter.titan.monitor.model;
  * @param subscriptions active subscriptions
  * @author yun
  */
-public record ConnectionSnapshot(
+public record ConnectionMetricModel(
         long connections,
         long acceptedConnections,
         long closedConnections,
         long sessions,
         long subscriptions
-) {
+) implements MetricModel {
 
-    public static final ConnectionSnapshot EMPTY = new ConnectionSnapshot(0, 0, 0, 0, 0);
+    public static final ConnectionMetricModel EMPTY = new ConnectionMetricModel(0, 0, 0, 0, 0);
 }

@@ -18,12 +18,13 @@ package org.traffichunter.titan.monitor.jmx.thread;
 import org.traffichunter.titan.core.util.management.ResourceDetector;
 import org.traffichunter.titan.core.util.management.ThreadResource;
 import org.traffichunter.titan.core.util.management.ThreadResourceDetector;
-import org.traffichunter.titan.monitor.jmx.JmxMbeanCollector;
+import org.traffichunter.titan.monitor.MetricCollector;
+import org.traffichunter.titan.monitor.model.ThreadMetricModel;
 
 /**
  * @author yungwang-o
  */
-public final class JmxThreadMbeanCollector implements JmxMbeanCollector<ThreadData> {
+public final class JmxThreadMbeanCollector implements MetricCollector<ThreadMetricModel> {
 
     private final ResourceDetector<ThreadResource> resourceDetector;
 
@@ -36,19 +37,9 @@ public final class JmxThreadMbeanCollector implements JmxMbeanCollector<ThreadDa
     }
 
     @Override
-    public CollectorType getCollectorType() {
-        return CollectorType.THREAD;
-    }
-
-    @Override
-    public Class<ThreadData> getDataType() {
-        return ThreadData.class;
-    }
-
-    @Override
-    public ThreadData collect() {
+    public ThreadMetricModel collect() {
         ThreadResource thread = resourceDetector.detect();
-        return new ThreadData(
+        return new ThreadMetricModel(
                 thread.threadCount(),
                 thread.peakThreadCount(),
                 thread.totalStartedThreadCount()

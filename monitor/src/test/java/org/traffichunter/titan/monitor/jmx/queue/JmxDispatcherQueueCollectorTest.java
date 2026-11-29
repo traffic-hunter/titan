@@ -28,7 +28,7 @@ class JmxDispatcherQueueCollectorTest {
         queue.pause();
         DispatcherQueueMbeans.register(server, queue);
 
-        List<QueueSnapshot> queues = new JmxDispatcherQueueCollector(server).collect();
+        List<QueueSnapshot> queues = new JmxDispatcherQueueCollector(server).collect().queues();
 
         assertThat(queues).containsExactly(new QueueSnapshot("/queue/orders", 1, 5, 10, 8, true));
     }

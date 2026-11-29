@@ -18,12 +18,13 @@ package org.traffichunter.titan.monitor.jmx.heap;
 import org.traffichunter.titan.core.util.management.HeapResource;
 import org.traffichunter.titan.core.util.management.HeapResourceDetector;
 import org.traffichunter.titan.core.util.management.ResourceDetector;
-import org.traffichunter.titan.monitor.jmx.JmxMbeanCollector;
+import org.traffichunter.titan.monitor.MetricCollector;
+import org.traffichunter.titan.monitor.model.HeapMetricModel;
 
 /**
  * @author yungwang-o
  */
-public final class JmxHeapMbeanCollector implements JmxMbeanCollector<HeapData> {
+public final class JmxHeapMbeanCollector implements MetricCollector<HeapMetricModel> {
 
     private final ResourceDetector<HeapResource> resourceDetector;
 
@@ -36,18 +37,8 @@ public final class JmxHeapMbeanCollector implements JmxMbeanCollector<HeapData> 
     }
 
     @Override
-    public CollectorType getCollectorType() {
-        return CollectorType.HEAP;
-    }
-
-    @Override
-    public Class<HeapData> getDataType() {
-        return HeapData.class;
-    }
-
-    @Override
-    public HeapData collect() {
+    public HeapMetricModel collect() {
         HeapResource heap = resourceDetector.detect();
-        return new HeapData(heap.init(), heap.used(), heap.committed(), heap.max());
+        return new HeapMetricModel(heap.init(), heap.used(), heap.committed(), heap.max());
     }
 }

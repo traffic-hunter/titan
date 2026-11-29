@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import javax.management.MBeanServer;
 import javax.management.MBeanServerFactory;
 import javax.management.StandardMBean;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.codec.json.Json;
+import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbean;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbeans;
 import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
@@ -19,7 +21,7 @@ import org.traffichunter.titan.monitor.jmx.cpu.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.heap.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.jmx.thread.JmxThreadMbeanCollector;
-import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
+import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 
 class MonitoringSnapshotServiceTest {
@@ -31,13 +33,15 @@ class MonitoringSnapshotServiceTest {
                 Clock.fixed(startedAt.plusSeconds(5), ZoneOffset.UTC),
                 startedAt,
                 "0.6.1",
-                new JmxCpuMbeanCollector(),
-                new JmxHeapMbeanCollector(),
-                new JmxThreadMbeanCollector(),
-                new JmxChannelWriteBufferCollector(() -> new org.traffichunter.titan.core.util.management.ChannelWriteBufferResource(2, 128, 1)),
-                new JmxSlowConsumerCollector(() -> 3),
-                new JmxDispatcherQueueCollector(),
-                new JmxConnectionCollector(() -> new ConnectionSnapshot(4, 10, 6, 3, 8))
+                List.of(
+                        new JmxCpuMbeanCollector(),
+                        new JmxHeapMbeanCollector(),
+                        new JmxThreadMbeanCollector(),
+                        new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)),
+                        new JmxSlowConsumerCollector(() -> 3),
+                        new JmxDispatcherQueueCollector(),
+                        new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8))
+                )
         );
 
         MonitoringSnapshot snapshot = service.snapshot();
@@ -49,16 +53,35 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.channelWrites().pendingBytes()).isEqualTo(128);
         assertThat(snapshot.channelWrites().skippedMessages()).isEqualTo(3);
         assertThat(snapshot.queues()).isNotNull();
-        assertThat(snapshot.connections()).isEqualTo(new ConnectionSnapshot(4, 10, 6, 3, 8));
+        assertThat(snapshot.connections()).isEqualTo(new ConnectionMetricModel(4, 10, 6, 3, 8));
         assertThat(json).contains("\"server\"", "\"jvm\"", "\"channelWrites\"", "\"skippedMessages\":3", "\"queues\"",
                 "\"connections\":{\"connections\":4", "\"sessions\":3", "\"subscriptions\":8");
+    }
+
+    @Test
+    void sections_without_a_collector_stay_empty() {
+        Instant startedAt = Instant.parse("2026-06-06T00:00:00Z");
+        MonitoringSnapshotService service = new MonitoringSnapshotService(
+                Clock.fixed(startedAt, ZoneOffset.UTC),
+                startedAt,
+                "0.9.3",
+                List.of(new JmxSlowConsumerCollector(() -> 3))
+        );
+
+        MonitoringSnapshot snapshot = service.snapshot();
+
+        assertThat(snapshot.channelWrites().activeBuffers()).isZero();
+        assertThat(snapshot.channelWrites().skippedMessages()).isEqualTo(3);
+        assertThat(snapshot.jvm().cpu()).isNull();
+        assertThat(snapshot.queues()).isEmpty();
+        assertThat(snapshot.connections()).isEqualTo(ConnectionMetricModel.EMPTY);
     }
 
     @Test
     void connection_collector_reads_the_connection_mbean() throws Exception {
         MBeanServer server = MBeanServerFactory.newMBeanServer();
         JmxConnectionCollector collector = new JmxConnectionCollector(server);
-        assertThat(collector.collect()).isEqualTo(ConnectionSnapshot.EMPTY);
+        assertThat(collector.collect()).isEqualTo(ConnectionMetricModel.EMPTY);
 
         ConnectionMetricsMbean metrics = new ConnectionMetricsMbean() {
             @Override public long getConnections() { return 2; }
@@ -69,6 +92,6 @@ class MonitoringSnapshotServiceTest {
         };
         server.registerMBean(new StandardMBean(metrics, ConnectionMetricsMbean.class), ConnectionMetricsMbeans.objectName());
 
-        assertThat(collector.collect()).isEqualTo(new ConnectionSnapshot(2, 5, 3, 1, 7));
+        assertThat(collector.collect()).isEqualTo(new ConnectionMetricModel(2, 5, 3, 1, 7));
     }
 }

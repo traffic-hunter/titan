@@ -7,7 +7,7 @@ public record MonitoringSnapshot(
         JvmSnapshot jvm,
         ChannelWriteSnapshot channelWrites,
         List<QueueSnapshot> queues,
-        ConnectionSnapshot connections
+        ConnectionMetricModel connections
 ) {
 
     public MonitoringSnapshot(
@@ -16,7 +16,7 @@ public record MonitoringSnapshot(
             ChannelWriteSnapshot channelWrites,
             List<QueueSnapshot> queues
     ) {
-        this(server, jvm, channelWrites, queues, ConnectionSnapshot.EMPTY);
+        this(server, jvm, channelWrites, queues, ConnectionMetricModel.EMPTY);
     }
 
     public MonitoringSnapshot(ServerSnapshot server, JvmSnapshot jvm, List<QueueSnapshot> queues) {

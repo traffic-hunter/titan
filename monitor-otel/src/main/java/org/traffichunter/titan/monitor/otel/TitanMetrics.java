@@ -15,25 +15,27 @@
  */
 package org.traffichunter.titan.monitor.otel;
 
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.common.AttributesBuilder;
 import io.opentelemetry.api.metrics.BatchCallback;
 import io.opentelemetry.api.metrics.Meter;
 import io.opentelemetry.api.metrics.ObservableLongMeasurement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
-import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
-import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
-import org.traffichunter.titan.monitor.model.QueueSnapshot;
+import org.traffichunter.titan.monitor.MetricCollector;
+import org.traffichunter.titan.monitor.MetricDefinition;
+import org.traffichunter.titan.monitor.model.MetricModel;
 
 /**
- * Registers Titan's process-wide totals as asynchronous instruments.
+ * Registers the metrics each collector defines as asynchronous instruments.
  *
- * <p>One batch callback reads each monitor collector once per collection. Values are
- * recorded only after every collector succeeds, so a failed read skips the whole cycle.</p>
+ * <p>One batch callback reads each collector once per collection. Values are recorded only
+ * after every collector succeeds, so a failed read skips the whole cycle. Collectors that
+ * define no metrics are never read.</p>
  */
 final class TitanMetrics {
 
@@ -44,84 +46,72 @@ final class TitanMetrics {
     private TitanMetrics() {
     }
 
-    static BatchCallback register(
-            Meter meter,
-            JmxChannelWriteBufferCollector channelWriteCollector,
-            JmxSlowConsumerCollector slowConsumerCollector,
-            JmxDispatcherQueueCollector queueCollector,
-            JmxConnectionCollector connectionCollector
-    ) {
-        ObservableLongMeasurement writeBuffers = upDownCounter(meter,
-                "titan.channel.write.buffer.count", "{buffer}", "Open channel write buffers");
-        ObservableLongMeasurement writePendingBytes = upDownCounter(meter,
-                "titan.channel.write.pending.bytes", "By", "Bytes waiting to be written to sockets");
-        ObservableLongMeasurement nonWritableBuffers = upDownCounter(meter,
-                "titan.channel.write.non_writable.count", "{buffer}", "Write buffers above their high watermark");
-        ObservableLongMeasurement skippedDeliveries = counter(meter,
-                "titan.delivery.skipped", "{message}", "Deliveries skipped because the subscriber channel was not writable");
-        ObservableLongMeasurement queues = upDownCounter(meter,
-                "titan.queue.count", "{queue}", "Destination queues");
-        ObservableLongMeasurement pausedQueues = upDownCounter(meter,
-                "titan.queue.paused.count", "{queue}", "Queues refusing new messages");
-        ObservableLongMeasurement queuedMessages = upDownCounter(meter,
-                "titan.queue.pending.messages", "{message}", "Messages waiting in all queues");
-        ObservableLongMeasurement queuedBytes = upDownCounter(meter,
-                "titan.queue.pending.bytes", "By", "Payload bytes waiting in all queues");
-        ObservableLongMeasurement connections = upDownCounter(meter,
-                "titan.connection.count", "{connection}", "Open STOMP connections, with or without CONNECT");
-        ObservableLongMeasurement acceptedConnections = counter(meter,
-                "titan.connection.accepted", "{connection}", "STOMP connections accepted");
-        ObservableLongMeasurement closedConnections = counter(meter,
-                "titan.connection.closed", "{connection}", "STOMP connections closed");
-        ObservableLongMeasurement sessions = upDownCounter(meter,
-                "titan.session.count", "{session}", "Open STOMP connections that completed CONNECT");
-        ObservableLongMeasurement subscriptions = upDownCounter(meter,
-                "titan.subscription.count", "{subscription}", "Active STOMP subscriptions");
+    static BatchCallback register(Meter meter, List<MetricCollector<?>> collectors) {
+        List<MetricCollector<?>> exported = collectors.stream()
+                .filter(collector -> !collector.metrics().isEmpty())
+                .toList();
+        if (exported.isEmpty()) {
+            throw new IllegalArgumentException("No collector defines a metric");
+        }
 
+        // Definitions sharing a name differ only in attributes and record into one instrument.
+        Map<String, MetricDefinition<?>> first = new LinkedHashMap<>();
+        Map<String, ObservableLongMeasurement> instruments = new LinkedHashMap<>();
+        for (MetricCollector<?> collector : exported) {
+            for (MetricDefinition<?> definition : collector.metrics()) {
+                MetricDefinition<?> existing = first.putIfAbsent(definition.name(), definition);
+                if (existing == null) {
+                    instruments.put(definition.name(), instrument(meter, definition));
+                } else if (existing.kind() != definition.kind() || !existing.unit().equals(definition.unit())) {
+                    throw new IllegalStateException("Metric " + definition.name() + " has different kinds or units");
+                }
+            }
+        }
+
+        List<ObservableLongMeasurement> measurements = List.copyOf(instruments.values());
         return meter.batchCallback(() -> {
-            ChannelWriteSnapshot channelWrites;
-            long skipped;
-            List<QueueSnapshot> queueSnapshots;
-            ConnectionSnapshot connectionSnapshot;
+            List<Runnable> recordings = new ArrayList<>(exported.size());
             try {
-                channelWrites = channelWriteCollector.collect();
-                skipped = slowConsumerCollector.collect();
-                queueSnapshots = queueCollector.collect();
-                connectionSnapshot = connectionCollector.collect();
+                for (MetricCollector<?> collector : exported) {
+                    recordings.add(read(collector, instruments));
+                }
             } catch (RuntimeException e) {
                 log.warn("Skipped Titan metrics collection", e);
                 return;
             }
-
-            writeBuffers.record(channelWrites.activeBuffers());
-            writePendingBytes.record(channelWrites.pendingBytes());
-            nonWritableBuffers.record(channelWrites.nonWritableBuffers());
-            skippedDeliveries.record(skipped);
-            queues.record(queueSnapshots.size());
-            pausedQueues.record(queueSnapshots.stream().filter(QueueSnapshot::paused).count());
-            queuedMessages.record(queueSnapshots.stream().mapToLong(QueueSnapshot::size).sum());
-            queuedBytes.record(queueSnapshots.stream().mapToLong(QueueSnapshot::pendingBytes).sum());
-            connections.record(connectionSnapshot.connections());
-            acceptedConnections.record(connectionSnapshot.acceptedConnections());
-            closedConnections.record(connectionSnapshot.closedConnections());
-            sessions.record(connectionSnapshot.sessions());
-            subscriptions.record(connectionSnapshot.subscriptions());
-        }, writeBuffers, writePendingBytes, nonWritableBuffers, skippedDeliveries,
-                queues, pausedQueues, queuedMessages, queuedBytes,
-                connections, acceptedConnections, closedConnections, sessions, subscriptions);
+            recordings.forEach(Runnable::run);
+        }, measurements.getFirst(), measurements.subList(1, measurements.size()).toArray(ObservableLongMeasurement[]::new));
     }
 
-    private static ObservableLongMeasurement counter(Meter meter, String name, String unit, String description) {
-        return meter.counterBuilder(name)
-                .setUnit(unit)
-                .setDescription(description)
-                .buildObserver();
+    /** Reads the collector now and returns what records its values. */
+    private static <T extends MetricModel> Runnable read(
+            MetricCollector<T> collector,
+            Map<String, ObservableLongMeasurement> instruments
+    ) {
+        T value = collector.collect();
+        return () -> {
+            for (MetricDefinition<T> definition : collector.metrics()) {
+                instruments.get(definition.name()).record(definition.value().applyAsLong(value), attributes(definition));
+            }
+        };
     }
 
-    private static ObservableLongMeasurement upDownCounter(Meter meter, String name, String unit, String description) {
-        return meter.upDownCounterBuilder(name)
-                .setUnit(unit)
-                .setDescription(description)
-                .buildObserver();
+    private static ObservableLongMeasurement instrument(Meter meter, MetricDefinition<?> definition) {
+        return switch (definition.kind()) {
+            case COUNTER -> meter.counterBuilder(definition.name())
+                    .setUnit(definition.unit())
+                    .setDescription(definition.description())
+                    .buildObserver();
+            case UP_DOWN_COUNTER -> meter.upDownCounterBuilder(definition.name())
+                    .setUnit(definition.unit())
+                    .setDescription(definition.description())
+                    .buildObserver();
+        };
+    }
+
+    private static Attributes attributes(MetricDefinition<?> definition) {
+        AttributesBuilder builder = Attributes.builder();
+        definition.attributes().forEach(builder::put);
+        return builder.build();
     }
 }

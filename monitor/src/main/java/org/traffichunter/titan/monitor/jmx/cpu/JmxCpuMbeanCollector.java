@@ -18,12 +18,13 @@ package org.traffichunter.titan.monitor.jmx.cpu;
 import org.traffichunter.titan.core.util.management.CpuResource;
 import org.traffichunter.titan.core.util.management.CpuResourceDetector;
 import org.traffichunter.titan.core.util.management.ResourceDetector;
-import org.traffichunter.titan.monitor.jmx.JmxMbeanCollector;
+import org.traffichunter.titan.monitor.MetricCollector;
+import org.traffichunter.titan.monitor.model.CpuMetricModel;
 
 /**
  * @author yungwang-o
  */
-public final class JmxCpuMbeanCollector implements JmxMbeanCollector<CpuData> {
+public final class JmxCpuMbeanCollector implements MetricCollector<CpuMetricModel> {
 
     private final ResourceDetector<CpuResource> resourceDetector;
 
@@ -36,18 +37,8 @@ public final class JmxCpuMbeanCollector implements JmxMbeanCollector<CpuData> {
     }
 
     @Override
-    public CollectorType getCollectorType() {
-        return CollectorType.CPU;
-    }
-
-    @Override
-    public Class<CpuData> getDataType() {
-        return CpuData.class;
-    }
-
-    @Override
-    public CpuData collect() {
+    public CpuMetricModel collect() {
         CpuResource cpu = resourceDetector.detect();
-        return new CpuData(cpu.systemCpuLoad(), cpu.processCpuLoad(), cpu.availableProcessors());
+        return new CpuMetricModel(cpu.systemCpuLoad(), cpu.processCpuLoad(), cpu.availableProcessors());
     }
 }

@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.heap;
+package org.traffichunter.titan.monitor.model;
 
 import org.traffichunter.titan.monitor.jmx.ThreshHold;
 
 /**
  * @author yungwang-o
  */
-public record HeapData(
+public record HeapMetricModel(
 
         long init,
 
@@ -30,10 +30,10 @@ public record HeapData(
 
         long max
 
-) implements ThreshHold {
+) implements MetricModel, ThreshHold {
 
-    public static HeapDataBuilder builder() {
-        return new HeapDataBuilder();
+    public static HeapMetricModelBuilder builder() {
+        return new HeapMetricModelBuilder();
     }
 
     @Override
@@ -46,38 +46,38 @@ public record HeapData(
         return usageRate > factor;
     }
 
-    public static final class HeapDataBuilder {
+    public static final class HeapMetricModelBuilder {
 
         private long init;
         private long used;
         private long committed;
         private long max;
 
-        private HeapDataBuilder() {
+        private HeapMetricModelBuilder() {
         }
 
-        public HeapDataBuilder init(long value) {
+        public HeapMetricModelBuilder init(long value) {
             this.init = value;
             return this;
         }
 
-        public HeapDataBuilder used(long value) {
+        public HeapMetricModelBuilder used(long value) {
             this.used = value;
             return this;
         }
 
-        public HeapDataBuilder committed(long value) {
+        public HeapMetricModelBuilder committed(long value) {
             this.committed = value;
             return this;
         }
 
-        public HeapDataBuilder max(long value) {
+        public HeapMetricModelBuilder max(long value) {
             this.max = value;
             return this;
         }
 
-        public HeapData build() {
-            return new HeapData(init, used, committed, max);
+        public HeapMetricModel build() {
+            return new HeapMetricModel(init, used, committed, max);
         }
     }
 }

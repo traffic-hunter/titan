@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.cpu;
+package org.traffichunter.titan.monitor.model;
 
 import org.traffichunter.titan.monitor.jmx.ThreshHold;
 
 /**
  * @author yungwang-o
  */
-public record CpuData(
+public record CpuMetricModel(
 
         double systemCpuLoad,
 
@@ -28,10 +28,10 @@ public record CpuData(
 
         long availableProcessors
 
-) implements ThreshHold {
+) implements MetricModel, ThreshHold {
 
-    public static CpuDataBuilder builder() {
-        return new CpuDataBuilder();
+    public static CpuMetricModelBuilder builder() {
+        return new CpuMetricModelBuilder();
     }
 
     @Override
@@ -39,32 +39,32 @@ public record CpuData(
         return this.systemCpuLoad() > factor;
     }
 
-    public static final class CpuDataBuilder {
+    public static final class CpuMetricModelBuilder {
 
         private double systemCpuLoad;
         private double processCpuLoad;
         private long availableProcessors;
 
-        private CpuDataBuilder() {
+        private CpuMetricModelBuilder() {
         }
 
-        public CpuDataBuilder systemCpuLoad(double value) {
+        public CpuMetricModelBuilder systemCpuLoad(double value) {
             this.systemCpuLoad = value;
             return this;
         }
 
-        public CpuDataBuilder processCpuLoad(double value) {
+        public CpuMetricModelBuilder processCpuLoad(double value) {
             this.processCpuLoad = value;
             return this;
         }
 
-        public CpuDataBuilder availableProcessors(long value) {
+        public CpuMetricModelBuilder availableProcessors(long value) {
             this.availableProcessors = value;
             return this;
         }
 
-        public CpuData build() {
-            return new CpuData(systemCpuLoad, processCpuLoad, availableProcessors);
+        public CpuMetricModel build() {
+            return new CpuMetricModel(systemCpuLoad, processCpuLoad, availableProcessors);
         }
     }
 }

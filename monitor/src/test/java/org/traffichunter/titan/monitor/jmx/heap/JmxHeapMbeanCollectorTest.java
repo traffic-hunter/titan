@@ -17,6 +17,7 @@ package org.traffichunter.titan.monitor.jmx.heap;
 
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.HeapResource;
+import org.traffichunter.titan.monitor.model.HeapMetricModel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,8 +32,8 @@ class JmxHeapMbeanCollectorTest {
                 () -> new HeapResource(100, 400, 800, 1_000)
         );
 
-        HeapData heap = collector.collect();
+        HeapMetricModel heap = collector.collect();
 
-        assertThat(heap).isEqualTo(new HeapData(100, 400, 800, 1_000));
+        assertThat(heap).isEqualTo(new HeapMetricModel(100, 400, 800, 1_000));
     }
 }

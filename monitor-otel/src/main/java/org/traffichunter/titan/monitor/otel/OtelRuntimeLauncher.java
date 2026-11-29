@@ -27,10 +27,7 @@ import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.core.spi.ConfiguredServer;
 import org.traffichunter.titan.core.spi.RuntimeLauncher;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.MetricCollectors;
 
 /**
  * Exports Titan metrics over OTLP when {@code titan.monitor.otel.enabled} is set.
@@ -82,10 +79,7 @@ public final class OtelRuntimeLauncher implements RuntimeLauncher {
 
         TitanMetrics.register(
                 sdk.getMeterProvider().meterBuilder(TitanMetrics.SCOPE).setInstrumentationVersion(version).build(),
-                new JmxChannelWriteBufferCollector(),
-                new JmxSlowConsumerCollector(),
-                new JmxDispatcherQueueCollector(),
-                new JmxConnectionCollector()
+                MetricCollectors.defaults()
         );
         log.info("Started OpenTelemetry metrics export");
         return List.of(sdk);

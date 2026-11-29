@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.thread;
+package org.traffichunter.titan.monitor.model;
 
 import org.traffichunter.titan.monitor.jmx.ThreshHold;
 
 /**
  * @author yungwang-o
  */
-public record ThreadData(
+public record ThreadMetricModel(
 
         int threadCount,
 
@@ -28,10 +28,10 @@ public record ThreadData(
 
         long totalStartedThreadCount
 
-) implements ThreshHold {
+) implements MetricModel, ThreshHold {
 
-    public static ThreadDataBuilder builder() {
-        return new ThreadDataBuilder();
+    public static ThreadMetricModelBuilder builder() {
+        return new ThreadMetricModelBuilder();
     }
 
     @Override
@@ -39,32 +39,32 @@ public record ThreadData(
         return this.threadCount() > (int) factor;
     }
 
-    public static final class ThreadDataBuilder {
+    public static final class ThreadMetricModelBuilder {
 
         private int threadCount;
         private int peakThreadCount;
         private long totalStartedThreadCount;
 
-        private ThreadDataBuilder() {
+        private ThreadMetricModelBuilder() {
         }
 
-        public ThreadDataBuilder threadCount(int value) {
+        public ThreadMetricModelBuilder threadCount(int value) {
             this.threadCount = value;
             return this;
         }
 
-        public ThreadDataBuilder peakThreadCount(int value) {
+        public ThreadMetricModelBuilder peakThreadCount(int value) {
             this.peakThreadCount = value;
             return this;
         }
 
-        public ThreadDataBuilder totalStartedThreadCount(long value) {
+        public ThreadMetricModelBuilder totalStartedThreadCount(long value) {
             this.totalStartedThreadCount = value;
             return this;
         }
 
-        public ThreadData build() {
-            return new ThreadData(threadCount, peakThreadCount, totalStartedThreadCount);
+        public ThreadMetricModel build() {
+            return new ThreadMetricModel(threadCount, peakThreadCount, totalStartedThreadCount);
         }
     }
 }
