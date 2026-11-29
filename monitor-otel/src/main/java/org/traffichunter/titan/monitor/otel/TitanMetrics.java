@@ -22,9 +22,11 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
+import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
+import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 import org.traffichunter.titan.monitor.model.QueueSnapshot;
 
 /**
@@ -46,7 +48,8 @@ final class TitanMetrics {
             Meter meter,
             JmxChannelWriteBufferCollector channelWriteCollector,
             JmxSlowConsumerCollector slowConsumerCollector,
-            JmxDispatcherQueueCollector queueCollector
+            JmxDispatcherQueueCollector queueCollector,
+            JmxConnectionCollector connectionCollector
     ) {
         ObservableLongMeasurement writeBuffers = upDownCounter(meter,
                 "titan.channel.write.buffer.count", "{buffer}", "Open channel write buffers");
@@ -54,10 +57,8 @@ final class TitanMetrics {
                 "titan.channel.write.pending.bytes", "By", "Bytes waiting to be written to sockets");
         ObservableLongMeasurement nonWritableBuffers = upDownCounter(meter,
                 "titan.channel.write.non_writable.count", "{buffer}", "Write buffers above their high watermark");
-        ObservableLongMeasurement skippedDeliveries = meter.counterBuilder("titan.delivery.skipped")
-                .setUnit("{message}")
-                .setDescription("Deliveries skipped because the subscriber channel was not writable")
-                .buildObserver();
+        ObservableLongMeasurement skippedDeliveries = counter(meter,
+                "titan.delivery.skipped", "{message}", "Deliveries skipped because the subscriber channel was not writable");
         ObservableLongMeasurement queues = upDownCounter(meter,
                 "titan.queue.count", "{queue}", "Destination queues");
         ObservableLongMeasurement pausedQueues = upDownCounter(meter,
@@ -66,15 +67,27 @@ final class TitanMetrics {
                 "titan.queue.pending.messages", "{message}", "Messages waiting in all queues");
         ObservableLongMeasurement queuedBytes = upDownCounter(meter,
                 "titan.queue.pending.bytes", "By", "Payload bytes waiting in all queues");
+        ObservableLongMeasurement connections = upDownCounter(meter,
+                "titan.connection.count", "{connection}", "Open STOMP connections, with or without CONNECT");
+        ObservableLongMeasurement acceptedConnections = counter(meter,
+                "titan.connection.accepted", "{connection}", "STOMP connections accepted");
+        ObservableLongMeasurement closedConnections = counter(meter,
+                "titan.connection.closed", "{connection}", "STOMP connections closed");
+        ObservableLongMeasurement sessions = upDownCounter(meter,
+                "titan.session.count", "{session}", "Open STOMP connections that completed CONNECT");
+        ObservableLongMeasurement subscriptions = upDownCounter(meter,
+                "titan.subscription.count", "{subscription}", "Active STOMP subscriptions");
 
         return meter.batchCallback(() -> {
             ChannelWriteSnapshot channelWrites;
             long skipped;
             List<QueueSnapshot> queueSnapshots;
+            ConnectionSnapshot connectionSnapshot;
             try {
                 channelWrites = channelWriteCollector.collect();
                 skipped = slowConsumerCollector.collect();
                 queueSnapshots = queueCollector.collect();
+                connectionSnapshot = connectionCollector.collect();
             } catch (RuntimeException e) {
                 log.warn("Skipped Titan metrics collection", e);
                 return;
@@ -88,8 +101,21 @@ final class TitanMetrics {
             pausedQueues.record(queueSnapshots.stream().filter(QueueSnapshot::paused).count());
             queuedMessages.record(queueSnapshots.stream().mapToLong(QueueSnapshot::size).sum());
             queuedBytes.record(queueSnapshots.stream().mapToLong(QueueSnapshot::pendingBytes).sum());
+            connections.record(connectionSnapshot.connections());
+            acceptedConnections.record(connectionSnapshot.acceptedConnections());
+            closedConnections.record(connectionSnapshot.closedConnections());
+            sessions.record(connectionSnapshot.sessions());
+            subscriptions.record(connectionSnapshot.subscriptions());
         }, writeBuffers, writePendingBytes, nonWritableBuffers, skippedDeliveries,
-                queues, pausedQueues, queuedMessages, queuedBytes);
+                queues, pausedQueues, queuedMessages, queuedBytes,
+                connections, acceptedConnections, closedConnections, sessions, subscriptions);
+    }
+
+    private static ObservableLongMeasurement counter(Meter meter, String name, String unit, String description) {
+        return meter.counterBuilder(name)
+                .setUnit(unit)
+                .setDescription(description)
+                .buildObserver();
     }
 
     private static ObservableLongMeasurement upDownCounter(Meter meter, String name, String unit, String description) {

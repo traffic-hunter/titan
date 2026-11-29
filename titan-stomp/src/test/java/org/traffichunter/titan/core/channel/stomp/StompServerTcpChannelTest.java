@@ -16,12 +16,17 @@
 package org.traffichunter.titan.core.channel.stomp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.NetServerChannel;
+import org.traffichunter.titan.core.util.concurrent.Promise;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 
 /**
@@ -32,10 +37,8 @@ class StompServerTcpChannelTest {
     @Test
     void close_closes_every_registered_client_connection() {
         NetServerChannel serverChannel = mock(NetServerChannel.class);
-        StompClientChannel first = mock(StompClientChannel.class);
-        StompClientChannel second = mock(StompClientChannel.class);
-        when(first.session()).thenReturn("first");
-        when(second.session()).thenReturn("second");
+        StompClientChannel first = connection("first");
+        StompClientChannel second = connection("second");
 
         StompServerTcpChannel channel = new StompServerTcpChannel(
                 serverChannel,
@@ -50,5 +53,68 @@ class StompServerTcpChannelTest {
         verify(second).close();
         verify(serverChannel).close();
         assertThat(channel.connections()).isEmpty();
+    }
+
+    @Test
+    void metrics_count_each_connection_and_session_once() {
+        StompConnectionMetrics metrics = new StompConnectionMetrics();
+        StompServerTcpChannel channel = new StompServerTcpChannel(
+                mock(NetServerChannel.class),
+                StompServerOption.builder().build(),
+                metrics
+        );
+        StompClientChannel first = connection("first");
+        StompClientChannel second = connection("second");
+        channel.register(first);
+        channel.register(second);
+        connected("first");
+        assertThat(metrics.getConnections()).isEqualTo(2);
+        assertThat(metrics.getSessions()).isEqualTo(1);
+
+        channel.cleanUp(first);
+        channel.cleanUp(first);
+        assertThat(metrics.getClosedConnections()).isEqualTo(1);
+        assertThat(metrics.getSessions()).isZero();
+
+        channel.close();
+        assertThat(metrics.getAcceptedConnections()).isEqualTo(2);
+        assertThat(metrics.getConnections()).isZero();
+    }
+
+    @Test
+    void session_is_not_counted_when_connected_arrives_after_cleanup() {
+        StompConnectionMetrics metrics = new StompConnectionMetrics();
+        StompServerTcpChannel channel = new StompServerTcpChannel(
+                mock(NetServerChannel.class),
+                StompServerOption.builder().build(),
+                metrics
+        );
+        StompClientChannel connection = connection("late");
+        channel.register(connection);
+
+        channel.cleanUp(connection);
+        connected("late");
+
+        assertThat(metrics.getSessions()).isZero();
+        assertThat(metrics.getConnections()).isZero();
+    }
+
+    private final Map<String, Consumer<Object>> connectListeners = new HashMap<>();
+
+    @SuppressWarnings("unchecked")
+    private StompClientChannel connection(String session) {
+        StompClientChannel connection = mock(StompClientChannel.class);
+        Promise<Void> connected = mock(Promise.class);
+        when(connection.session()).thenReturn(session);
+        when(connection.connectedPromise()).thenReturn(connected);
+        when(connected.onSuccess(any())).thenAnswer(invocation -> {
+            connectListeners.put(session, invocation.getArgument(0));
+            return connected;
+        });
+        return connection;
+    }
+
+    private void connected(String session) {
+        connectListeners.get(session).accept(null);
     }
 }

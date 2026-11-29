@@ -6,8 +6,18 @@ public record MonitoringSnapshot(
         ServerSnapshot server,
         JvmSnapshot jvm,
         ChannelWriteSnapshot channelWrites,
-        List<QueueSnapshot> queues
+        List<QueueSnapshot> queues,
+        ConnectionSnapshot connections
 ) {
+
+    public MonitoringSnapshot(
+            ServerSnapshot server,
+            JvmSnapshot jvm,
+            ChannelWriteSnapshot channelWrites,
+            List<QueueSnapshot> queues
+    ) {
+        this(server, jvm, channelWrites, queues, ConnectionSnapshot.EMPTY);
+    }
 
     public MonitoringSnapshot(ServerSnapshot server, JvmSnapshot jvm, List<QueueSnapshot> queues) {
         this(server, jvm, new ChannelWriteSnapshot(0, 0, 0), queues);

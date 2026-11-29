@@ -14,8 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
 import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
+import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 
 class TitanMetricsTest {
 
@@ -38,18 +40,24 @@ class TitanMetricsTest {
                 new JmxDispatcherQueueCollector(() -> List.of(
                         new QueueResource("/queue/a", 2, 100, 1024, 512, false),
                         new QueueResource("orders", "/queue/b", 5, 300, 1024, 512, true)
-                ))
+                )),
+                new JmxConnectionCollector(() -> new ConnectionSnapshot(4, 10, 6, 3, 8))
         );
 
-        assertThat(values(reader.collectAllMetrics())).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "titan.channel.write.buffer.count", 3L,
-                "titan.channel.write.pending.bytes", 4096L,
-                "titan.channel.write.non_writable.count", 1L,
-                "titan.delivery.skipped", 7L,
-                "titan.queue.count", 2L,
-                "titan.queue.paused.count", 1L,
-                "titan.queue.pending.messages", 7L,
-                "titan.queue.pending.bytes", 400L
+        assertThat(values(reader.collectAllMetrics())).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("titan.channel.write.buffer.count", 3L),
+                Map.entry("titan.channel.write.pending.bytes", 4096L),
+                Map.entry("titan.channel.write.non_writable.count", 1L),
+                Map.entry("titan.delivery.skipped", 7L),
+                Map.entry("titan.queue.count", 2L),
+                Map.entry("titan.queue.paused.count", 1L),
+                Map.entry("titan.queue.pending.messages", 7L),
+                Map.entry("titan.queue.pending.bytes", 400L),
+                Map.entry("titan.connection.count", 4L),
+                Map.entry("titan.connection.accepted", 10L),
+                Map.entry("titan.connection.closed", 6L),
+                Map.entry("titan.session.count", 3L),
+                Map.entry("titan.subscription.count", 8L)
         ));
     }
 
@@ -61,7 +69,8 @@ class TitanMetricsTest {
                 new JmxSlowConsumerCollector(() -> 7L),
                 new JmxDispatcherQueueCollector(() -> {
                     throw new IllegalStateException("queue MBean unavailable");
-                })
+                }),
+                new JmxConnectionCollector(() -> ConnectionSnapshot.EMPTY)
         );
 
         assertThat(reader.collectAllMetrics()).isEmpty();

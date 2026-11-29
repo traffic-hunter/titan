@@ -99,6 +99,13 @@ class TitanLifecycleSmokeTest {
             await().atMost(10, TimeUnit.SECONDS).ignoreExceptions().untilAsserted(() ->
                     assertThat(http.send(health, HttpResponse.BodyHandlers.discarding()).statusCode())
                             .isEqualTo(200));
+
+            runtime.client();
+            HttpRequest snapshot = HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + monitorPort + "/titan/monitor/snapshot")).build();
+            await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
+                    assertThat(http.send(snapshot, HttpResponse.BodyHandlers.ofString()).body())
+                            .contains("\"connections\":1", "\"sessions\":1"));
         } finally {
             receiver.stop(0);
         }

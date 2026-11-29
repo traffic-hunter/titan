@@ -60,6 +60,17 @@ Per-queue detail is still available from `/monitor/snapshot` and the CLI.
 | `titan.queue.paused.count` | UpDownCounter | `{queue}` | Queues refusing new messages |
 | `titan.queue.pending.messages` | UpDownCounter | `{message}` | Messages waiting in all queues |
 | `titan.queue.pending.bytes` | UpDownCounter | `By` | Payload bytes waiting in all queues |
+| `titan.connection.count` | UpDownCounter | `{connection}` | Open STOMP connections, with or without CONNECT |
+| `titan.connection.accepted` | Counter | `{connection}` | STOMP connections accepted |
+| `titan.connection.closed` | Counter | `{connection}` | STOMP connections closed |
+| `titan.session.count` | UpDownCounter | `{session}` | Open STOMP connections that completed CONNECT |
+| `titan.subscription.count` | UpDownCounter | `{subscription}` | Active STOMP subscriptions |
+
+A connection counts once its TCP, TLS, or WebSocket handshake finishes, and
+becomes a session once Titan sends CONNECTED. The difference between
+`titan.connection.count` and `titan.session.count` is the number of connections
+still waiting to CONNECT. A client that drops without DISCONNECT stays counted
+for up to about a second, until Titan's inactive-connection cleanup runs.
 
 Metric names may change before Titan 1.0.
 

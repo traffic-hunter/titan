@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
+import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.cpu.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.heap.JmxHeapMbeanCollector;
@@ -25,6 +26,7 @@ public final class MonitoringSnapshotService {
     private final JmxChannelWriteBufferCollector channelWriteCollector;
     private final JmxSlowConsumerCollector slowConsumerCollector;
     private final JmxDispatcherQueueCollector queueCollector;
+    private final JmxConnectionCollector connectionCollector;
 
     public MonitoringSnapshotService(String version) {
         this(
@@ -36,7 +38,8 @@ public final class MonitoringSnapshotService {
                 new JmxThreadMbeanCollector(),
                 new JmxChannelWriteBufferCollector(),
                 new JmxSlowConsumerCollector(),
-                new JmxDispatcherQueueCollector()
+                new JmxDispatcherQueueCollector(),
+                new JmxConnectionCollector()
         );
     }
 
@@ -96,6 +99,32 @@ public final class MonitoringSnapshotService {
             JmxSlowConsumerCollector slowConsumerCollector,
             JmxDispatcherQueueCollector queueCollector
     ) {
+        this(
+                clock,
+                startedAt,
+                version,
+                cpuCollector,
+                heapCollector,
+                threadCollector,
+                channelWriteCollector,
+                slowConsumerCollector,
+                queueCollector,
+                new JmxConnectionCollector()
+        );
+    }
+
+    public MonitoringSnapshotService(
+            Clock clock,
+            Instant startedAt,
+            String version,
+            JmxCpuMbeanCollector cpuCollector,
+            JmxHeapMbeanCollector heapCollector,
+            JmxThreadMbeanCollector threadCollector,
+            JmxChannelWriteBufferCollector channelWriteCollector,
+            JmxSlowConsumerCollector slowConsumerCollector,
+            JmxDispatcherQueueCollector queueCollector,
+            JmxConnectionCollector connectionCollector
+    ) {
         this.clock = clock;
         this.startedAt = startedAt;
         this.version = version;
@@ -105,6 +134,7 @@ public final class MonitoringSnapshotService {
         this.channelWriteCollector = channelWriteCollector;
         this.slowConsumerCollector = slowConsumerCollector;
         this.queueCollector = queueCollector;
+        this.connectionCollector = connectionCollector;
     }
 
     public MonitoringSnapshot snapshot() {
@@ -128,7 +158,8 @@ public final class MonitoringSnapshotService {
                         channelWrites.nonWritableBuffers(),
                         slowConsumerCollector.collect()
                 ),
-                queueCollector.collect()
+                queueCollector.collect(),
+                connectionCollector.collect()
         );
     }
 }
