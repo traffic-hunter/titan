@@ -89,6 +89,29 @@ class StompServerSubscriptionsTest {
     }
 
     @Test
+    void count_tracks_subscriptions_per_session() {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        StompServerSubscription price = subscription(null, "session-1", "sub-1");
+        StompServerSubscription newsOfSameSession = subscription(null, news, "session-1", "sub-2");
+        StompServerSubscription other = subscription(null, "session-2", "sub-1");
+        subscriptions.register(price);
+        subscriptions.register(newsOfSameSession);
+        subscriptions.register(other);
+        subscriptions.register(subscription(null, news, "session-1", "sub-1"));
+
+        assertThat(subscriptions.count(price.getConnection())).isEqualTo(2);
+        assertThat(subscriptions.count(other.getConnection())).isEqualTo(1);
+
+        subscriptions.unregister(price.getConnection(), "sub-1");
+        subscriptions.unregister(price.getConnection(), "sub-1");
+        assertThat(subscriptions.count(price.getConnection())).isEqualTo(1);
+
+        subscriptions.unregisterAll(price.getConnection());
+        assertThat(subscriptions.count(price.getConnection())).isZero();
+        assertThat(subscriptions.count(other.getConnection())).isEqualTo(1);
+    }
+
+    @Test
     void subscription_without_group_is_in_default_group() {
         StompServerSubscription subscription = subscription(null, "session-1", "sub-1");
 

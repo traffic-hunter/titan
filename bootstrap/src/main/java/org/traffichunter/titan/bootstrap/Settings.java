@@ -15,40 +15,27 @@
  */
 package org.traffichunter.titan.bootstrap;
 
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable runtime settings resolved from the bootstrap environment.
  *
- * <p>Server definitions are separate from process-wide monitoring, backup, and
- * flow control settings. The constructor copies server definitions and replaces
- * omitted sections with non-null disabled or default values.</p>
+ * <p>The server definition is separate from process-wide monitoring and flow
+ * control settings. Omitted sections are replaced with disabled or default values.</p>
  */
 public record Settings(
-        List<ServerSettings> servers,
+        ServerSettings server,
         MonitorSettings monitor,
-        BackupSettings backup,
         FlowControlSettings flowControl
 ) {
 
     public Settings(
-            @Nullable List<ServerSettings> servers,
+            ServerSettings server,
             @Nullable MonitorSettings monitor,
-            @Nullable BackupSettings backup
-    ) {
-        this(servers, monitor, backup, null);
-    }
-
-    public Settings(
-            @Nullable List<ServerSettings> servers,
-            @Nullable MonitorSettings monitor,
-            @Nullable BackupSettings backup,
             @Nullable FlowControlSettings flowControl
     ) {
-        this.servers = servers == null ? List.of() : List.copyOf(servers);
+        this.server = server;
         this.monitor = monitor == null ? MonitorSettings.disabled() : monitor;
-        this.backup = backup == null ? BackupSettings.disabled() : backup;
         this.flowControl = flowControl == null ? FlowControlSettings.disabled() : flowControl;
     }
 
@@ -103,45 +90,6 @@ public record Settings(
         }
     }
 
-    public record BackupSettings(
-            boolean enabled,
-            String type,
-            String path,
-            String syncPolicy,
-            String recoveryPolicy
-    ) {
-
-        public static BackupSettings disabled() {
-            return new BackupSettings(false, "aof", "", "every_sec", "load_truncated_tail");
-        }
-
-        public static BackupSettings fromConfig(
-                boolean enabled,
-                @Nullable String type,
-                @Nullable String path,
-                @Nullable String syncPolicy,
-                @Nullable String recoveryPolicy
-        ) {
-            return new BackupSettings(enabled, type, path, syncPolicy, recoveryPolicy);
-        }
-
-        public BackupSettings(
-                boolean enabled,
-                @Nullable String type,
-                @Nullable String path,
-                @Nullable String syncPolicy,
-                @Nullable String recoveryPolicy
-        ) {
-            this.enabled = enabled;
-            this.type = type == null || type.isBlank() ? "aof" : type;
-            this.path = path == null || path.isBlank() ? "" : path;
-            this.syncPolicy = syncPolicy == null || syncPolicy.isBlank() ? "every_sec" : syncPolicy;
-            this.recoveryPolicy = recoveryPolicy == null || recoveryPolicy.isBlank()
-                    ? "load_truncated_tail"
-                    : recoveryPolicy;
-        }
-    }
-
     /**
      * Process-wide admission control settings.
      *
@@ -150,32 +98,21 @@ public record Settings(
      * mixing its thresholds into this record.</p>
      */
     public record FlowControlSettings(
-            boolean enabled,
             HeapFlowControlSettings heap,
             QueueFlowControlSettings queue
     ) {
 
         public static FlowControlSettings disabled() {
             return new FlowControlSettings(
-                    false,
                     HeapFlowControlSettings.defaults(),
                     QueueFlowControlSettings.defaults()
             );
         }
 
         public FlowControlSettings(
-                boolean enabled,
-                @Nullable HeapFlowControlSettings heap
-        ) {
-            this(enabled, heap, null);
-        }
-
-        public FlowControlSettings(
-                boolean enabled,
                 @Nullable HeapFlowControlSettings heap,
                 @Nullable QueueFlowControlSettings queue
         ) {
-            this.enabled = enabled;
             this.heap = heap == null ? HeapFlowControlSettings.defaults() : heap;
             this.queue = queue == null ? QueueFlowControlSettings.defaults() : queue;
         }
@@ -193,7 +130,7 @@ public record Settings(
 
         public static QueueFlowControlSettings defaults() {
             return new QueueFlowControlSettings(
-                    true,
+                    false,
                     DEFAULT_MAX_PENDING_BYTES,
                     DEFAULT_RESUME_PENDING_BYTES
             );
@@ -223,7 +160,7 @@ public record Settings(
 
         public static HeapFlowControlSettings defaults() {
             return new HeapFlowControlSettings(
-                    true,
+                    false,
                     DEFAULT_HIGH_WATERMARK,
                     DEFAULT_LOW_WATERMARK
             );

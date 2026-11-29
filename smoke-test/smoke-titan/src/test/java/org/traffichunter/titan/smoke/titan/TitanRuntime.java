@@ -302,6 +302,7 @@ final class TitanRuntime implements AutoCloseable {
 
         return template
                 .replace("${transport}", transport.setting())
+                .replace("${path}", transport.isWebSocket() ? "    path: /\n" : "")
                 .replace("${host}", HOST)
                 .replace("${port}", Integer.toString(port))
                 .replace("${maxFrameLength}", Integer.toString(maxFrameLength))
@@ -311,10 +312,10 @@ final class TitanRuntime implements AutoCloseable {
 
     private String tlsSection() {
         return """
-                      tls:
-                        path: "%s"
-                        store-password: "%s"
-                        key-password: "%s"
+                    tls:
+                      path: "%s"
+                      store-password: "%s"
+                      key-password: "%s"
                 """.formatted(keyStore, KEY_STORE_PASSWORD, KEY_STORE_PASSWORD);
     }
 

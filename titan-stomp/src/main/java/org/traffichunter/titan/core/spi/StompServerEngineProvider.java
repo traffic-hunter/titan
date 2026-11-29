@@ -17,8 +17,6 @@ package org.traffichunter.titan.core.spi;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.traffichunter.titan.bootstrap.ServerSettings;
@@ -30,51 +28,15 @@ import org.traffichunter.titan.core.transport.InetServer;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
-import org.traffichunter.titan.core.util.OptionKey;
 
 /**
  * Service provider for STOMP-over-TCP server engines.
  *
- * <p>The provider translates bootstrap protocol and transport options into
+ * <p>The provider translates the bootstrap {@code stomp} and {@code options} settings into
  * {@link StompServerOption} and {@link InetServerOption}, then installs any externally supplied
  * channel handlers on accepted STOMP child channels.</p>
  */
 public class StompServerEngineProvider implements NetworkServerEngineProvider {
-
-    private static final OptionKey<String> PATH = OptionKey.stringKey("path");
-    private static final OptionKey<Integer> MAX_FRAME_LENGTH = OptionKey.intKey("max-frame-length");
-    private static final OptionKey<Integer> MAX_FRAME_IN_TRANSACTION = OptionKey.intKey("max-frame-in-transaction");
-    private static final OptionKey<String> SUPPORTED_VERSIONS = OptionKey.stringKey("supported-versions");
-    private static final OptionKey<Long> HEARTBEAT_X = OptionKey.longKey("heartbeat-x");
-    private static final OptionKey<Long> HEARTBEAT_Y = OptionKey.longKey("heartbeat-y");
-    private static final OptionKey<Long> CONNECT_TIMEOUT_MILLIS = OptionKey.longKey("connect-timeout-millis");
-    private static final OptionKey<Boolean> SECURED = OptionKey.booleanKey("secured");
-    private static final OptionKey<Boolean> SEND_ERROR_ON_NO_SUBSCRIPTIONS =
-            OptionKey.booleanKey("send-error-on-no-subscriptions");
-    private static final OptionKey<Long> ACK_TIMEOUT_MILLIS = OptionKey.longKey("ack-timeout-millis");
-    private static final OptionKey<Integer> TIME_FACTOR = OptionKey.intKey("time-factor");
-    private static final OptionKey<Integer> TRANSACTION_CHUNK_SIZE = OptionKey.intKey("transaction-chunk-size");
-    private static final OptionKey<Integer> MAX_SUBSCRIPTIONS_BY_CLIENT =
-            OptionKey.intKey("max-subscriptions-by-client");
-
-    private static final List<OptionKey<?>> OPTION_KEYS = Stream.concat(
-            Stream.of(
-                    PATH,
-                    MAX_FRAME_LENGTH,
-                    MAX_FRAME_IN_TRANSACTION,
-                    SUPPORTED_VERSIONS,
-                    HEARTBEAT_X,
-                    HEARTBEAT_Y,
-                    CONNECT_TIMEOUT_MILLIS,
-                    SECURED,
-                    SEND_ERROR_ON_NO_SUBSCRIPTIONS,
-                    ACK_TIMEOUT_MILLIS,
-                    TIME_FACTOR,
-                    TRANSACTION_CHUNK_SIZE,
-                    MAX_SUBSCRIPTIONS_BY_CLIENT
-            ),
-            InetServerOptionKeys.ALL.stream()
-    ).toList();
 
     private final boolean webSocket;
 
@@ -108,25 +70,19 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
     }
 
     @Override
-    public List<OptionKey<?>> optionKeys() {
-        return OPTION_KEYS;
-    }
-
-    @Override
     public ManagedServer create(final ServerSettings settings) {
-        Map<String, String> transportOptions = settings.resolvedTransportOptions();
-        InetServerOption inetOption = InetServerOptionKeys.inetServerOption(transportOptions);
-        StompServerOption stompServerOption = buildOption(settings.resolvedProtocolOptions(), inetOption);
-        String path = PATH.get(transportOptions, "/");
+        InetServerOption inetOption = inetServerOption(settings.options());
+        StompServerOption stompServerOption = stompServerOption(settings.stomp(), inetOption);
 
-        EventLoopGroups groups = EventLoopGroups.group(settings.primaryThreads(), settings.secondaryThreads());
+        // One listening socket registers on one event loop, so more accept threads would sit idle.
+        EventLoopGroups groups = EventLoopGroups.group(1, settings.worker());
         InetServer inetServer = InetServer.open(groups);
         if (settings.tls().enabled()) {
             inetServer.tls(TlsContextFactory.create(settings.tls()));
         }
         StompServer server = StompServer.open(groups, inetServer, stompServerOption);
         if (webSocket) {
-            server.webSocket(path);
+            server.webSocket(settings.path());
         }
         server.onChannel(channel -> {
                     inboundHandlers.forEach(inboundHandler ->
@@ -141,29 +97,37 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
     }
 
     @Override
-    public String transport() {
-        return webSocket ? "websocket" : "tcp";
+    public ServerSettings.Transport transport() {
+        return webSocket ? ServerSettings.Transport.WEBSOCKET : ServerSettings.Transport.TCP;
     }
 
-    @Override
-    public String protocol() {
-        return "stomp";
+    private static InetServerOption inetServerOption(final ServerSettings.SocketSettings options) {
+        InetServerOption.Builder builder = InetServerOption.builder()
+                .reuseAddress(options.reuseAddress())
+                .childTcpNoDelay(options.tcpNoDelay())
+                .childKeepAlive(options.keepAlive());
+        if (options.sendBufferSize() != null) {
+            builder.childSendBufferSize(options.sendBufferSize());
+        }
+        if (options.receiveBufferSize() != null) {
+            // Accepted sockets take their receive buffer from the listening socket before the
+            // handshake, which is the only time a window above 64KiB can be agreed.
+            builder.receiveBufferSize(options.receiveBufferSize());
+            builder.childReceiveBufferSize(options.receiveBufferSize());
+        }
+        return builder.build();
     }
 
-    private static StompServerOption buildOption(final Map<String, String> options, final InetServerOption inetOption) {
+    private static StompServerOption stompServerOption(
+            final ServerSettings.StompSettings stomp,
+            final InetServerOption inetOption
+    ) {
         return StompServerOption.builder()
-                .maxFrameLength(MAX_FRAME_LENGTH.get(options))
-                .maxFrameInTransaction(MAX_FRAME_IN_TRANSACTION.get(options))
-                .supportedVersions(SUPPORTED_VERSIONS.get(options))
-                .heartbeatX(HEARTBEAT_X.get(options))
-                .heartbeatY(HEARTBEAT_Y.get(options))
-                .connectTimeoutMillis(CONNECT_TIMEOUT_MILLIS.get(options))
-                .secured(SECURED.get(options))
-                .sendErrorOnNoSubscriptions(SEND_ERROR_ON_NO_SUBSCRIPTIONS.get(options))
-                .ackTimeoutMillis(ACK_TIMEOUT_MILLIS.get(options))
-                .timeFactor(TIME_FACTOR.get(options))
-                .transactionChunkSize(TRANSACTION_CHUNK_SIZE.get(options))
-                .maxSubscriptionsByClient(MAX_SUBSCRIPTIONS_BY_CLIENT.get(options))
+                .maxFrameLength(stomp.maxFrameLength())
+                .heartbeatX(stomp.heartbeatSendMillis())
+                .heartbeatY(stomp.heartbeatReceiveMillis())
+                .connectTimeoutMillis(stomp.connectTimeoutMillis())
+                .maxSubscriptionsByClient(stomp.maxSubscriptionsByClient())
                 .inetServerOption(inetOption)
                 .build();
     }

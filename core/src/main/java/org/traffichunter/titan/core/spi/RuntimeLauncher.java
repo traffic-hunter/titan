@@ -6,7 +6,6 @@ import java.util.ServiceLoader;
 import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
 import org.traffichunter.titan.bootstrap.Ordered;
 import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.util.OptionKey;
 
 /**
  * Starts a runtime extension, such as fanout or monitoring, before any server starts.
@@ -29,11 +28,6 @@ public interface RuntimeLauncher extends Ordered {
     @Override
     default int getOrder() {
         return GlobalShutdownHook.RUNTIME_ORDER;
-    }
-
-    /** Keys this launcher reads from server options. */
-    default List<OptionKey<?>> optionKeys() {
-        return List.of();
     }
 
     /**

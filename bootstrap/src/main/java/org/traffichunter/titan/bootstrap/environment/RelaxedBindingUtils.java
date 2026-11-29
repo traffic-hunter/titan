@@ -22,8 +22,8 @@ import org.yaml.snakeyaml.introspector.PropertyUtils;
  * SnakeYAML property resolver that accepts kebab-case YAML keys for camel-case
  * Java bean properties.
  *
- * <p>For example, {@code primary-threads} is resolved as
- * {@code primaryThreads}. Configuration files use kebab-case keys and the
+ * <p>For example, {@code max-frame-length} is resolved as
+ * {@code maxFrameLength}. Configuration files use kebab-case keys and the
  * property DTOs keep Java names.</p>
  */
 final class RelaxedBindingUtils extends PropertyUtils {

@@ -56,18 +56,13 @@ curl -LO https://github.com/traffic-hunter/titan/releases/download/0.9.2/titan-s
 
 ```yaml
 titan:
+  host: 0.0.0.0
+  port: 61613
+  tcp:
   monitor:
     enabled: true
     host: 127.0.0.1
     port: 7777
-  servers:
-    - name: stomp-dispatch
-      protocol: stomp
-      host: 0.0.0.0
-      port: 61613
-      protocol-options:
-        supported-versions: "1.2"
-        fanout-mode: "virtual"
 ```
 
 ### 3. Start Titan
@@ -92,8 +87,8 @@ docker compose up --build
 ```
 
 The Compose configuration exposes STOMP on `61613` and binds the monitor API
-to `127.0.0.1:7777`. Edit `docker/titan-env.yml` to change the server transport
-or runtime settings.
+to `127.0.0.1:7777`. Edit `docker/titan-env.yml` to switch between the `tcp` and
+`websocket` blocks or change runtime settings.
 
 Open the terminal dashboard in a second terminal:
 
@@ -131,7 +126,7 @@ docker run --rm --name titan \
   ghcr.io/traffic-hunter/titan:latest
 ```
 
-The mounted configuration must bind Titan servers and the monitor endpoint to
+The mounted configuration must bind the Titan server and the monitor endpoint to
 `0.0.0.0` so Docker can publish their ports. Pin a release tag instead of
 `latest` for production deployments.
 

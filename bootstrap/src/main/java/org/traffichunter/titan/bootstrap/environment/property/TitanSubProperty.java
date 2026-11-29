@@ -15,62 +15,63 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property;
 
-import java.util.List;
-import java.util.Objects;
-import org.traffichunter.titan.bootstrap.environment.property.sub.BackupProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.FlowControlProperty;
-import org.traffichunter.titan.bootstrap.environment.property.sub.HttpServerProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorProperty;
-import org.traffichunter.titan.bootstrap.environment.property.sub.ServerProperty;
-import org.traffichunter.titan.bootstrap.environment.property.sub.ServiceDiscoveryProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.TransportProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.WebSocketProperty;
 
 /**
- * YAML binding object for properties nested below the {@code titan} key.
- *
- * <p>{@link #servers} builds the managed server settings, and {@code monitor},
- * {@code backup}, and {@code flowControl} map into process settings.
- * {@code httpServer} and {@code serviceDiscovery} are placeholders that
- * nothing reads yet.</p>
+ * YAML binding for the properties under the {@code titan} key. Exactly one of {@code tcp} and
+ * {@code websocket} must be set.
  */
 public class TitanSubProperty {
 
-    private HttpServerProperty httpServer;
+    private String host = "0.0.0.0";
+    private int port = 0;
+    private Integer worker;
+    private TransportProperty tcp;
+    private WebSocketProperty websocket;
+    private MonitorProperty monitor = new MonitorProperty();
+    private FlowControlProperty flowControl = new FlowControlProperty();
 
-    private MonitorProperty monitor;
-
-    private BackupProperty backup;
-
-    private FlowControlProperty flowControl;
-
-    private ServiceDiscoveryProperty serviceDiscovery;
-
-    private List<ServerProperty> servers;
-
-    public TitanSubProperty() {
+    public String getHost() {
+        return host;
     }
 
-    public TitanSubProperty(
-            HttpServerProperty httpServer,
-            MonitorProperty monitor,
-            BackupProperty backup,
-            FlowControlProperty flowControl,
-            ServiceDiscoveryProperty serviceDiscovery,
-            List<ServerProperty> servers
-    ) {
-        this.httpServer = httpServer;
-        this.monitor = monitor;
-        this.backup = backup;
-        this.flowControl = flowControl;
-        this.serviceDiscovery = serviceDiscovery;
-        this.servers = servers;
+    public void setHost(String host) {
+        this.host = host;
     }
 
-    public HttpServerProperty getHttpServer() {
-        return httpServer;
+    public int getPort() {
+        return port;
     }
 
-    public void setHttpServer(HttpServerProperty httpServer) {
-        this.httpServer = httpServer;
+    public void setPort(int port) {
+        this.port = port;
+    }
+
+    public Integer getWorker() {
+        return worker;
+    }
+
+    public void setWorker(Integer worker) {
+        this.worker = worker;
+    }
+
+    public TransportProperty getTcp() {
+        return tcp;
+    }
+
+    public void setTcp(TransportProperty tcp) {
+        this.tcp = tcp == null ? new TransportProperty() : tcp;
+    }
+
+    public WebSocketProperty getWebsocket() {
+        return websocket;
+    }
+
+    public void setWebsocket(WebSocketProperty websocket) {
+        this.websocket = websocket == null ? new WebSocketProperty() : websocket;
     }
 
     public MonitorProperty getMonitor() {
@@ -78,15 +79,7 @@ public class TitanSubProperty {
     }
 
     public void setMonitor(MonitorProperty monitor) {
-        this.monitor = monitor;
-    }
-
-    public BackupProperty getBackup() {
-        return backup;
-    }
-
-    public void setBackup(BackupProperty backup) {
-        this.backup = backup;
+        this.monitor = monitor == null ? new MonitorProperty() : monitor;
     }
 
     public FlowControlProperty getFlowControl() {
@@ -94,50 +87,6 @@ public class TitanSubProperty {
     }
 
     public void setFlowControl(FlowControlProperty flowControl) {
-        this.flowControl = flowControl;
-    }
-
-    public ServiceDiscoveryProperty getServiceDiscovery() {
-        return serviceDiscovery;
-    }
-
-    public void setServiceDiscovery(ServiceDiscoveryProperty serviceDiscovery) {
-        this.serviceDiscovery = serviceDiscovery;
-    }
-
-    public List<ServerProperty> getServers() {
-        return servers;
-    }
-
-    public void setServers(List<ServerProperty> servers) {
-        this.servers = servers;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        return this == obj || obj instanceof TitanSubProperty other
-                && Objects.equals(httpServer, other.httpServer)
-                && Objects.equals(monitor, other.monitor)
-                && Objects.equals(backup, other.backup)
-                && Objects.equals(flowControl, other.flowControl)
-                && Objects.equals(serviceDiscovery, other.serviceDiscovery)
-                && Objects.equals(servers, other.servers);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(httpServer, monitor, backup, flowControl, serviceDiscovery, servers);
-    }
-
-    @Override
-    public String toString() {
-        return "TitanSubProperty{" +
-                "httpServer=" + httpServer +
-                ", monitor=" + monitor +
-                ", backup=" + backup +
-                ", flowControl=" + flowControl +
-                ", serviceDiscovery=" + serviceDiscovery +
-                ", servers=" + servers +
-                '}';
+        this.flowControl = flowControl == null ? new FlowControlProperty() : flowControl;
     }
 }

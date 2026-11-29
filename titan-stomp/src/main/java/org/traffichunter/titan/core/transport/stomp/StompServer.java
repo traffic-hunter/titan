@@ -193,10 +193,9 @@ public final class StompServer {
                 TimeUnit.SECONDS
         );
         log.info(
-                "Started STOMP server engine. session={}, version={}, secured={}, sendErrorOnNoSubscriptions={}",
+                "Started STOMP server engine. session={}, version={}, sendErrorOnNoSubscriptions={}",
                 serverConnection.session(),
                 option.stompVersion().getVersion(),
-                option.secured(),
                 option.sendErrorOnNoSubscriptions()
         );
 

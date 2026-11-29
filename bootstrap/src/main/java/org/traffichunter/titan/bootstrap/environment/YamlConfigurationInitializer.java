@@ -18,21 +18,22 @@ package org.traffichunter.titan.bootstrap.environment;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.bootstrap.environment.property.RootYamlProperty;
-import org.traffichunter.titan.bootstrap.environment.property.sub.BackupProperty;
+import org.traffichunter.titan.bootstrap.environment.property.TitanSubProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.FlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.HeapFlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorOtelProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.QueueFlowControlProperty;
-import org.traffichunter.titan.bootstrap.environment.property.sub.ServerProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.SocketOptionsProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.StompProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.TlsProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.TransportProperty;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
@@ -43,13 +44,13 @@ import org.yaml.snakeyaml.constructor.Constructor;
  * <p>The loader binds YAML into {@link RootYamlProperty} using
  * {@link RelaxedBindingUtils}, then maps server and process-wide configuration
  * into {@link Settings}. Runtime records apply defaults and validation during
- * this mapping step.</p>
+ * this mapping step. Unknown keys fail while binding.</p>
  *
  * <pre>{@code
  * titan-env.yml
  *      |
  *      v
- * RootYamlProperty / TitanSubProperty / ServerProperty
+ * RootYamlProperty / TitanSubProperty / TransportProperty
  *      |
  *      v
  * ServerSettings
@@ -102,64 +103,73 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
         }
     }
 
-    private static Settings map(final RootYamlProperty root) {
-        List<ServerSettings> servers = root.getTitan() == null || root.getTitan().getServers() == null
-                ? List.of()
-                : root.getTitan().getServers().stream()
-                        .map(YamlConfigurationInitializer::mapServer)
-                        .toList();
-
+    private static Settings map(final @Nullable RootYamlProperty root) {
+        TitanSubProperty titan = root == null || root.getTitan() == null ? new TitanSubProperty() : root.getTitan();
         return new Settings(
-                servers,
-                mapMonitor(root.getTitan() == null ? null : root.getTitan().getMonitor()),
-                mapBackup(root.getTitan() == null ? null : root.getTitan().getBackup()),
-                mapFlowControl(root.getTitan() == null ? null : root.getTitan().getFlowControl())
+                mapServer(titan),
+                mapMonitor(titan.getMonitor()),
+                mapFlowControl(titan.getFlowControl())
         );
     }
 
-    private static Settings.FlowControlSettings mapFlowControl(
-            final @Nullable FlowControlProperty property
-    ) {
-        if (property == null) {
-            return Settings.FlowControlSettings.disabled();
+    private static ServerSettings mapServer(final TitanSubProperty titan) {
+        if (titan.getTcp() != null && titan.getWebsocket() != null) {
+            throw new IllegalArgumentException("Set either titan.tcp or titan.websocket, not both");
+        }
+        if (titan.getTcp() == null && titan.getWebsocket() == null) {
+            throw new IllegalArgumentException("Set titan.tcp or titan.websocket");
         }
 
-        HeapFlowControlProperty heap = property.getHeap();
-        Settings.HeapFlowControlSettings heapSettings = heap == null
-                ? Settings.HeapFlowControlSettings.defaults()
-                : new Settings.HeapFlowControlSettings(
-                        heap.isEnabled(),
-                        heap.getHighWatermark(),
-                        heap.getLowWatermark()
-                );
-        QueueFlowControlProperty queue = property.getQueue();
-        Settings.QueueFlowControlSettings queueSettings = queue == null
-                ? Settings.QueueFlowControlSettings.defaults()
-                : new Settings.QueueFlowControlSettings(
-                        queue.isEnabled(),
-                        queue.getMaxPendingBytes(),
-                        queue.getResumePendingBytes()
-                );
-        return new Settings.FlowControlSettings(property.isEnabled(), heapSettings, queueSettings);
+        boolean webSocket = titan.getWebsocket() != null;
+        TransportProperty transport = webSocket ? titan.getWebsocket() : titan.getTcp();
+        return new ServerSettings(
+                webSocket ? ServerSettings.Transport.WEBSOCKET : ServerSettings.Transport.TCP,
+                titan.getHost(),
+                titan.getPort(),
+                titan.getWorker() == null ? 0 : titan.getWorker(),
+                webSocket ? titan.getWebsocket().getPath() : null,
+                mapOptions(transport.getOptions()),
+                mapTls(transport.getTls()),
+                mapStomp(transport.getStomp())
+        );
     }
 
-    private static Settings.BackupSettings mapBackup(final @Nullable BackupProperty property) {
+    private static ServerSettings.SocketSettings mapOptions(final SocketOptionsProperty property) {
+        return new ServerSettings.SocketSettings(
+                property.isReuseAddress(),
+                property.isTcpNoDelay(),
+                property.isKeepAlive(),
+                property.getSendBufferSize(),
+                property.getReceiveBufferSize()
+        );
+    }
+
+    private static ServerSettings.TlsSettings mapTls(final @Nullable TlsProperty property) {
         if (property == null) {
-            return Settings.BackupSettings.disabled();
+            return ServerSettings.TlsSettings.disabled();
         }
-        return Settings.BackupSettings.fromConfig(
-                property.isEnabled(),
-                property.getType(),
+        return ServerSettings.TlsSettings.enabled(
                 property.getPath(),
-                property.getSyncPolicy(),
-                property.getRecoveryPolicy()
+                property.getType(),
+                property.getStorePassword(),
+                property.getKeyPassword(),
+                property.getClientAuth()
         );
     }
 
-    private static Settings.MonitorSettings mapMonitor(final @Nullable MonitorProperty property) {
-        if (property == null) {
-            return Settings.MonitorSettings.disabled();
-        }
+    private static ServerSettings.StompSettings mapStomp(final StompProperty property) {
+        return new ServerSettings.StompSettings(
+                property.getMaxFrameLength(),
+                property.getHeartbeatSendMillis(),
+                property.getHeartbeatReceiveMillis(),
+                property.getConnectTimeoutMillis(),
+                property.getMaxSubscriptionsByClient(),
+                property.getMaxMessageBlockSize(),
+                property.getMaxMessageBlockBytes()
+        );
+    }
+
+    private static Settings.MonitorSettings mapMonitor(final MonitorProperty property) {
         return new Settings.MonitorSettings(
                 property.isEnabled(),
                 property.getHost(),
@@ -177,36 +187,20 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
         return new Settings.OtelSettings(property.isEnabled());
     }
 
-    private static ServerSettings mapServer(final ServerProperty property) {
-        return new ServerSettings(
-                property.getName(),
-                property.getTransport(),
-                property.getProtocol(),
-                property.getHost(),
-                property.getPort(),
-                property.getPrimaryThreads(),
-                property.getSecondaryThreads(),
-                property.getOptions(),
-                property.getTransportOptions(),
-                property.getProtocolOptions(),
-                mapTls(property.getTls())
-        );
-    }
-
-    private static ServerSettings.TlsSettings mapTls(final @Nullable TlsProperty property) {
-        if (property == null) {
-            return ServerSettings.TlsSettings.disabled();
-        }
-
-        return new ServerSettings.TlsSettings(
-                true,
-                property.getSide(),
-                property.getClientAuth(),
-                property.getPath(),
-                property.getType(),
-                property.getStorePassword(),
-                property.getKeyPassword(),
-                property.isVerifyHostname()
+    private static Settings.FlowControlSettings mapFlowControl(final FlowControlProperty property) {
+        HeapFlowControlProperty heap = property.getHeap();
+        QueueFlowControlProperty queue = property.getQueue();
+        return new Settings.FlowControlSettings(
+                new Settings.HeapFlowControlSettings(
+                        heap.isEnabled(),
+                        heap.getHighWatermark(),
+                        heap.getLowWatermark()
+                ),
+                new Settings.QueueFlowControlSettings(
+                        queue.isEnabled(),
+                        queue.getMaxPendingBytes(),
+                        queue.getResumePendingBytes()
+                )
         );
     }
 }

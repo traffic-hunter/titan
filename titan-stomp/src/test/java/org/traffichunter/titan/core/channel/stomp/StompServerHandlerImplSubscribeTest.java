@@ -71,10 +71,33 @@ class StompServerHandlerImplSubscribeTest {
         assertThat(subscriptions.size()).isZero();
     }
 
+    @Test
+    void subscribe_over_the_client_limit_is_rejected_with_error_frame() {
+        StompServerChannel server = mock(StompServerChannel.class);
+        when(server.option()).thenReturn(StompServerOption.builder().maxSubscriptionsByClient(1).build());
+        when(server.subscriptions()).thenReturn(subscriptions);
+        StompServerHandlerImpl limited = new StompServerHandlerImpl(server);
+
+        limited.handle(subscribe(null, "sub-1"), client);
+        limited.handle(subscribe(null, "sub-2"), client);
+
+        ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
+        verify(client).send(sent.capture());
+        assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Too many subscriptions.");
+        verify(client).close();
+        assertThat(subscriptions.find(client, "sub-2")).isNull();
+        assertThat(subscriptions.size()).isEqualTo(1);
+    }
+
     private static StompFrame subscribe(String group) {
+        return subscribe(group, "sub-1");
+    }
+
+    private static StompFrame subscribe(String group, String id) {
         StompFrame frame = StompFrame.create(StompHeaders.create(), StompCommand.SUBSCRIBE);
         frame.addHeader(Elements.DESTINATION, "/topic/price");
-        frame.addHeader(Elements.ID, "sub-1");
+        frame.addHeader(Elements.ID, id);
         if (group != null) {
             frame.addHeader(Elements.GROUP, group);
         }

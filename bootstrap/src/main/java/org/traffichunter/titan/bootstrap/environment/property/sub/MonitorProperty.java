@@ -15,53 +15,14 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
-import java.util.Objects;
-
-/**
- * YAML DTO for monitor scheduling options.
- */
 public class MonitorProperty {
 
-    private boolean enabled;
-
-    private String host;
-
-    private int port;
-
-    private String token;
-
-    private int threadPoolSize;
-
-    private long initialDelay;
-
-    private long delay;
-
-    private int scheduledThreadPool;
-
+    private boolean enabled = false;
+    private String host = "127.0.0.1";
+    private int port = 7777;
+    private String token = "";
+    private int threadPoolSize = 8;
     private MonitorOtelProperty otel;
-
-    public MonitorProperty() {
-    }
-
-    public MonitorProperty(
-            boolean enabled,
-            String host,
-            int port,
-            String token,
-            int threadPoolSize,
-            long initialDelay,
-            long delay,
-            int scheduledThreadPool
-    ) {
-        this.enabled = enabled;
-        this.host = host;
-        this.port = port;
-        this.token = token;
-        this.threadPoolSize = threadPoolSize;
-        this.initialDelay = initialDelay;
-        this.delay = delay;
-        this.scheduledThreadPool = scheduledThreadPool;
-    }
 
     public boolean isEnabled() {
         return enabled;
@@ -103,79 +64,11 @@ public class MonitorProperty {
         this.threadPoolSize = threadPoolSize;
     }
 
-    public long getInitialDelay() {
-        return initialDelay;
-    }
-
-    public void setInitialDelay(long initialDelay) {
-        this.initialDelay = initialDelay;
-    }
-
-    public long getDelay() {
-        return delay;
-    }
-
-    public void setDelay(long delay) {
-        this.delay = delay;
-    }
-
-    public int getScheduledThreadPool() {
-        return scheduledThreadPool;
-    }
-
-    public void setScheduledThreadPool(int scheduledThreadPool) {
-        this.scheduledThreadPool = scheduledThreadPool;
-    }
-
     public MonitorOtelProperty getOtel() {
         return otel;
     }
 
     public void setOtel(MonitorOtelProperty otel) {
         this.otel = otel;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        return this == obj || obj instanceof MonitorProperty other
-                && enabled == other.enabled
-                && port == other.port
-                && threadPoolSize == other.threadPoolSize
-                && initialDelay == other.initialDelay
-                && delay == other.delay
-                && scheduledThreadPool == other.scheduledThreadPool
-                && Objects.equals(host, other.host)
-                && Objects.equals(token, other.token)
-                && Objects.equals(otel, other.otel);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(
-                enabled,
-                host,
-                port,
-                token,
-                threadPoolSize,
-                initialDelay,
-                delay,
-                scheduledThreadPool,
-                otel
-        );
-    }
-
-    @Override
-    public String toString() {
-        return "MonitorProperty{" +
-                "enabled=" + enabled +
-                ", host='" + host + '\'' +
-                ", port=" + port +
-                ", token='" + token + '\'' +
-                ", threadPoolSize=" + threadPoolSize +
-                ", initialDelay=" + initialDelay +
-                ", delay=" + delay +
-                ", scheduledThreadPool=" + scheduledThreadPool +
-                ", otel=" + otel +
-                '}';
     }
 }

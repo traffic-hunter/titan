@@ -15,27 +15,17 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
-/** Mutable YAML DTO for process-wide flow-control settings. */
-public final class FlowControlProperty {
+public class FlowControlProperty {
 
-    private boolean enabled;
-    private HeapFlowControlProperty heap;
-    private QueueFlowControlProperty queue;
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
+    private HeapFlowControlProperty heap = new HeapFlowControlProperty();
+    private QueueFlowControlProperty queue = new QueueFlowControlProperty();
 
     public HeapFlowControlProperty getHeap() {
         return heap;
     }
 
     public void setHeap(HeapFlowControlProperty heap) {
-        this.heap = heap;
+        this.heap = heap == null ? new HeapFlowControlProperty() : heap;
     }
 
     public QueueFlowControlProperty getQueue() {
@@ -43,6 +33,6 @@ public final class FlowControlProperty {
     }
 
     public void setQueue(QueueFlowControlProperty queue) {
-        this.queue = queue;
+        this.queue = queue == null ? new QueueFlowControlProperty() : queue;
     }
 }

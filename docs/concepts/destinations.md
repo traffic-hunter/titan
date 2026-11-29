@@ -16,8 +16,8 @@ dispatcher.
 
 ## The publish path
 
-With `fanout-mode` enabled, Titan replaces the STOMP server's default `SEND`
-handler with `StompSendToFanoutHandler`. One inbound frame then follows this
+When `titan-dispatch` is on the classpath, Titan replaces the STOMP server's
+default `SEND` handler with `StompSendToFanoutHandler`. One inbound frame then follows this
 path:
 
 ```mermaid
@@ -266,21 +266,11 @@ the queue and consumer count as growing with them and watch `queue list`.
 
 ## Fanout mode versus the default STOMP handler
 
-The dispatcher-queue path described above is installed when `fanout-mode` is
-configured. Without that adapter, Titan's default STOMP `SEND` handler looks up
-exact-match subscriptions and writes to them directly; it does not pass the
-frame through `Gateway` or a `DispatcherQueue`.
-
-For the standalone configuration documented here, enable fanout explicitly:
-
-```yaml
-titan:
-  servers:
-    - name: stomp-dispatch
-      protocol: stomp
-      protocol-options:
-        fanout-mode: "virtual"
-```
+The dispatcher-queue path described above is installed whenever the
+`titan-dispatch` module is on the classpath, as it is in the standalone server.
+Without it, Titan's default STOMP `SEND` handler looks up exact-match
+subscriptions and writes to them directly; it does not pass the frame through
+`Gateway` or a `DispatcherQueue`.
 
 This distinction matters when embedding the STOMP server: installing
 `StompSendToFanoutHandler` is what connects inbound `SEND` frames to Titan's

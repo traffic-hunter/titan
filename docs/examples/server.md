@@ -28,30 +28,30 @@ implementation("org.traffichunter.titan:titan-dispatch:0.9.2")
 
 ```yaml
 titan:
-  servers:
-    - name: stomp-dispatch
-      protocol: stomp
-      host: 0.0.0.0
-      port: 61613
-      transport-options:
-        reuse-address: "true"
-        child-tcp-no-delay: "true"
-      protocol-options:
-        supported-versions: "1.2"
-        max-frame-length: "1048576"
-        heartbeat-x: "1000"
-        heartbeat-y: "1000"
-        fanout-mode: "virtual"
+  host: 0.0.0.0
+  port: 61613
+  tcp:
+    options:
+      tcp-no-delay: true
+    stomp:
+      max-frame-length: 1048576
+      heartbeat-send-millis: 1000
+      heartbeat-receive-millis: 1000
 ```
 
-For STOMP over WebSocket, change the transport and port and add an upgrade
-path:
+For STOMP over WebSocket, replace the `tcp` block with a `websocket` block and
+add an upgrade path:
 
 ```yaml
-      transport: websocket
-      port: 8080
-      transport-options:
-        path: "/stomp"
+titan:
+  host: 0.0.0.0
+  port: 8080
+  websocket:
+    path: /stomp
+    options:
+      tcp-no-delay: true
+    stomp:
+      max-frame-length: 1048576
 ```
 
 The path is optional and defaults to `/`. A leading slash is also optional for

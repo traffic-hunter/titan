@@ -33,7 +33,6 @@ import org.traffichunter.titan.core.spi.ConfiguredServer;
 import org.traffichunter.titan.core.spi.ManagedServer;
 import org.traffichunter.titan.core.spi.NetworkServerEngineProvider;
 import org.traffichunter.titan.core.spi.RuntimeLauncher;
-import org.traffichunter.titan.core.util.OptionKey;
 
 /**
  * Core runtime entry point invoked by {@link org.traffichunter.titan.bootstrap.TitanBootstrap}.
@@ -42,9 +41,9 @@ import org.traffichunter.titan.core.util.OptionKey;
  * The {@link ApplicationStarter} contract lets bootstrap start the core runtime without
  * compile-time dependencies on transport, protocol, or fanout implementations.</p>
  *
- * <p>SPI providers create every configured server first. Runtime launchers, such as fanout
- * and monitoring, then run against the created servers, and only after that do the servers
- * start. If any step fails, everything already opened is closed before the error is
+ * <p>The SPI provider for the configured transport creates the server first. Runtime
+ * launchers, such as fanout and monitoring, then run against it, and only after that does the
+ * server start. If any step fails, everything already opened is closed before the error is
  * rethrown, so no Titan thread is left running.</p>
  */
 @NullMarked
@@ -80,7 +79,7 @@ public class TitanApplication implements ApplicationStarter {
     }
 
     /**
-     * Creates every server, runs the launchers, then starts the servers.
+     * Creates the server, runs the launchers, then starts the server.
      *
      * <p>Everything opened along the way is kept in one list. On success each entry goes to
      * {@code shutdownHook} with its step. On failure the list is closed right here, in the same
@@ -92,34 +91,21 @@ public class TitanApplication implements ApplicationStarter {
             final List<RuntimeLauncher> launchers,
             final BiConsumer<Integer, Runnable> shutdownHook
     ) {
-        providers.forEach(provider -> OptionKey.register(provider.optionKeys()));
-        launchers.forEach(launcher -> OptionKey.register(launcher.optionKeys()));
-        settings.servers().forEach(serverSettings -> serverSettings.checkOptionKeys(OptionKey.names()));
-
-        if (settings.servers().isEmpty()) {
-            log.error("No managed servers found");
-            throw new CoreApplicationException("No managed servers found");
-        }
-
         List<OrderedCloseable> resources = new ArrayList<>();
         try {
-            List<ConfiguredServer> servers = new ArrayList<>();
-            for (ServerSettings serverSettings : settings.servers()) {
-                ManagedServer server = NetworkServerEngineProvider.find(serverSettings, providers).create(serverSettings);
-                // A created server already holds selectors and a socket, so it is closed even if it never starts.
-                resources.add(new OrderedCloseable(GlobalShutdownHook.SERVER_ORDER, server::stop));
-                servers.add(new ConfiguredServer(serverSettings, server));
-            }
+            ServerSettings serverSettings = settings.server();
+            ManagedServer server = NetworkServerEngineProvider.find(serverSettings, providers).create(serverSettings);
+            // A created server already holds selectors and a socket, so it is closed even if it never starts.
+            resources.add(new OrderedCloseable(GlobalShutdownHook.SERVER_ORDER, server::stop));
+            List<ConfiguredServer> servers = List.of(new ConfiguredServer(serverSettings, server));
 
             for (RuntimeLauncher launcher : launchers) {
-                launcher.start(settings, List.copyOf(servers))
+                launcher.start(settings, servers)
                         .forEach(resource -> resources.add(new OrderedCloseable(launcher.getOrder(), resource)));
             }
 
-            for (ConfiguredServer server : servers) {
-                server.server().start();
-                log.info("Started TitanServer at {}", server.server().name());
-            }
+            server.start();
+            log.info("Started TitanServer at {}", server.name());
         } catch (RuntimeException e) {
             resources.sort(Comparator.comparingInt(OrderedCloseable::getOrder));
             resources.forEach(resource -> closeQuietly(resource.resource()));

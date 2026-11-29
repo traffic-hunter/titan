@@ -27,7 +27,7 @@ public final class TlsContextFactory {
 
     public static TlsContext create(ServerSettings.TlsSettings settings) {
         TlsOptions options = TlsOptions.builder()
-                .side(TlsSide.valueOf(settings.side().toUpperCase(Locale.ROOT)))
+                .side(TlsSide.SERVER)
                 .versions(TlsVersion.values())
                 .clientAuth(TlsClientAuth.valueOf(settings.clientAuth().toUpperCase(Locale.ROOT)))
                 .keyStore(
@@ -36,7 +36,6 @@ public final class TlsContextFactory {
                         settings.storePassword(),
                         settings.keyPassword()
                 )
-                .verifyHostname(settings.verifyHostname())
                 .build();
 
         return new JdkTlsContext(options);

@@ -23,7 +23,6 @@ import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.IdGenerator;
 import org.traffichunter.titan.core.util.secure.auth.authentication.AuthenticationImpl;
-import org.traffichunter.titan.core.util.secure.auth.authentication.UsernamePasswordCredentials;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -180,33 +179,6 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                     return;
                 }
 
-                if(context.option().secured()) {
-                    String login = sf.getHeader(StompHeaders.Elements.LOGIN);
-                    String passcode = sf.getHeader(StompHeaders.Elements.PASSCODE);
-
-                    if(login == null || passcode == null) {
-                        log.warn(
-                                "Rejected STOMP CONNECT due to missing credentials. session={}",
-                                sc.session()
-                        );
-                        sc.send(errorFrame("Authentication required", "login/passcode is required"));
-                        sc.close();
-                        return;
-                    }
-
-                    boolean authenticated = context.authentication().authenticate(new UsernamePasswordCredentials(login, passcode));
-                    if(!authenticated) {
-                        log.warn(
-                                "Rejected STOMP CONNECT due to authentication failure. session={}, login={}",
-                                sc.session(),
-                                login
-                        );
-                        sc.send(errorFrame("Authentication failed", "The connection frame does not contain valid credentials."));
-                        sc.close();
-                        return;
-                    }
-                }
-
                 String heartbeat = Optional.ofNullable(sf.getHeader(StompHeaders.Elements.HEART_BEAT))
                         .orElse(StompFrame.HeartBeat.ZERO.value());
                 // Negotiate against, and advertise, what this server was configured with.
@@ -269,6 +241,20 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                     );
                     sc.send(errorFrame("Failed to subscribe.", formatString("Failed to subscribe destination = {}",
                             destination == null ? "null" : destination)));
+                    sc.close();
+                    return;
+                }
+
+                int maxSubscriptions = context.option().maxSubscriptionsByClient();
+                if (context.serverConnection().subscriptions().count(sc) >= maxSubscriptions) {
+                    log.warn(
+                            "Failed to subscribe due to subscription limit. session={}, destination={}, limit={}",
+                            sc.session(),
+                            destination,
+                            maxSubscriptions
+                    );
+                    sc.send(errorFrame("Too many subscriptions.",
+                            formatString("A client can hold at most {} subscriptions", maxSubscriptions)));
                     sc.close();
                     return;
                 }
