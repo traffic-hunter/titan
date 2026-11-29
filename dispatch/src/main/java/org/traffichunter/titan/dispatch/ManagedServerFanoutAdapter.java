@@ -48,7 +48,8 @@ public interface ManagedServerFanoutAdapter {
             ManagedServer managedServer
     );
 
-    void apply(
+    /** Connects the server to a gateway built by {@code gatewayFactory} and returns that gateway. */
+    Gateway apply(
             String protocol,
             String transport,
             Map<String, String> protocolOptions,

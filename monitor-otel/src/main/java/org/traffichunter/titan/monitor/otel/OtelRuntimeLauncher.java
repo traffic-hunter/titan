@@ -25,7 +25,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.spi.ManagedServer;
+import org.traffichunter.titan.core.spi.ConfiguredServer;
 import org.traffichunter.titan.core.spi.RuntimeLauncher;
 import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
@@ -60,7 +60,7 @@ public final class OtelRuntimeLauncher implements RuntimeLauncher {
     }
 
     @Override
-    public List<AutoCloseable> start(Settings settings, List<ManagedServer> managedServers) {
+    public List<AutoCloseable> start(Settings settings, List<ConfiguredServer> servers) {
         if (!settings.monitor().otel().enabled()) {
             return List.of();
         }

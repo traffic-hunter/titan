@@ -15,7 +15,7 @@
  */
 package org.traffichunter.titan.bootstrap;
 
-/** Defines the execution order of a shutdown callback; lower values run first. */
+/** Start order and shutdown step. Lower values start first and close first. */
 public interface Ordered {
 
     int getOrder();

@@ -17,7 +17,6 @@ package org.traffichunter.titan.dispatch;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
 import org.traffichunter.titan.core.spi.ManagedServer;
 import org.traffichunter.titan.core.spi.StompManagedServer;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
@@ -35,8 +34,6 @@ public final class TitanStompManagedServerFanoutAdapter implements ManagedServer
 
     private static final Logger log = LoggerFactory.getLogger(TitanStompManagedServerFanoutAdapter.class);
 
-    private static final GlobalShutdownHook SHUTDOWN_HOOK = GlobalShutdownHook.INSTANCE;
-
     @Override
     public boolean supports(
             String protocol,
@@ -49,7 +46,7 @@ public final class TitanStompManagedServerFanoutAdapter implements ManagedServer
     }
 
     @Override
-    public void apply(
+    public Gateway apply(
             String protocol,
             String transport,
             Map<String, String> protocolOptions,
@@ -60,18 +57,12 @@ public final class TitanStompManagedServerFanoutAdapter implements ManagedServer
         Gateway gateway = gatewayFactory.apply(
                 new StompDispatchExporter(stompManagedServer.server().connection())
         );
-        SHUTDOWN_HOOK.addShutdownCallback(GlobalShutdownHook.DISPATCH_ORDER, () -> {
-            try {
-                gateway.close();
-            } catch (Exception e) {
-                log.warn("Failed to close fanout gateway", e);
-            }
-        });
 
         stompManagedServer.server().onStomp(handler ->
                 handler.sendHandler(new StompSendToFanoutHandler(gateway))
         );
 
         log.info("Fanout adapter installed for server={}", managedServer.name());
+        return gateway;
     }
 }

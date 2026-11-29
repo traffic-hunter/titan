@@ -1,5 +1,6 @@
 package org.traffichunter.titan.dispatch;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -8,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
+import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlConfiguration;
 import org.traffichunter.titan.core.resilience.flowcontrol.MemoryPressureDamper;
@@ -36,7 +38,7 @@ import org.traffichunter.titan.core.util.OptionKey;
  * }</pre>
  */
 @SuppressWarnings("unused")
-public final class StompServerFanoutLauncher implements FanoutLauncher {
+public final class StompServerFanoutLauncher implements RuntimeLauncher {
 
     private static final Logger log = LoggerFactory.getLogger(StompServerFanoutLauncher.class);
 
@@ -49,100 +51,105 @@ public final class StompServerFanoutLauncher implements FanoutLauncher {
     // A connection's write buffer resumes below 32KiB, and one block must fit under that.
     private static final int MESSAGE_BLOCK_BYTES_LIMIT = 32 * 1024;
 
+    /** Closes before the servers stop, so dispatch can still reach open connections. */
+    @Override
+    public int getOrder() {
+        return GlobalShutdownHook.DISPATCH_ORDER;
+    }
+
     @Override
     public List<OptionKey<?>> optionKeys() {
         return List.of(FANOUT_MODE, MAX_MESSAGE_BLOCK_SIZE, MAX_MESSAGE_BLOCK_BYTES);
     }
 
+    /**
+     * Connects every STOMP server that has a fanout adapter. Returns all gateways, then all
+     * dispatchers, so admission stops everywhere before delivery stops.
+     */
     @Override
-    public boolean supports(
-            final String protocol,
-            final String transport,
-            final Map<String, String> protocolOptions,
-            final ManagedServer managedServer
-    ) {
-        return "stomp".equalsIgnoreCase(protocol) && findAdapter(protocol, transport, protocolOptions, managedServer) != null;
-    }
-
-    @Override
-    public void apply(
-            final Settings settings,
-            final String protocol,
-            final String transport,
-            final Map<String, String> protocolOptions,
-            final ManagedServer managedServer
-    ) {
-        checkFanoutMode(protocolOptions);
-        int maxMessageBlockSize = MAX_MESSAGE_BLOCK_SIZE.get(
-                protocolOptions, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE);
-        if (maxMessageBlockSize < 1 || maxMessageBlockSize > MESSAGE_BLOCK_SIZE_LIMIT) {
-            throw new IllegalStateException(MAX_MESSAGE_BLOCK_SIZE.name() + " must be between 1 and "
-                    + MESSAGE_BLOCK_SIZE_LIMIT + ": " + maxMessageBlockSize);
-        }
-        int maxMessageBlockBytes = MAX_MESSAGE_BLOCK_BYTES.get(
-                protocolOptions, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES);
-        if (maxMessageBlockBytes < 1 || maxMessageBlockBytes > MESSAGE_BLOCK_BYTES_LIMIT) {
-            throw new IllegalStateException(MAX_MESSAGE_BLOCK_BYTES.name() + " must be between 1 and "
-                    + MESSAGE_BLOCK_BYTES_LIMIT + ": " + maxMessageBlockBytes);
-        }
-
-        ManagedServerFanoutAdapter adapter = findAdapter(protocol, transport, protocolOptions, managedServer);
-        if (adapter == null) {
-            throw new IllegalStateException("No fanout adapter for protocol=" + protocol + ", transport=" + transport);
-        }
-
-        adapter.apply(
-                protocol,
-                transport,
-                protocolOptions,
-                managedServer,
-                dispatchExporter -> {
-                    Settings.FlowControlSettings flowControl = settings.flowControl();
-                    Settings.QueueFlowControlSettings queue = flowControl.queue();
-                    long maxPendingBytes = flowControl.enabled() && queue.enabled()
-                            ? queue.maxPendingBytes()
-                            : DispatcherQueue.DEFAULT_MAX_PENDING_BYTES;
-                    long resumePendingBytes = flowControl.enabled() && queue.enabled()
-                            ? queue.resumePendingBytes()
-                            : DestinationQueueMetadata.defaultResumePendingBytes(maxPendingBytes);
-                    PathFinder pathFinder = PathFinder.getDefault(maxPendingBytes, resumePendingBytes);
-                    Gateway gateway = Gateway.of(pathFinder);
-                    Dispatcher dispatcher = new FanoutDispatcher(
-                            dispatchExporter,
-                            pathFinder,
-                            maxMessageBlockSize,
-                            maxMessageBlockBytes
-                    );
-                    // One step after the gateway, so nothing is admitted once delivery has stopped.
-                    GlobalShutdownHook.INSTANCE.addShutdownCallback(
-                            GlobalShutdownHook.DISPATCH_ORDER + 1, dispatcher::close);
-                    DispatcherQueueManagers.register(managedServer.name(), DispatcherQueueManager.of(pathFinder));
-                    Settings.HeapFlowControlSettings heap = flowControl.heap();
-                    if (flowControl.enabled() && heap.enabled()) {
-                        MemoryPressureDamper damper = new MemoryPressureDamper(
-                                new FlowControlConfiguration(
-                                        heap.highWatermark(),
-                                        heap.lowWatermark()
-                                )
-                        );
-                        gateway.chainHandler(chain -> chain.addFirst(
-                                new FlowControlDispatchChainHandler(damper)
-                        ));
-                    }
-                    return gateway;
+    public List<AutoCloseable> start(final Settings settings, final List<ConfiguredServer> servers) {
+        List<AutoCloseable> gateways = new ArrayList<>();
+        List<AutoCloseable> dispatchers = new ArrayList<>();
+        try {
+            for (ConfiguredServer server : servers) {
+                ServerSettings serverSettings = server.settings();
+                if (!"stomp".equalsIgnoreCase(serverSettings.protocol())) {
+                    continue;
                 }
-        );
-        log.info("Fanout launcher started fanout server = {}", managedServer.name());
-    }
+                Map<String, String> protocolOptions = serverSettings.resolvedProtocolOptions();
+                checkFanoutMode(protocolOptions);
+                int maxMessageBlockSize = MAX_MESSAGE_BLOCK_SIZE.get(
+                        protocolOptions, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE);
+                if (maxMessageBlockSize < 1 || maxMessageBlockSize > MESSAGE_BLOCK_SIZE_LIMIT) {
+                    throw new IllegalStateException(MAX_MESSAGE_BLOCK_SIZE.name() + " must be between 1 and "
+                            + MESSAGE_BLOCK_SIZE_LIMIT + ": " + maxMessageBlockSize);
+                }
+                int maxMessageBlockBytes = MAX_MESSAGE_BLOCK_BYTES.get(
+                        protocolOptions, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES);
+                if (maxMessageBlockBytes < 1 || maxMessageBlockBytes > MESSAGE_BLOCK_BYTES_LIMIT) {
+                    throw new IllegalStateException(MAX_MESSAGE_BLOCK_BYTES.name() + " must be between 1 and "
+                            + MESSAGE_BLOCK_BYTES_LIMIT + ": " + maxMessageBlockBytes);
+                }
 
-    @Override
-    public void apply(
-            final String protocol,
-            final String transport,
-            final Map<String, String> protocolOptions,
-            final ManagedServer managedServer
-    ) {
-        apply(new Settings(null, null, null), protocol, transport, protocolOptions, managedServer);
+                String protocol = serverSettings.protocol();
+                String transport = serverSettings.transport();
+                ManagedServer managedServer = server.server();
+                ManagedServerFanoutAdapter adapter = findAdapter(protocol, transport, protocolOptions, managedServer);
+                if (adapter == null) {
+                    continue;
+                }
+
+                Gateway installed = adapter.apply(
+                        protocol,
+                        transport,
+                        protocolOptions,
+                        managedServer,
+                        dispatchExporter -> {
+                            Settings.FlowControlSettings flowControl = settings.flowControl();
+                            Settings.QueueFlowControlSettings queue = flowControl.queue();
+                            long maxPendingBytes = flowControl.enabled() && queue.enabled()
+                                    ? queue.maxPendingBytes()
+                                    : DispatcherQueue.DEFAULT_MAX_PENDING_BYTES;
+                            long resumePendingBytes = flowControl.enabled() && queue.enabled()
+                                    ? queue.resumePendingBytes()
+                                    : DestinationQueueMetadata.defaultResumePendingBytes(maxPendingBytes);
+                            PathFinder pathFinder = PathFinder.getDefault(maxPendingBytes, resumePendingBytes);
+                            Gateway gateway = Gateway.of(pathFinder);
+                            Dispatcher dispatcher = new FanoutDispatcher(
+                                    dispatchExporter,
+                                    pathFinder,
+                                    maxMessageBlockSize,
+                                    maxMessageBlockBytes
+                            );
+                            dispatchers.add(dispatcher);
+                            DispatcherQueueManagers.register(managedServer.name(), DispatcherQueueManager.of(pathFinder));
+                            Settings.HeapFlowControlSettings heap = flowControl.heap();
+                            if (flowControl.enabled() && heap.enabled()) {
+                                MemoryPressureDamper damper = new MemoryPressureDamper(
+                                        new FlowControlConfiguration(
+                                                heap.highWatermark(),
+                                                heap.lowWatermark()
+                                        )
+                                );
+                                gateway.chainHandler(chain -> chain.addFirst(
+                                        new FlowControlDispatchChainHandler(damper)
+                                ));
+                            }
+                            return gateway;
+                        }
+                );
+                gateways.add(installed);
+                log.info("Fanout launcher started fanout server = {}", managedServer.name());
+            }
+        } catch (RuntimeException e) {
+            gateways.forEach(StompServerFanoutLauncher::closeQuietly);
+            dispatchers.forEach(StompServerFanoutLauncher::closeQuietly);
+            throw e;
+        }
+
+        List<AutoCloseable> resources = new ArrayList<>(gateways);
+        resources.addAll(dispatchers);
+        return resources;
     }
 
     private static @Nullable ManagedServerFanoutAdapter findAdapter(
@@ -166,6 +173,14 @@ public final class StompServerFanoutLauncher implements FanoutLauncher {
         if (!FANOUT_MODE_VIRTUAL.equals(raw.toLowerCase(Locale.ROOT))) {
             throw new IllegalStateException(
                     "Unsupported " + FANOUT_MODE.name() + "=" + raw + ". Only \"" + FANOUT_MODE_VIRTUAL + "\" is supported");
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable resource) {
+        try {
+            resource.close();
+        } catch (Exception e) {
+            log.warn("Failed to close fanout resource", e);
         }
     }
 }
