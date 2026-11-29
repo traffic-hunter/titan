@@ -1,8 +1,6 @@
 group = "org.traffichunter.titan.monitor.otel"
 
 dependencies {
-    implementation(project(":bootstrap"))
-    implementation(project(":core"))
     implementation(project(":monitor"))
 
     implementation(platform(libs.opentelemetry.bom))

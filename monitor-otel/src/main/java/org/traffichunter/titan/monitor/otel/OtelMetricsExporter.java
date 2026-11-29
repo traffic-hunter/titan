@@ -20,26 +20,21 @@ import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk;
 import io.opentelemetry.sdk.resources.Resource;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.RuntimeLauncher;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.MetricsExporter;
+import org.traffichunter.titan.monitor.MetricsSource;
 
 /**
- * Exports Titan metrics over OTLP when {@code titan.monitor.otel.enabled} is set.
+ * Exports Titan metrics over OTLP. The monitor starts it when {@code titan.monitor.otel.enabled} is set.
  *
  * <p>Exporter settings come from the standard {@code OTEL_*} environment variables and
  * {@code otel.*} system properties. Titan only supplies defaults for them.</p>
  */
-public final class OtelRuntimeLauncher implements RuntimeLauncher {
+public final class OtelMetricsExporter implements MetricsExporter {
 
-    private static final Logger log = LoggerFactory.getLogger(OtelRuntimeLauncher.class);
+    private static final Logger log = LoggerFactory.getLogger(OtelMetricsExporter.class);
 
     private static final Map<String, String> DEFAULTS = Map.of(
             "otel.metrics.exporter", "otlp",
@@ -51,20 +46,16 @@ public final class OtelRuntimeLauncher implements RuntimeLauncher {
 
     private final Map<String, String> overrides;
 
-    public OtelRuntimeLauncher() {
+    public OtelMetricsExporter() {
         this(Map.of());
     }
 
-    OtelRuntimeLauncher(Map<String, String> overrides) {
+    OtelMetricsExporter(Map<String, String> overrides) {
         this.overrides = overrides;
     }
 
     @Override
-    public List<AutoCloseable> start(Settings settings, List<ConfiguredServer> servers) {
-        if (!settings.monitor().otel().enabled()) {
-            return List.of();
-        }
-
+    public AutoCloseable start(MetricsSource source) {
         String version = version();
         Map<String, String> properties = new HashMap<>(DEFAULTS);
         properties.putAll(overrides);
@@ -81,16 +72,14 @@ public final class OtelRuntimeLauncher implements RuntimeLauncher {
 
         TitanMetrics.register(
                 sdk.getMeterProvider().meterBuilder(TitanMetrics.SCOPE).setInstrumentationVersion(version).build(),
-                new JmxChannelWriteBufferCollector(),
-                new JmxSlowConsumerCollector(),
-                new JmxDispatcherQueueCollector()
+                source
         );
         log.info("Started OpenTelemetry metrics export");
-        return List.of(sdk);
+        return sdk;
     }
 
     private static String version() {
-        Package pkg = OtelRuntimeLauncher.class.getPackage();
+        Package pkg = OtelMetricsExporter.class.getPackage();
         if (pkg == null) {
             return "unknown";
         }

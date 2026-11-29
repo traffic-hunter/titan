@@ -21,17 +21,15 @@ import io.opentelemetry.api.metrics.ObservableLongMeasurement;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.MetricsSource;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.QueueSnapshot;
 
 /**
  * Registers Titan's process-wide totals as asynchronous instruments.
  *
- * <p>One batch callback reads each monitor collector once per collection. Values are
- * recorded only after every collector succeeds, so a failed read skips the whole cycle.</p>
+ * <p>One batch callback reads each source value once per collection. Values are
+ * recorded only after every read succeeds, so a failed read skips the whole cycle.</p>
  */
 final class TitanMetrics {
 
@@ -42,12 +40,7 @@ final class TitanMetrics {
     private TitanMetrics() {
     }
 
-    static BatchCallback register(
-            Meter meter,
-            JmxChannelWriteBufferCollector channelWriteCollector,
-            JmxSlowConsumerCollector slowConsumerCollector,
-            JmxDispatcherQueueCollector queueCollector
-    ) {
+    static BatchCallback register(Meter meter, MetricsSource source) {
         ObservableLongMeasurement writeBuffers = upDownCounter(meter,
                 "titan.channel.write.buffer.count", "{buffer}", "Open channel write buffers");
         ObservableLongMeasurement writePendingBytes = upDownCounter(meter,
@@ -72,9 +65,9 @@ final class TitanMetrics {
             long skipped;
             List<QueueSnapshot> queueSnapshots;
             try {
-                channelWrites = channelWriteCollector.collect();
-                skipped = slowConsumerCollector.collect();
-                queueSnapshots = queueCollector.collect();
+                channelWrites = source.channelWrites();
+                skipped = source.skippedMessages();
+                queueSnapshots = source.queues();
             } catch (RuntimeException e) {
                 log.warn("Skipped Titan metrics collection", e);
                 return;
