@@ -1,4 +1,4 @@
-package org.traffichunter.titan.monitor.jmx.channel;
+package org.traffichunter.titan.monitor.jmx;
 
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;

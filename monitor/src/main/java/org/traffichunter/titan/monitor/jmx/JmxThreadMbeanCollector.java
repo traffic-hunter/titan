@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.thread;
+package org.traffichunter.titan.monitor.jmx;
 
 import org.traffichunter.titan.core.util.management.ResourceDetector;
 import org.traffichunter.titan.core.util.management.ThreadResource;

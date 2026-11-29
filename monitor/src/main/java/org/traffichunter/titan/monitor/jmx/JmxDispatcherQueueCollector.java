@@ -1,4 +1,4 @@
-package org.traffichunter.titan.monitor.jmx.queue;
+package org.traffichunter.titan.monitor.jmx;
 
 import java.util.List;
 import javax.management.MBeanServerConnection;

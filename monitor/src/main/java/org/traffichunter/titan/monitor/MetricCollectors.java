@@ -16,13 +16,13 @@
 package org.traffichunter.titan.monitor;
 
 import java.util.List;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.cpu.JmxCpuMbeanCollector;
-import org.traffichunter.titan.monitor.jmx.heap.JmxHeapMbeanCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
-import org.traffichunter.titan.monitor.jmx.thread.JmxThreadMbeanCollector;
+import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
+import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
+import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
+import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
+import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
+import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.jmx.JmxThreadMbeanCollector;
 
 /**
  * The collectors the monitor snapshot and the OpenTelemetry export read.

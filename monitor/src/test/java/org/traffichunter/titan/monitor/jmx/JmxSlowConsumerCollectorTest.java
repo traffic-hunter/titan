@@ -1,4 +1,4 @@
-package org.traffichunter.titan.monitor.jmx.channel;
+package org.traffichunter.titan.monitor.jmx;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

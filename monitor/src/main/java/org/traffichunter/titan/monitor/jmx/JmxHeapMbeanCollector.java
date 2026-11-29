@@ -13,32 +13,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.cpu;
+package org.traffichunter.titan.monitor.jmx;
 
-import org.traffichunter.titan.core.util.management.CpuResource;
-import org.traffichunter.titan.core.util.management.CpuResourceDetector;
+import org.traffichunter.titan.core.util.management.HeapResource;
+import org.traffichunter.titan.core.util.management.HeapResourceDetector;
 import org.traffichunter.titan.core.util.management.ResourceDetector;
 import org.traffichunter.titan.monitor.MetricCollector;
-import org.traffichunter.titan.monitor.model.CpuMetricModel;
+import org.traffichunter.titan.monitor.model.HeapMetricModel;
 
 /**
  * @author yungwang-o
  */
-public final class JmxCpuMbeanCollector implements MetricCollector<CpuMetricModel> {
+public final class JmxHeapMbeanCollector implements MetricCollector<HeapMetricModel> {
 
-    private final ResourceDetector<CpuResource> resourceDetector;
+    private final ResourceDetector<HeapResource> resourceDetector;
 
-    public JmxCpuMbeanCollector() {
-        this(new CpuResourceDetector());
+    public JmxHeapMbeanCollector() {
+        this(new HeapResourceDetector());
     }
 
-    public JmxCpuMbeanCollector(ResourceDetector<CpuResource> resourceDetector) {
+    public JmxHeapMbeanCollector(ResourceDetector<HeapResource> resourceDetector) {
         this.resourceDetector = resourceDetector;
     }
 
     @Override
-    public CpuMetricModel collect() {
-        CpuResource cpu = resourceDetector.detect();
-        return new CpuMetricModel(cpu.systemCpuLoad(), cpu.processCpuLoad(), cpu.availableProcessors());
+    public HeapMetricModel collect() {
+        HeapResource heap = resourceDetector.detect();
+        return new HeapMetricModel(heap.init(), heap.used(), heap.committed(), heap.max());
     }
 }

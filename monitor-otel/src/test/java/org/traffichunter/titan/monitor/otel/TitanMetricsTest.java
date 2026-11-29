@@ -18,13 +18,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
-import org.traffichunter.titan.monitor.jmx.channel.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.channel.JmxSlowConsumerCollector;
-import org.traffichunter.titan.monitor.jmx.queue.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
+import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
+import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
+import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
-import org.traffichunter.titan.monitor.jmx.cpu.JmxCpuMbeanCollector;
+import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
 
