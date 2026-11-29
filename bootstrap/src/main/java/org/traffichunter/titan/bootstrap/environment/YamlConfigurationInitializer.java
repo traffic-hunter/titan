@@ -28,6 +28,7 @@ import org.traffichunter.titan.bootstrap.environment.property.RootYamlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.BackupProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.FlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.HeapFlowControlProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorOtelProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.QueueFlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.ServerProperty;
@@ -164,8 +165,16 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
                 property.getHost(),
                 property.getPort(),
                 property.getToken(),
-                property.getThreadPoolSize()
+                property.getThreadPoolSize(),
+                mapMonitorOtel(property.getOtel())
         );
+    }
+
+    private static Settings.OtelSettings mapMonitorOtel(final @Nullable MonitorOtelProperty property) {
+        if (property == null) {
+            return Settings.OtelSettings.disabled();
+        }
+        return new Settings.OtelSettings(property.isEnabled());
     }
 
     private static ServerSettings mapServer(final ServerProperty property) {

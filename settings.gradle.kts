@@ -3,6 +3,7 @@ rootProject.name = "titan"
 include("bootstrap")
 include("core")
 include("monitor")
+include("monitor-otel")
 include("titan-stomp")
 include("titan-client")
 

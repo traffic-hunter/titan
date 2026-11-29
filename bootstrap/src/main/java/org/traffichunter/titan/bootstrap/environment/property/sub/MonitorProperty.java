@@ -38,6 +38,8 @@ public class MonitorProperty {
 
     private int scheduledThreadPool;
 
+    private MonitorOtelProperty otel;
+
     public MonitorProperty() {
     }
 
@@ -125,6 +127,14 @@ public class MonitorProperty {
         this.scheduledThreadPool = scheduledThreadPool;
     }
 
+    public MonitorOtelProperty getOtel() {
+        return otel;
+    }
+
+    public void setOtel(MonitorOtelProperty otel) {
+        this.otel = otel;
+    }
+
     @Override
     public boolean equals(Object obj) {
         return this == obj || obj instanceof MonitorProperty other
@@ -135,7 +145,8 @@ public class MonitorProperty {
                 && delay == other.delay
                 && scheduledThreadPool == other.scheduledThreadPool
                 && Objects.equals(host, other.host)
-                && Objects.equals(token, other.token);
+                && Objects.equals(token, other.token)
+                && Objects.equals(otel, other.otel);
     }
 
     @Override
@@ -148,7 +159,8 @@ public class MonitorProperty {
                 threadPoolSize,
                 initialDelay,
                 delay,
-                scheduledThreadPool
+                scheduledThreadPool,
+                otel
         );
     }
 
@@ -163,6 +175,7 @@ public class MonitorProperty {
                 ", initialDelay=" + initialDelay +
                 ", delay=" + delay +
                 ", scheduledThreadPool=" + scheduledThreadPool +
+                ", otel=" + otel +
                 '}';
     }
 }

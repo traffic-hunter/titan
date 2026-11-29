@@ -13,6 +13,7 @@ snakeyaml = "2.6"
 jetbrains-annotations = "26.1.0"
 spring = "6.1.14"
 spring-boot = "3.3.5"
+opentelemetry = "1.68.0"
 
 [libraries]
 mokito = { module = "org.mockito:mockito-core", version.ref = "mokito" }
@@ -38,3 +39,9 @@ spring-messaging = { module = "org.springframework:spring-messaging", version.re
 spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure", version.ref = "spring-boot"}
 spring-boot-test = { module = "org.springframework.boot:spring-boot-test", version.ref = "spring-boot"}
 spring-boot-configure-processor = { module = "org.springframework.boot:spring-boot-configuration-processor", version.ref = "spring-boot"}
+opentelemetry-bom = { module = "io.opentelemetry:opentelemetry-bom", version.ref = "opentelemetry" }
+opentelemetry-sdk = { module = "io.opentelemetry:opentelemetry-sdk" }
+opentelemetry-sdk-extension-autoconfigure = { module = "io.opentelemetry:opentelemetry-sdk-extension-autoconfigure" }
+opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
+opentelemetry-exporter-sender-jdk = { module = "io.opentelemetry:opentelemetry-exporter-sender-jdk" }
+opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing" }

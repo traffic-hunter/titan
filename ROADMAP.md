@@ -26,7 +26,9 @@ project learns from practical use.
 - Build repeatable performance and long-running stability tests around the
   public client API.
 - Strengthen container defaults and document practical deployment patterns.
-- Evaluate OpenTelemetry integration after the core runtime metrics settle.
+- Export runtime metrics over OpenTelemetry. The exporter ships the values the
+  monitor already collects; connection, subscription, and dispatch counters
+  come next.
 
 ## Toward 1.0
 

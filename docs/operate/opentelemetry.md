@@ -1,0 +1,72 @@
+# OpenTelemetry metrics
+
+Titan can push its runtime metrics to an OpenTelemetry collector over OTLP. The
+exporter is part of the standalone server and stays off until you turn it on.
+
+## Enable the exporter
+
+```yaml
+titan:
+  monitor:
+    otel:
+      enabled: true
+```
+
+This switch does not depend on `titan.monitor.enabled`. That key starts the
+local HTTP monitor; `titan.monitor.otel.enabled` starts the OTLP exporter. You
+can run either one alone or both together.
+
+## Point it at a collector
+
+Everything other than the switch comes from the standard OpenTelemetry
+environment variables (or the matching `otel.*` system properties):
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
+OTEL_METRIC_EXPORT_INTERVAL=15000 \
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment=prod \
+java -jar titan-server-0.9.2.jar
+```
+
+Titan sets these defaults. A value you set yourself takes precedence.
+
+| Setting | Titan default |
+| --- | --- |
+| `otel.metrics.exporter` | `otlp` |
+| `otel.exporter.otlp.protocol` | `http/protobuf` |
+| `otel.service.name` | `titan` |
+| `service.version` resource attribute | The server JAR version |
+| `otel.traces.exporter`, `otel.logs.exporter` | `none` |
+
+The OpenTelemetry default export interval is 60 seconds. If the collector cannot
+be reached, the exporter logs the failure and tries again on the next interval.
+Titan keeps serving traffic either way. An invalid `OTEL_*` value, such as an
+unknown exporter name, is reported at startup as a bootstrap error.
+
+## Metrics
+
+Every value is a total for the whole process. Titan does not split metrics by
+destination, group, session, or server, so the number of series stays fixed.
+Per-queue detail is still available from `/monitor/snapshot` and the CLI.
+
+| Name | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `titan.channel.write.buffer.count` | UpDownCounter | `{buffer}` | Open channel write buffers |
+| `titan.channel.write.pending.bytes` | UpDownCounter | `By` | Bytes waiting to be written to sockets |
+| `titan.channel.write.non_writable.count` | UpDownCounter | `{buffer}` | Write buffers above their high watermark |
+| `titan.delivery.skipped` | Counter | `{message}` | Deliveries skipped because the subscriber channel was not writable |
+| `titan.queue.count` | UpDownCounter | `{queue}` | Destination queues |
+| `titan.queue.paused.count` | UpDownCounter | `{queue}` | Queues refusing new messages |
+| `titan.queue.pending.messages` | UpDownCounter | `{message}` | Messages waiting in all queues |
+| `titan.queue.pending.bytes` | UpDownCounter | `By` | Payload bytes waiting in all queues |
+
+Metric names may change before Titan 1.0.
+
+## Not exported
+
+- Traces and logs. Titan does not create spans or forward `traceparent`.
+- JVM metrics such as heap, threads, and GC. The OpenTelemetry Java agent can
+  provide them; running the agent does not change what Titan exports.
+
+The OpenTelemetry SDK writes its own messages through `java.util.logging`, so
+they appear on standard error rather than in Titan's log format.

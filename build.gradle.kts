@@ -129,7 +129,11 @@ val publishedArtifacts = mapOf(
     "titan-spring-client" to "titan-spring-client",
     "dispatch" to "titan-dispatch",
     "monitor" to "titan-monitor",
+    "monitor-otel" to "titan-monitor-otel",
 )
+
+// Not on Maven Central yet, so there is no released API to compare against.
+val withoutApiBaseline = setOf("monitor-otel")
 
 val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.9.2")
 val apiCompatibilityStrict = providers.gradleProperty("apiCompatibilityStrict")
@@ -169,10 +173,13 @@ configure(publishedArtifacts.keys.map { project(":$it") }) {
         description = "Released $artifact API used as the compatibility baseline."
     }
 
-    dependencies.add(
-        apiBaseline.name,
-        "org.traffichunter.titan:$artifact:${apiBaselineVersion.get()}"
-    )
+    val hasApiBaseline = name !in withoutApiBaseline
+    if (hasApiBaseline) {
+        dependencies.add(
+            apiBaseline.name,
+            "org.traffichunter.titan:$artifact:${apiBaselineVersion.get()}"
+        )
+    }
 
     val baselineArchive = apiBaseline.incoming.artifactView {
         componentFilter { component ->
@@ -186,6 +193,7 @@ configure(publishedArtifacts.keys.map { project(":$it") }) {
         group = "verification"
         description = "Checks $artifact against version ${apiBaselineVersion.get()}."
         dependsOn(tasks.named("jar"))
+        enabled = hasApiBaseline
 
         oldArchives.from(baselineArchive)
         newArchives.from(tasks.named<Jar>("jar"))
