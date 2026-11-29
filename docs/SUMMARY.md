@@ -22,6 +22,7 @@
 ## Operate
 
 * [Monitoring and CLI](operate/monitoring.md)
+* [OpenTelemetry metrics](operate/opentelemetry.md)
 
 ## Reference
 

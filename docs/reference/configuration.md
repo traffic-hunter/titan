@@ -123,6 +123,8 @@ titan:
 | `host` | Monitor bind address | `127.0.0.1` |
 | `port` | Monitor HTTP port | `7777` |
 | `token` | Optional access token | `change-me` |
+| `otel.enabled` | Export metrics over OTLP, independently of `enabled` | `true` |
 
 See [Monitoring and CLI](../operate/monitoring.md) for endpoint and client
-examples.
+examples, and [OpenTelemetry metrics](../operate/opentelemetry.md) for exporter
+settings.

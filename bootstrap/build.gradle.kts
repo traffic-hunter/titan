@@ -11,6 +11,7 @@ dependencies {
     runtimeOnly(project(":titan-stomp"))
     runtimeOnly(project(":dispatch"))
     runtimeOnly(project(":monitor"))
+    runtimeOnly(project(":monitor-otel"))
 }
 
 val manifestPath = "src/main/resources/META-INF/MANIFEST.MF"
@@ -23,6 +24,11 @@ tasks.jar {
 tasks.shadowJar {
     archiveBaseName.set("titan-server")
     archiveClassifier.set("")
+    // Several modules register the same SPI; keep every entry instead of the first file only.
+    filesMatching("META-INF/services/**") {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    mergeServiceFiles()
 
     manifest.from(manifestPath)
     manifest.attributes("Implementation-Version" to project.version)

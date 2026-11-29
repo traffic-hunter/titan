@@ -11,6 +11,7 @@ runtime layers they actually use.
 | `titan-client` | `TitanClient` facade for Titan's native client |
 | `titan-dispatch` | Routing, queue management, and one-to-many dispatch gateways and exporters |
 | `titan-monitor` | JVM and dispatcher monitoring snapshots and HTTP endpoints |
+| `titan-monitor-otel` | OTLP export of the monitor's metrics |
 | `titan-spring-client` | Spring Boot auto-configuration, `TitanTemplate`, and `@TitanListener` |
 
 ## Maven coordinates
@@ -29,4 +30,4 @@ Applications should normally depend on `titan-client` or
 `titan-spring-client`. Use `titan-stomp` when embedding a server or working with
 the low-level protocol surface; that API is not stable and can change in any
 release. The standalone distribution combines bootstrap, core, STOMP, dispatch,
-and monitoring modules.
+monitoring, and OpenTelemetry export modules.

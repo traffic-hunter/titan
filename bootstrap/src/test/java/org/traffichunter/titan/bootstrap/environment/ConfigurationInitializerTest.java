@@ -138,6 +138,23 @@ class ConfigurationInitializerTest {
     }
 
     @Test
+    void load_maps_monitor_otel_settings_independently_of_the_http_server() {
+        String yaml = """
+                titan:
+                  monitor:
+                    enabled: false
+                    otel:
+                      enabled: true
+                """;
+
+        Settings settings = ConfigurationInitializer.getDefault("unused")
+                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+
+        assertThat(settings.monitor().enabled()).isFalse();
+        assertThat(settings.monitor().otel().enabled()).isTrue();
+    }
+
+    @Test
     void load_maps_backup_settings() {
         String yaml = """
                 titan:
@@ -176,6 +193,7 @@ class ConfigurationInitializerTest {
         assertThat(settings.monitor().enabled()).isFalse();
         assertThat(settings.monitor().host()).isEqualTo("127.0.0.1");
         assertThat(settings.monitor().port()).isEqualTo(7777);
+        assertThat(settings.monitor().otel().enabled()).isFalse();
         assertThat(settings.backup().enabled()).isFalse();
         assertThat(settings.backup().type()).isEqualTo("aof");
         assertThat(settings.backup().syncPolicy()).isEqualTo("every_sec");

@@ -173,6 +173,7 @@ Low-level server and extension artifacts:
 | `titan-stomp` | STOMP server and low-level transport APIs |
 | `titan-dispatch` | Destination routing and fanout delivery |
 | `titan-monitor` | Local HTTP monitoring server |
+| `titan-monitor-otel` | OTLP metrics export |
 | `titan-bootstrap` | Standalone runtime bootstrap |
 | `titan-core` | Core transport and runtime primitives |
 
@@ -226,6 +227,7 @@ authentication, and platform-specific archives.
 - [Server embedding](./docs/examples/server.md)
 - [Configuration, WebSocket, and TLS](./docs/reference/configuration.md)
 - [Monitoring and CLI](./docs/operate/monitoring.md)
+- [OpenTelemetry metrics](./docs/operate/opentelemetry.md)
 
 ## Support
 

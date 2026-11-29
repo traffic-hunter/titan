@@ -1,6 +1,7 @@
 titan:
   flow-control:
     enabled: false
+${monitor}
   servers:
     - name: smoke-stomp
       transport: ${transport}
