@@ -17,30 +17,29 @@ import org.traffichunter.titan.core.spi.*;
 import org.traffichunter.titan.core.util.OptionKey;
 
 /**
- * SPI launcher that installs fanout into a managed STOMP server.
+ * Runtime launcher that installs fanout into managed STOMP servers.
  *
- * <p>The bootstrap/core SPI discovers this class as a {@link FanoutLauncher}.
- * When the managed server is STOMP, the launcher builds a gateway and a dispatcher on one
- * path finder. A {@link ManagedServerFanoutAdapter} connects them to the server's STOMP
+ * <p>The core SPI discovers this class as a {@link RuntimeLauncher}. For each STOMP server,
+ * before it starts, the launcher builds a gateway and a dispatcher on one path finder. A {@link ManagedServerFanoutAdapter} connects them to the server's STOMP
  * connections and registers {@link StompSendToFanoutHandler} as the SEND handler.</p>
  *
  * <pre>{@code
  * Titan bootstrap
  *      |
  *      v
- * Managed STOMP server
+ * Managed STOMP servers, created but not started
  *      |
  *      v
- * StompServerFanoutLauncher.apply(...)
+ * DispatchRuntimeLauncher.start(...)
  *      |
  *      v
  * SEND handler -> Gateway -> queue -> FanoutDispatcher -> StompDispatchExporter
  * }</pre>
  */
 @SuppressWarnings("unused")
-public final class StompServerFanoutLauncher implements RuntimeLauncher {
+public final class DispatchRuntimeLauncher implements RuntimeLauncher {
 
-    private static final Logger log = LoggerFactory.getLogger(StompServerFanoutLauncher.class);
+    private static final Logger log = LoggerFactory.getLogger(DispatchRuntimeLauncher.class);
 
     private static final OptionKey<String> FANOUT_MODE = OptionKey.stringKey("fanout-mode");
     private static final String FANOUT_MODE_VIRTUAL = "virtual";
@@ -142,8 +141,8 @@ public final class StompServerFanoutLauncher implements RuntimeLauncher {
                 log.info("Fanout launcher started fanout server = {}", managedServer.name());
             }
         } catch (RuntimeException e) {
-            gateways.forEach(StompServerFanoutLauncher::closeQuietly);
-            dispatchers.forEach(StompServerFanoutLauncher::closeQuietly);
+            gateways.forEach(DispatchRuntimeLauncher::closeQuietly);
+            dispatchers.forEach(DispatchRuntimeLauncher::closeQuietly);
             throw e;
         }
 

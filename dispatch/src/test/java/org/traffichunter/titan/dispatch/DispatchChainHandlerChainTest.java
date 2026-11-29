@@ -370,7 +370,7 @@ class DispatchChainHandlerChainTest {
         ServerSettings settings = new ServerSettings(
                 "options-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(option, value), null);
 
-        assertThatThrownBy(() -> new StompServerFanoutLauncher().start(
+        assertThatThrownBy(() -> new DispatchRuntimeLauncher().start(
                 new Settings(null, null, null),
                 List.of(new ConfiguredServer(settings, mock(ManagedServer.class)))
         )).hasMessageContaining(option);
@@ -383,7 +383,7 @@ class DispatchChainHandlerChainTest {
                 "launcher-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
 
         try {
-            new StompServerFanoutLauncher().start(
+            new DispatchRuntimeLauncher().start(
                     new Settings(null, null, null),
                     List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
             );
@@ -409,7 +409,7 @@ class DispatchChainHandlerChainTest {
         Destination afterGateway = Destination.create("/queue/shutdown-order/after-gateway");
         Destination afterDispatcher = Destination.create("/queue/shutdown-order/after-dispatcher");
 
-        List<AutoCloseable> resources = new StompServerFanoutLauncher().start(
+        List<AutoCloseable> resources = new DispatchRuntimeLauncher().start(
                 new Settings(null, null, null),
                 List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
         );
