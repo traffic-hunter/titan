@@ -375,7 +375,6 @@ class DispatchChainHandlerChainTest {
 
     @Test
     void fanout_launcher_registers_a_queue_manager_under_the_server_name() {
-        // The server is never started, so there is nothing to shut down afterwards.
         StompServer server = StompServer.open(EventLoopGroups.singleGroup(), StompServerOption.builder().build());
         ServerSettings settings = new ServerSettings(
                 "launcher-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
@@ -392,6 +391,8 @@ class DispatchChainHandlerChainTest {
             assertThat(manager.deleteQueue("default", destination, true).isDeleted()).isTrue();
         } finally {
             DispatcherQueueManagers.unregister("launcher-test");
+            // Never started, but it still holds selectors and a server socket.
+            server.shutdown(5, TimeUnit.SECONDS);
         }
     }
 

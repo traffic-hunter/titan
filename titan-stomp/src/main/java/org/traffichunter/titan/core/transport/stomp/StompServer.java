@@ -230,7 +230,6 @@ public final class StompServer {
     }
 
     public void shutdown(long timeout, TimeUnit unit) {
-        Assert.checkState(inetServer.isStarted(), "inetServer is not started");
         ScheduledPromise<?> task = inactiveConnectionCleanupTask;
         if (task != null) {
             task.cancel();
