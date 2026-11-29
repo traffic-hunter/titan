@@ -51,7 +51,17 @@ public interface NetworkServerEngineProvider {
      * Finds the single provider matching protocol and optional transport settings.
      */
     static NetworkServerEngineProvider find(final ServerSettings settings) {
-        List<NetworkServerEngineProvider> providers = load().stream()
+        return find(settings, load());
+    }
+
+    /**
+     * Finds the single provider in {@code candidates} matching protocol and optional transport settings.
+     */
+    static NetworkServerEngineProvider find(
+            final ServerSettings settings,
+            final List<NetworkServerEngineProvider> candidates
+    ) {
+        List<NetworkServerEngineProvider> providers = candidates.stream()
                 .filter(provider -> provider.supports(settings))
                 .toList();
 

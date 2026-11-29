@@ -50,6 +50,19 @@ class TitanShutdownHookTest {
     }
 
     @Test
+    void run_executes_callbacks_only_once() {
+        TitanShutdownHook shutdownHook = new TitanShutdownHook();
+        AtomicInteger calls = new AtomicInteger();
+
+        shutdownHook.enableShutdown();
+        shutdownHook.addShutdownCallback(calls::incrementAndGet);
+        shutdownHook.run();
+        shutdownHook.run();
+
+        assertThat(calls).hasValue(1);
+    }
+
+    @Test
     void run_continues_after_callback_failure() {
         TitanShutdownHook shutdownHook = new TitanShutdownHook();
         AtomicInteger calls = new AtomicInteger();

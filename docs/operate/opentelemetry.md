@@ -41,7 +41,8 @@ Titan sets these defaults. A value you set yourself takes precedence.
 The OpenTelemetry default export interval is 60 seconds. If the collector cannot
 be reached, the exporter logs the failure and tries again on the next interval.
 Titan keeps serving traffic either way. An invalid `OTEL_*` value, such as an
-unknown exporter name, is reported at startup as a bootstrap error.
+unknown exporter name, fails startup: Titan closes everything it had started
+and the standalone server exits with status 1.
 
 ## Metrics
 

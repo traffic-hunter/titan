@@ -23,9 +23,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.traffichunter.titan.core.message.DispatchRejectException;
 import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.message.Message;
-import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
 import org.traffichunter.titan.bootstrap.ServerSettings;
-import org.traffichunter.titan.bootstrap.TitanShutdownHook;
+import org.traffichunter.titan.bootstrap.Settings;
+import org.traffichunter.titan.core.spi.ConfiguredServer;
 import org.traffichunter.titan.core.spi.ManagedServer;
 import org.traffichunter.titan.core.spi.StompManagedServer;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
@@ -367,22 +367,26 @@ class DispatchChainHandlerChainTest {
             "max-message-block-bytes, 32769"
     })
     void fanout_launcher_rejects_a_message_block_option_out_of_range(String option, String value) {
-        StompServerFanoutLauncher launcher = new StompServerFanoutLauncher();
+        ServerSettings settings = new ServerSettings(
+                "options-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(option, value), null);
 
-        assertThatThrownBy(() -> launcher.apply("stomp", "tcp", Map.of(option, value), mock(ManagedServer.class)))
-                .hasMessageContaining(option);
+        assertThatThrownBy(() -> new DispatchRuntimeLauncher().start(
+                new Settings(null, null, null),
+                List.of(new ConfiguredServer(settings, mock(ManagedServer.class)))
+        )).hasMessageContaining(option);
     }
 
     @Test
     void fanout_launcher_registers_a_queue_manager_under_the_server_name() {
-        // The server is never started, so there is nothing to shut down afterwards.
         StompServer server = StompServer.open(EventLoopGroups.singleGroup(), StompServerOption.builder().build());
         ServerSettings settings = new ServerSettings(
                 "launcher-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
 
         try {
-            new StompServerFanoutLauncher()
-                    .apply("stomp", "tcp", Map.of(), new StompManagedServer(server, settings));
+            new DispatchRuntimeLauncher().start(
+                    new Settings(null, null, null),
+                    List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
+            );
 
             DispatcherQueueManager manager = DispatcherQueueManagers.get("launcher-test");
             assertThat(manager).isNotNull();
@@ -392,40 +396,38 @@ class DispatchChainHandlerChainTest {
             assertThat(manager.deleteQueue("default", destination, true).isDeleted()).isTrue();
         } finally {
             DispatcherQueueManagers.unregister("launcher-test");
+            // Never started, but it still holds selectors and a server socket.
+            server.shutdown(5, TimeUnit.SECONDS);
         }
     }
 
     @Test
-    void fanout_launcher_closes_the_dispatcher_one_shutdown_step_after_the_gateway() throws Exception {
-        // Stays enabled for this JVM. The hook is never registered with the runtime, so its
-        // callbacks only run when this test runs them.
-        GlobalShutdownHook.INSTANCE.enableShutdownHook();
+    void fanout_launcher_returns_the_gateway_before_the_dispatcher() throws Exception {
         StompServer server = StompServer.open(EventLoopGroups.singleGroup(), StompServerOption.builder().build());
         ServerSettings settings = new ServerSettings(
                 "shutdown-order-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
         Destination afterGateway = Destination.create("/queue/shutdown-order/after-gateway");
         Destination afterDispatcher = Destination.create("/queue/shutdown-order/after-dispatcher");
-        List<Boolean> dispatcherOpen = new ArrayList<>();
 
-        new StompServerFanoutLauncher()
-                .apply("stomp", "tcp", Map.of(), new StompManagedServer(server, settings));
+        List<AutoCloseable> resources = new DispatchRuntimeLauncher().start(
+                new Settings(null, null, null),
+                List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
+        );
         DispatcherQueueManager manager = DispatcherQueueManagers.get("shutdown-order-test");
         assertThat(manager).isNotNull();
+        assertThat(resources).hasSize(2);
 
         try {
-            // Same step as the gateway's close and added after it, so this runs right behind it.
-            GlobalShutdownHook.INSTANCE.addShutdownCallback(GlobalShutdownHook.DISPATCH_ORDER,
-                    () -> dispatcherOpen.add(startsDelivery(manager, afterGateway)));
-            GlobalShutdownHook.INSTANCE.addShutdownCallback(GlobalShutdownHook.DISPATCH_ORDER + 1,
-                    () -> dispatcherOpen.add(startsDelivery(manager, afterDispatcher)));
-
-            runShutdownCallbacks();
-
-            assertThat(dispatcherOpen).containsExactly(true, false);
+            // Titan closes them in list order, so delivery keeps running until the gateway is shut.
+            resources.get(0).close();
+            assertThat(startsDelivery(manager, afterGateway)).isTrue();
+            resources.get(1).close();
+            assertThat(startsDelivery(manager, afterDispatcher)).isFalse();
         } finally {
             manager.deleteQueue("default", afterGateway, true);
             manager.deleteQueue("default", afterDispatcher, true);
             DispatcherQueueManagers.unregister("shutdown-order-test");
+            server.shutdown(5, TimeUnit.SECONDS);
         }
     }
 
@@ -437,13 +439,6 @@ class DispatchChainHandlerChainTest {
         } catch (IllegalStateException closed) {
             return false;
         }
-    }
-
-    /** The global hook only runs at JVM exit, so the test reaches in to run its callbacks. */
-    private static void runShutdownCallbacks() throws Exception {
-        java.lang.reflect.Field hook = GlobalShutdownHook.class.getDeclaredField("shutdownHook");
-        hook.setAccessible(true);
-        ((TitanShutdownHook) hook.get(GlobalShutdownHook.INSTANCE)).run();
     }
 
     private interface DispatcherFactory {

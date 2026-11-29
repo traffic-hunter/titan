@@ -269,10 +269,6 @@ public class InetServer extends AbstractTransport<NetServerChannel> {
             log.warn("Server is already shutdown");
             return;
         }
-        if (current == State.INIT) {
-            log.warn("Server is not started");
-            return;
-        }
         if (!state.compareAndSet(current, State.SHUTDOWN)) {
             log.warn("Server is already shutdown");
             return;

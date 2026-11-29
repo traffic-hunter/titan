@@ -16,17 +16,21 @@
 package org.traffichunter.titan.core;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.NullMarked;
 import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
+import org.traffichunter.titan.bootstrap.Ordered;
+import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.TitanBootstrap.ApplicationStarter;
 import org.traffichunter.titan.bootstrap.Settings;
+import org.traffichunter.titan.core.spi.ConfiguredServer;
 import org.traffichunter.titan.core.spi.ManagedServer;
-import org.traffichunter.titan.core.spi.FanoutLauncher;
 import org.traffichunter.titan.core.spi.NetworkServerEngineProvider;
 import org.traffichunter.titan.core.spi.RuntimeLauncher;
 import org.traffichunter.titan.core.util.OptionKey;
@@ -38,9 +42,10 @@ import org.traffichunter.titan.core.util.OptionKey;
  * The {@link ApplicationStarter} contract lets bootstrap start the core runtime without
  * compile-time dependencies on transport, protocol, or fanout implementations.</p>
  *
- * <p>For each configured server, SPI providers resolve its transport and protocol.
- * Matching launchers install optional fanout support. The application then starts
- * the managed server and registers it for cleanup on process shutdown.</p>
+ * <p>SPI providers create every configured server first. Runtime launchers, such as fanout
+ * and monitoring, then run against the created servers, and only after that do the servers
+ * start. If any step fails, everything already opened is closed before the error is
+ * rethrown, so no Titan thread is left running.</p>
  */
 @NullMarked
 @SuppressWarnings("unused")
@@ -71,57 +76,73 @@ public class TitanApplication implements ApplicationStarter {
 
     @Override
     public void start(final Settings settings) {
-        List<ManagedServer> managedServers = new ArrayList<>();
-        List<FanoutLauncher> fanoutLaunchers = FanoutLauncher.load();
-        NetworkServerEngineProvider.load().forEach(provider -> OptionKey.register(provider.optionKeys()));
-        fanoutLaunchers.forEach(launcher -> OptionKey.register(launcher.optionKeys()));
+        start(settings, NetworkServerEngineProvider.load(), RuntimeLauncher.load(), SHUTDOWN_HOOK::addShutdownCallback);
+    }
+
+    /**
+     * Creates every server, runs the launchers, then starts the servers.
+     *
+     * <p>Everything opened along the way is kept in one list. On success each entry goes to
+     * {@code shutdownHook} with its step. On failure the list is closed right here, in the same
+     * order a normal shutdown would use, and the exception is rethrown.</p>
+     */
+    void start(
+            final Settings settings,
+            final List<NetworkServerEngineProvider> providers,
+            final List<RuntimeLauncher> launchers,
+            final BiConsumer<Integer, Runnable> shutdownHook
+    ) {
+        providers.forEach(provider -> OptionKey.register(provider.optionKeys()));
+        launchers.forEach(launcher -> OptionKey.register(launcher.optionKeys()));
         settings.servers().forEach(serverSettings -> serverSettings.checkOptionKeys(OptionKey.names()));
 
-        settings.servers().forEach(serverSettings -> {
-            ManagedServer server = NetworkServerEngineProvider
-                    .find(serverSettings)
-                    .create(serverSettings);
-
-            fanoutLaunchers.stream()
-                    .filter(plugin -> plugin.supports(
-                            serverSettings.protocol(),
-                            serverSettings.transport(),
-                            serverSettings.resolvedProtocolOptions(),
-                            server
-                    ))
-                    .forEach(plugin -> plugin.apply(
-                            settings,
-                            serverSettings.protocol(),
-                            serverSettings.transport(),
-                            serverSettings.resolvedProtocolOptions(),
-                            server
-                    ));
-            server.start();
-            log.info("Started TitanServer at {}", server.name());
-            managedServers.add(server);
-        });
-
-        if(managedServers.isEmpty()) {
+        if (settings.servers().isEmpty()) {
             log.error("No managed servers found");
             throw new CoreApplicationException("No managed servers found");
         }
 
-        RuntimeLauncher.load().forEach(launcher ->
-                launcher.start(settings, List.copyOf(managedServers))
-                        .forEach(closeable -> SHUTDOWN_HOOK.addShutdownCallback(
-                                GlobalShutdownHook.RUNTIME_ORDER, () -> closeQuietly(closeable)))
-        );
+        List<OrderedCloseable> resources = new ArrayList<>();
+        try {
+            List<ConfiguredServer> servers = new ArrayList<>();
+            for (ServerSettings serverSettings : settings.servers()) {
+                ManagedServer server = NetworkServerEngineProvider.find(serverSettings, providers).create(serverSettings);
+                // A created server already holds selectors and a socket, so it is closed even if it never starts.
+                resources.add(new OrderedCloseable(GlobalShutdownHook.SERVER_ORDER, server::stop));
+                servers.add(new ConfiguredServer(serverSettings, server));
+            }
 
-        managedServers.forEach(managedServer ->
-                SHUTDOWN_HOOK.addShutdownCallback(GlobalShutdownHook.SERVER_ORDER, managedServer::stop)
-        );
+            for (RuntimeLauncher launcher : launchers) {
+                launcher.start(settings, List.copyOf(servers))
+                        .forEach(resource -> resources.add(new OrderedCloseable(launcher.getOrder(), resource)));
+            }
+
+            for (ConfiguredServer server : servers) {
+                server.server().start();
+                log.info("Started TitanServer at {}", server.server().name());
+            }
+        } catch (RuntimeException e) {
+            resources.sort(Comparator.comparingInt(OrderedCloseable::getOrder));
+            resources.forEach(resource -> closeQuietly(resource.resource()));
+            throw e;
+        }
+
+        resources.forEach(resource ->
+                shutdownHook.accept(resource.getOrder(), () -> closeQuietly(resource.resource())));
     }
 
     private static void closeQuietly(AutoCloseable closeable) {
         try {
             closeable.close();
         } catch (Exception e) {
-            log.warn("Failed to stop runtime extension cleanly", e);
+            log.warn("Failed to close a Titan resource cleanly", e);
+        }
+    }
+
+    private record OrderedCloseable(int order, AutoCloseable resource) implements Ordered {
+
+        @Override
+        public int getOrder() {
+            return order;
         }
     }
 
