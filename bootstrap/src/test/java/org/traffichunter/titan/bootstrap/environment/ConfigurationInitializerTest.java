@@ -5,19 +5,247 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.bootstrap.ServerSettings;
+import org.traffichunter.titan.bootstrap.ServerSettings.Transport;
 import org.traffichunter.titan.bootstrap.Settings;
+import org.yaml.snakeyaml.error.YAMLException;
 
 class ConfigurationInitializerTest {
 
     @Test
-    void load_maps_heap_flow_control_settings() {
-        String yaml = """
+    void load_maps_tcp_server_with_every_block() {
+        Settings settings = load("""
                 titan:
-                  flow-control:
+                  host: 127.0.0.1
+                  port: 61614
+                  worker: 4
+                  tcp:
+                    options:
+                      reuse-address: false
+                      tcp-no-delay: false
+                      keep-alive: true
+                      send-buffer-size: 65536
+                      receive-buffer-size: 131072
+                    tls:
+                      path: /etc/titan/server.p12
+                      type: JKS
+                      store-password: store-secret
+                      key-password: key-secret
+                      client-auth: need
+                    stomp:
+                      max-frame-length: 2048
+                      heartbeat-send-millis: 0
+                      heartbeat-receive-millis: 5000
+                      connect-timeout-millis: 3000
+                      max-subscriptions-by-client: 10
+                      max-message-block-size: 8
+                      max-message-block-bytes: 4096
+                """);
+
+        ServerSettings server = settings.server();
+        assertThat(server.transport()).isEqualTo(Transport.TCP);
+        assertThat(server.serverName()).isEqualTo("tcp");
+        assertThat(server.host()).isEqualTo("127.0.0.1");
+        assertThat(server.port()).isEqualTo(61614);
+        assertThat(server.worker()).isEqualTo(4);
+        assertThat(server.options())
+                .isEqualTo(new ServerSettings.SocketSettings(false, false, true, 65536, 131072));
+        assertThat(server.tls())
+                .isEqualTo(new ServerSettings.TlsSettings(
+                        true, "/etc/titan/server.p12", "JKS", "store-secret", "key-secret", "need"));
+        assertThat(server.stomp())
+                .isEqualTo(new ServerSettings.StompSettings(2048, 0, 5000, 3000, 10, 8, 4096));
+    }
+
+    @Test
+    void load_maps_websocket_server_with_path() {
+        Settings settings = load("""
+                titan:
+                  port: 8080
+                  websocket:
+                    path: /stomp
+                    stomp:
+                      heartbeat-send-millis: 0
+                """);
+
+        ServerSettings server = settings.server();
+        assertThat(server.transport()).isEqualTo(Transport.WEBSOCKET);
+        assertThat(server.serverName()).isEqualTo("websocket");
+        assertThat(server.path()).isEqualTo("/stomp");
+        assertThat(server.stomp().heartbeatSendMillis()).isZero();
+        assertThat(server.stomp().heartbeatReceiveMillis()).isEqualTo(1000);
+    }
+
+    @Test
+    void load_uses_defaults_for_omitted_settings() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  tcp:
+                """);
+
+        ServerSettings server = settings.server();
+        assertThat(server.host()).isEqualTo("0.0.0.0");
+        assertThat(server.worker()).isEqualTo(Runtime.getRuntime().availableProcessors() * 2);
+        assertThat(server.path()).isEqualTo("/");
+        assertThat(server.options()).isEqualTo(ServerSettings.SocketSettings.defaults());
+        assertThat(server.tls().enabled()).isFalse();
+        assertThat(server.stomp()).isEqualTo(ServerSettings.StompSettings.defaults());
+        assertThat(settings.monitor()).isEqualTo(Settings.MonitorSettings.disabled());
+        assertThat(settings.flowControl()).isEqualTo(Settings.FlowControlSettings.disabled());
+        assertThat(settings.flowControl().queue().enabled()).isFalse();
+        assertThat(settings.flowControl().heap().enabled()).isFalse();
+    }
+
+    @Test
+    void load_treats_zero_worker_as_twice_the_cores() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  worker: 0
+                  tcp:
+                """);
+
+        assertThat(settings.server().worker()).isEqualTo(Runtime.getRuntime().availableProcessors() * 2);
+    }
+
+    @Test
+    void load_rejects_negative_worker() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  worker: -1
+                  tcp:
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("worker must be zero or greater");
+    }
+
+    @Test
+    void load_rejects_both_transports() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                  websocket:
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Set either titan.tcp or titan.websocket, not both");
+    }
+
+    @Test
+    void load_rejects_missing_transport() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Set titan.tcp or titan.websocket");
+    }
+
+    @Test
+    void load_rejects_missing_port() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  tcp:
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("port must be in range 1..65535");
+    }
+
+    @Test
+    void load_rejects_unknown_key() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    stomp:
+                      max-frame-lenght: 1024
+                """))
+                .isInstanceOf(YAMLException.class)
+                .hasMessageContaining("maxFrameLenght");
+    }
+
+    @Test
+    void load_rejects_websocket_path_under_tcp() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    path: /stomp
+                """))
+                .isInstanceOf(YAMLException.class)
+                .hasMessageContaining("path");
+    }
+
+    @Test
+    void load_rejects_tls_without_path() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61614
+                  tcp:
+                    tls:
+                      store-password: secret
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("tls.path is required");
+    }
+
+    @Test
+    void load_rejects_message_block_size_out_of_range() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    stomp:
+                      max-message-block-size: 65
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("max-message-block-size must be between 1 and 64");
+    }
+
+    @Test
+    void load_maps_monitor_settings() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  tcp:
+                  monitor:
                     enabled: true
+                    host: 0.0.0.0
+                    port: 8777
+                    token: secret
+                    thread-pool-size: 12
+                """);
+
+        assertThat(settings.monitor())
+                .isEqualTo(new Settings.MonitorSettings(true, "0.0.0.0", 8777, "secret", 12));
+    }
+
+    @Test
+    void load_maps_monitor_otel_settings_independently_of_the_http_server() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  tcp:
+                  monitor:
+                    enabled: false
+                    otel:
+                      enabled: true
+                """);
+
+        assertThat(settings.monitor().enabled()).isFalse();
+        assertThat(settings.monitor().otel().enabled()).isTrue();
+    }
+
+    @Test
+    void load_maps_flow_control_settings() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  tcp:
+                  flow-control:
                     queue:
                       enabled: true
                       max-pending-bytes: 1048576
@@ -26,271 +254,62 @@ class ConfigurationInitializerTest {
                       enabled: true
                       high-watermark: 0.85
                       low-watermark: 0.65
-                """;
+                """);
 
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.flowControl().enabled()).isTrue();
-        assertThat(settings.flowControl().queue().enabled()).isTrue();
-        assertThat(settings.flowControl().queue().maxPendingBytes()).isEqualTo(1048576);
-        assertThat(settings.flowControl().queue().resumePendingBytes()).isEqualTo(786432);
-        assertThat(settings.flowControl().heap().enabled()).isTrue();
-        assertThat(settings.flowControl().heap().highWatermark()).isEqualTo(0.85);
-        assertThat(settings.flowControl().heap().lowWatermark()).isEqualTo(0.65);
+        assertThat(settings.flowControl().queue())
+                .isEqualTo(new Settings.QueueFlowControlSettings(true, 1048576, 786432));
+        assertThat(settings.flowControl().heap())
+                .isEqualTo(new Settings.HeapFlowControlSettings(true, 0.85, 0.65));
     }
 
     @Test
-    void load_uses_default_heap_thresholds_when_flow_control_heap_is_missing() {
-        String yaml = """
+    void load_turns_on_one_flow_control_without_the_other() {
+        Settings settings = load("""
                 titan:
+                  port: 61613
+                  tcp:
                   flow-control:
-                    enabled: true
-                """;
+                    queue:
+                      enabled: true
+                """);
 
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.flowControl().enabled()).isTrue();
-        assertThat(settings.flowControl().heap().enabled()).isTrue();
-        assertThat(settings.flowControl().heap().highWatermark()).isEqualTo(0.90);
-        assertThat(settings.flowControl().heap().lowWatermark()).isEqualTo(0.70);
         assertThat(settings.flowControl().queue().enabled()).isTrue();
         assertThat(settings.flowControl().queue().maxPendingBytes()).isEqualTo(64L * 1024 * 1024);
-        assertThat(settings.flowControl().queue().resumePendingBytes()).isEqualTo(48L * 1024 * 1024);
+        assertThat(settings.flowControl().heap().enabled()).isFalse();
     }
 
     @Test
     void load_rejects_invalid_heap_watermarks() {
-        String yaml = """
+        assertThatThrownBy(() -> load("""
                 titan:
+                  port: 61613
+                  tcp:
                   flow-control:
-                    enabled: true
                     heap:
                       high-watermark: 0.70
                       low-watermark: 0.80
-                """;
-
-        assertThatThrownBy(() -> ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
+                """))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("lower than high watermark");
     }
 
     @Test
-    void load_rejects_non_positive_queue_byte_limit() {
-        String yaml = """
-                titan:
-                  flow-control:
-                    enabled: true
-                    queue:
-                      max-pending-bytes: 0
-                """;
-
-        assertThatThrownBy(() -> ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("greater than zero");
-    }
-
-    @Test
     void load_rejects_queue_resume_threshold_at_or_above_maximum() {
-        String yaml = """
+        assertThatThrownBy(() -> load("""
                 titan:
+                  port: 61613
+                  tcp:
                   flow-control:
-                    enabled: true
                     queue:
                       max-pending-bytes: 1024
                       resume-pending-bytes: 1024
-                """;
-
-        assertThatThrownBy(() -> ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
+                """))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("lower than max pending bytes");
     }
 
-    @Test
-    void load_maps_monitor_settings() {
-        String yaml = """
-                titan:
-                  monitor:
-                    enabled: true
-                    host: 127.0.0.1
-                    port: 8777
-                    token: secret
-                    thread-pool-size: 12
-                  servers:
-                    - name: stomp
-                      protocol: stomp
-                      transport: nio
-                      port: 7777
-                """;
-
-        Settings settings = ConfigurationInitializer.getDefault("unused")
+    private static Settings load(String yaml) {
+        return ConfigurationInitializer.getDefault("unused")
                 .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.monitor().enabled()).isTrue();
-        assertThat(settings.monitor().host()).isEqualTo("127.0.0.1");
-        assertThat(settings.monitor().port()).isEqualTo(8777);
-        assertThat(settings.monitor().token()).isEqualTo("secret");
-        assertThat(settings.monitor().threadPoolSize()).isEqualTo(12);
-    }
-
-    @Test
-    void load_maps_monitor_otel_settings_independently_of_the_http_server() {
-        String yaml = """
-                titan:
-                  monitor:
-                    enabled: false
-                    otel:
-                      enabled: true
-                """;
-
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.monitor().enabled()).isFalse();
-        assertThat(settings.monitor().otel().enabled()).isTrue();
-    }
-
-    @Test
-    void load_maps_backup_settings() {
-        String yaml = """
-                titan:
-                  backup:
-                    enabled: true
-                    type: aof
-                    path: ./data/backup
-                    sync-policy: every
-                    recovery-policy: fail-on-truncated-tail
-                """;
-
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.backup().enabled()).isTrue();
-        assertThat(settings.backup().type()).isEqualTo("aof");
-        assertThat(settings.backup().path()).isEqualTo("./data/backup");
-        assertThat(settings.backup().syncPolicy()).isEqualTo("every");
-        assertThat(settings.backup().recoveryPolicy()).isEqualTo("fail-on-truncated-tail");
-    }
-
-    @Test
-    void load_defaults_monitor_to_disabled_when_missing() {
-        String yaml = """
-                titan:
-                  servers:
-                    - name: stomp
-                      protocol: stomp
-                      transport: nio
-                      port: 7777
-                """;
-
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.monitor().enabled()).isFalse();
-        assertThat(settings.monitor().host()).isEqualTo("127.0.0.1");
-        assertThat(settings.monitor().port()).isEqualTo(7777);
-        assertThat(settings.monitor().otel().enabled()).isFalse();
-        assertThat(settings.backup().enabled()).isFalse();
-        assertThat(settings.backup().type()).isEqualTo("aof");
-        assertThat(settings.backup().syncPolicy()).isEqualTo("every_sec");
-        assertThat(settings.backup().recoveryPolicy()).isEqualTo("load_truncated_tail");
-        assertThat(settings.flowControl().enabled()).isFalse();
-        assertThat(settings.flowControl().heap().enabled()).isTrue();
-        assertThat(settings.flowControl().heap().highWatermark()).isEqualTo(0.90);
-        assertThat(settings.flowControl().heap().lowWatermark()).isEqualTo(0.70);
-        assertThat(settings.servers().getFirst().tls().enabled()).isFalse();
-    }
-
-    @Test
-    void load_maps_tls_transport_settings() {
-        String yaml = """
-                titan:
-                  servers:
-                    - name: secure-stomp
-                      protocol: stomp
-                      transport: tcp
-                      host: localhost
-                      port: 61614
-                      options:
-                        reuse-address: "true"
-                      transport-options:
-                        receive-buffer-size: "65536"
-                      tls:
-                        side: server
-                        client-auth: need
-                        path: /etc/titan/server.p12
-                        type: PKCS12
-                        store-password: store-secret
-                        key-password: key-secret
-                        verify-hostname: false
-                """;
-
-        Settings settings = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-
-        assertThat(settings.servers()).hasSize(1);
-        ServerSettings server = settings.servers().getFirst();
-        assertThat(server.name()).isEqualTo("secure-stomp");
-        assertThat(server.transport()).isEqualTo("tcp");
-        assertThat(server.protocol()).isEqualTo("stomp");
-        assertThat(server.host()).isEqualTo("localhost");
-        assertThat(server.port()).isEqualTo(61614);
-        assertThat(server.resolvedTransportOptions())
-                .containsEntry("reuse-address", "true")
-                .containsEntry("receive-buffer-size", "65536")
-                .doesNotContainKeys("tls-side", "tls-path", "tls-type");
-        assertThat(server.tls().enabled()).isTrue();
-        assertThat(server.tls().side()).isEqualTo("server");
-        assertThat(server.tls().clientAuth()).isEqualTo("need");
-        assertThat(server.tls().path()).isEqualTo("/etc/titan/server.p12");
-        assertThat(server.tls().type()).isEqualTo("PKCS12");
-        assertThat(server.tls().storePassword()).isEqualTo("store-secret");
-        assertThat(server.tls().keyPassword()).isEqualTo("key-secret");
-        assertThat(server.tls().verifyHostname()).isFalse();
-    }
-
-    @Test
-    void settings_builder_defaults_missing_sections() {
-        Settings settings = new Settings(null, null, null);
-
-        assertThat(settings.servers()).isEmpty();
-        assertThat(settings.monitor().enabled()).isFalse();
-        assertThat(settings.monitor().host()).isEqualTo("127.0.0.1");
-        assertThat(settings.monitor().port()).isEqualTo(7777);
-        assertThat(settings.backup().enabled()).isFalse();
-        assertThat(settings.flowControl().enabled()).isFalse();
-    }
-
-    @Test
-    void reject_unknown_option_keys_in_every_section() {
-        String yaml = """
-                titan:
-                  servers:
-                    - name: typo-stomp
-                      protocol: stomp
-                      port: 61613
-                      options:
-                        reuse-adress: "true"
-                      transport-options:
-                        reuse-address: "true"
-                      protocol-options:
-                        max-frame-lenght: "1024"
-                        heartbeat-x: "0"
-                """;
-
-        ServerSettings server = ConfigurationInitializer.getDefault("unused")
-                .load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)))
-                .servers()
-                .getFirst();
-
-        assertThatThrownBy(() -> server.checkOptionKeys(Set.of("reuse-address", "heartbeat-x")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Unknown options for server typo-stomp: [max-frame-lenght, reuse-adress]."
-                        + " Known options: [heartbeat-x, reuse-address]");
-        server.checkOptionKeys(Set.of("reuse-address", "reuse-adress", "heartbeat-x", "max-frame-lenght"));
     }
 }

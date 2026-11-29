@@ -51,19 +51,19 @@ class StompConnectGateTest {
         StompFrame send = frame(StompCommand.SEND);
         send.addHeader(Elements.DESTINATION, "/topic/a");
 
-        handler(false).handle(send, client);
+        handler().handle(send, client);
 
         assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Not connected");
         verify(client).close();
     }
 
     @Test
-    void reject_subscribe_before_connect_on_secured_server() {
+    void reject_subscribe_before_connect() {
         StompFrame subscribe = frame(StompCommand.SUBSCRIBE);
         subscribe.addHeader(Elements.ID, "0");
         subscribe.addHeader(Elements.DESTINATION, "/topic/a");
 
-        handler(true).handle(subscribe, client);
+        handler().handle(subscribe, client);
 
         assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Not connected");
         assertThat(subscriptions.size()).isZero();
@@ -72,7 +72,7 @@ class StompConnectGateTest {
 
     @Test
     void ignore_heartbeat_before_connect() {
-        handler(false).handle(StompFrame.PING, client);
+        handler().handle(StompFrame.PING, client);
 
         verify(client, never()).send(any(StompFrame.class));
         verify(client, never()).close();
@@ -84,15 +84,15 @@ class StompConnectGateTest {
         StompFrame connect = frame(StompCommand.CONNECT);
         connect.addHeader(Elements.ACCEPT_VERSION, "1.2");
 
-        handler(false).handle(connect, client);
+        handler().handle(connect, client);
 
         assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Already connected");
         verify(client).close();
     }
 
-    private StompServerHandlerImpl handler(boolean secured) {
+    private StompServerHandlerImpl handler() {
         StompServerChannel server = mock(StompServerChannel.class);
-        when(server.option()).thenReturn(StompServerOption.builder().secured(secured).build());
+        when(server.option()).thenReturn(StompServerOption.builder().build());
         when(server.subscriptions()).thenReturn(subscriptions);
         return new StompServerHandlerImpl(server);
     }

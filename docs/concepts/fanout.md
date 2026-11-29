@@ -12,22 +12,14 @@ SEND /events/updates ──▶ gateway ──▶ subscription 2
 
 ## Enable fanout
 
-Set `fanout-mode` in the server's protocol options:
-
-```yaml
-titan:
-  servers:
-    - name: stomp-dispatch
-      protocol: stomp
-      protocol-options:
-        fanout-mode: "virtual"
-```
+Fanout needs no setting. The standalone server ships with `titan-dispatch`,
+and every STOMP server it starts uses it.
 
 The `titan-dispatch` module connects STOMP `SEND` frames to matching
 subscriptions. The gateway puts each message into its destination queue on the
 connection's event loop. One consumer per queue runs on a virtual thread and
 hands the messages to the exporter, which writes them to the matching
-subscriptions. `virtual` is the only mode.
+subscriptions.
 
 ## Operational boundary
 

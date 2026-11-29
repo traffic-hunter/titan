@@ -16,35 +16,15 @@
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
 /**
- * Mutable YAML DTO for a server's TLS configuration.
- *
- * @author yun
+ * YAML binding for the {@code tls} block. Its presence turns TLS on.
  */
-public final class TlsProperty {
+public class TlsProperty {
 
-    private String side;
-    private String clientAuth;
     private String path;
-    private String type;
-    private String storePassword;
-    private String keyPassword;
-    private boolean verifyHostname;
-
-    public String getSide() {
-        return side;
-    }
-
-    public void setSide(String side) {
-        this.side = side;
-    }
-
-    public String getClientAuth() {
-        return clientAuth;
-    }
-
-    public void setClientAuth(String clientAuth) {
-        this.clientAuth = clientAuth;
-    }
+    private String type = "PKCS12";
+    private String storePassword = "";
+    private String keyPassword = "";
+    private String clientAuth = "none";
 
     public String getPath() {
         return path;
@@ -78,11 +58,11 @@ public final class TlsProperty {
         this.keyPassword = keyPassword;
     }
 
-    public boolean isVerifyHostname() {
-        return verifyHostname;
+    public String getClientAuth() {
+        return clientAuth;
     }
 
-    public void setVerifyHostname(boolean verifyHostname) {
-        this.verifyHostname = verifyHostname;
+    public void setClientAuth(String clientAuth) {
+        this.clientAuth = clientAuth;
     }
 }

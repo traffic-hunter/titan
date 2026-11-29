@@ -22,7 +22,6 @@ import org.traffichunter.titan.core.spi.StompManagedServer;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 import org.traffichunter.titan.dispatch.exporter.StompDispatchExporter;
 
-import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -35,24 +34,12 @@ public final class TitanStompManagedServerFanoutAdapter implements ManagedServer
     private static final Logger log = LoggerFactory.getLogger(TitanStompManagedServerFanoutAdapter.class);
 
     @Override
-    public boolean supports(
-            String protocol,
-            String transport,
-            Map<String, String> protocolOptions,
-            ManagedServer managedServer
-    ) {
-        return managedServer instanceof StompManagedServer
-                && "stomp".equalsIgnoreCase(protocol);
+    public boolean supports(ManagedServer managedServer) {
+        return managedServer instanceof StompManagedServer;
     }
 
     @Override
-    public Gateway apply(
-            String protocol,
-            String transport,
-            Map<String, String> protocolOptions,
-            ManagedServer managedServer,
-            Function<DispatchExporter, Gateway> gatewayFactory
-    ) {
+    public Gateway apply(ManagedServer managedServer, Function<DispatchExporter, Gateway> gatewayFactory) {
         StompManagedServer stompManagedServer = (StompManagedServer) managedServer;
         Gateway gateway = gatewayFactory.apply(
                 new StompDispatchExporter(stompManagedServer.server().connection())

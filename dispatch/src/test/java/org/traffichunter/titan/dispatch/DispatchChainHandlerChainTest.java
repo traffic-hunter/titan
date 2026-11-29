@@ -2,12 +2,10 @@ package org.traffichunter.titan.dispatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import org.jspecify.annotations.Nullable;
 import java.util.concurrent.CompletableFuture;
@@ -26,7 +24,6 @@ import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.core.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.ManagedServer;
 import org.traffichunter.titan.core.spi.StompManagedServer;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
@@ -360,42 +357,37 @@ class DispatchChainHandlerChainTest {
 
     @ParameterizedTest
     @CsvSource({
-            "max-message-block-size, 0",
-            "max-message-block-size, 65",
-            "max-message-block-size, many",
-            "max-message-block-bytes, 0",
-            "max-message-block-bytes, 32769"
+            "0, 16384, max-message-block-size",
+            "65, 16384, max-message-block-size",
+            "1, 0, max-message-block-bytes",
+            "1, 32769, max-message-block-bytes"
     })
-    void fanout_launcher_rejects_a_message_block_option_out_of_range(String option, String value) {
-        ServerSettings settings = new ServerSettings(
-                "options-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(option, value), null);
-
-        assertThatThrownBy(() -> new DispatchRuntimeLauncher().start(
-                new Settings(null, null, null),
-                List.of(new ConfiguredServer(settings, mock(ManagedServer.class)))
-        )).hasMessageContaining(option);
+    void stomp_settings_reject_a_message_block_option_out_of_range(int size, int bytes, String option) {
+        assertThatThrownBy(() -> new ServerSettings.StompSettings(1024, 0, 0, 0, 1, size, bytes))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(option);
     }
 
     @Test
     void fanout_launcher_registers_a_queue_manager_under_the_server_name() {
         StompServer server = StompServer.open(EventLoopGroups.singleGroup(), StompServerOption.builder().build());
         ServerSettings settings = new ServerSettings(
-                "launcher-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
+                ServerSettings.Transport.TCP, "localhost", 61613, 1, null, null, null, null);
 
         try {
             new DispatchRuntimeLauncher().start(
-                    new Settings(null, null, null),
+                    new Settings(settings, null, null),
                     List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
             );
 
-            DispatcherQueueManager manager = DispatcherQueueManagers.get("launcher-test");
+            DispatcherQueueManager manager = DispatcherQueueManagers.get("tcp");
             assertThat(manager).isNotNull();
             Destination destination = Destination.create("/queue/launcher-managed");
             DispatcherQueue queue = manager.createQueue("default", destination, 1024);
             assertThat(queue.route()).isEqualTo(destination);
             assertThat(manager.deleteQueue("default", destination, true).isDeleted()).isTrue();
         } finally {
-            DispatcherQueueManagers.unregister("launcher-test");
+            DispatcherQueueManagers.unregister("tcp");
             // Never started, but it still holds selectors and a server socket.
             server.shutdown(5, TimeUnit.SECONDS);
         }
@@ -405,15 +397,15 @@ class DispatchChainHandlerChainTest {
     void fanout_launcher_returns_the_gateway_before_the_dispatcher() throws Exception {
         StompServer server = StompServer.open(EventLoopGroups.singleGroup(), StompServerOption.builder().build());
         ServerSettings settings = new ServerSettings(
-                "shutdown-order-test", "tcp", "stomp", "localhost", 61613, 1, 1, Map.of(), Map.of(), Map.of(), null);
+                ServerSettings.Transport.TCP, "localhost", 61613, 1, null, null, null, null);
         Destination afterGateway = Destination.create("/queue/shutdown-order/after-gateway");
         Destination afterDispatcher = Destination.create("/queue/shutdown-order/after-dispatcher");
 
         List<AutoCloseable> resources = new DispatchRuntimeLauncher().start(
-                new Settings(null, null, null),
+                new Settings(settings, null, null),
                 List.of(new ConfiguredServer(settings, new StompManagedServer(server, settings)))
         );
-        DispatcherQueueManager manager = DispatcherQueueManagers.get("shutdown-order-test");
+        DispatcherQueueManager manager = DispatcherQueueManagers.get("tcp");
         assertThat(manager).isNotNull();
         assertThat(resources).hasSize(2);
 
@@ -426,7 +418,7 @@ class DispatchChainHandlerChainTest {
         } finally {
             manager.deleteQueue("default", afterGateway, true);
             manager.deleteQueue("default", afterDispatcher, true);
-            DispatcherQueueManagers.unregister("shutdown-order-test");
+            DispatcherQueueManagers.unregister("tcp");
             server.shutdown(5, TimeUnit.SECONDS);
         }
     }

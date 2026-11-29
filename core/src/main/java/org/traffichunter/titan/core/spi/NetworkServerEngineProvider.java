@@ -19,7 +19,6 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.core.channel.ChannelInBoundHandler;
 import org.traffichunter.titan.core.channel.ChannelOutBoundHandler;
-import org.traffichunter.titan.core.util.OptionKey;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -29,8 +28,8 @@ import java.util.stream.Collectors;
 /**
  * Service-provider contract for network server engines.
  *
- * <p>Providers are discovered with {@link ServiceLoader}. Each provider declares a protocol and
- * transport pair, translates {@link ServerSettings} into concrete server options, and returns a
+ * <p>Providers are discovered with {@link ServiceLoader}. Each provider declares the transport it
+ * serves, translates {@link ServerSettings} into concrete server options, and returns a
  * {@link ManagedServer} that bootstrap code can start and stop uniformly.</p>
  *
  * @author yun
@@ -48,14 +47,14 @@ public interface NetworkServerEngineProvider {
     }
 
     /**
-     * Finds the single provider matching protocol and optional transport settings.
+     * Finds the single provider for the configured transport.
      */
     static NetworkServerEngineProvider find(final ServerSettings settings) {
         return find(settings, load());
     }
 
     /**
-     * Finds the single provider in {@code candidates} matching protocol and optional transport settings.
+     * Finds the single provider in {@code candidates} for the configured transport.
      */
     static NetworkServerEngineProvider find(
             final ServerSettings settings,
@@ -71,38 +70,24 @@ public interface NetworkServerEngineProvider {
 
         if (providers.isEmpty()) {
             throw new NoSuchElementException(
-                    "No network server provider for protocol=%s transport=%s"
-                            .formatted(settings.protocol(), settings.hasTransport() ? settings.transport() : "<auto>")
-            );
+                    "No network server provider for transport=" + settings.transport().value());
         }
 
         throw new IllegalStateException(
-                "Ambiguous network server providers for protocol=%s transport=%s: %s"
+                "Ambiguous network server providers for transport=%s: %s"
                         .formatted(
-                                settings.protocol(),
-                                settings.hasTransport() ? settings.transport() : "<auto>",
+                                settings.transport().value(),
                                 providers.stream()
-                                        .map(provider -> provider.transport() + "/" + provider.protocol())
+                                        .map(provider -> provider.getClass().getName())
                                         .collect(Collectors.joining(", "))
                         )
         );
     }
 
     /**
-     * Transport name, for example {@code tcp}.
+     * Transport this provider serves.
      */
-    String transport();
-
-    /**
-     * Protocol name, for example {@code stomp}.
-     */
-    String protocol();
-
-    /**
-     * Keys this provider reads from transport and protocol options. Keys outside every provider
-     * and launcher declaration are rejected at startup.
-     */
-    List<OptionKey<?>> optionKeys();
+    ServerSettings.Transport transport();
 
     @CanIgnoreReturnValue
     NetworkServerEngineProvider setInboundHandler(ChannelInBoundHandler channelInBoundHandler);
@@ -116,10 +101,6 @@ public interface NetworkServerEngineProvider {
     ManagedServer create(ServerSettings settings);
 
     default boolean supports(final ServerSettings settings) {
-        if (!protocol().equalsIgnoreCase(settings.protocol())) {
-            return false;
-        }
-
-        return !settings.hasTransport() || transport().equalsIgnoreCase(settings.transport());
+        return transport() == settings.transport();
     }
 }

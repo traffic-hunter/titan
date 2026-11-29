@@ -15,10 +15,9 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
-/** Mutable YAML DTO for heap-pressure hysteresis thresholds. */
-public final class HeapFlowControlProperty {
+public class HeapFlowControlProperty {
 
-    private boolean enabled = true;
+    private boolean enabled = false;
     private double highWatermark = 0.90;
     private double lowWatermark = 0.70;
 

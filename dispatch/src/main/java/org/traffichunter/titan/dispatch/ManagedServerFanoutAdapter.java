@@ -20,7 +20,6 @@ import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.function.Function;
 
@@ -41,19 +40,8 @@ public interface ManagedServerFanoutAdapter {
         return 0;
     }
 
-    boolean supports(
-            String protocol,
-            String transport,
-            Map<String, String> protocolOptions,
-            ManagedServer managedServer
-    );
+    boolean supports(ManagedServer managedServer);
 
     /** Connects the server to a gateway built by {@code gatewayFactory} and returns that gateway. */
-    Gateway apply(
-            String protocol,
-            String transport,
-            Map<String, String> protocolOptions,
-            ManagedServer managedServer,
-            Function<DispatchExporter, Gateway> gatewayFactory
-    );
+    Gateway apply(ManagedServer managedServer, Function<DispatchExporter, Gateway> gatewayFactory);
 }

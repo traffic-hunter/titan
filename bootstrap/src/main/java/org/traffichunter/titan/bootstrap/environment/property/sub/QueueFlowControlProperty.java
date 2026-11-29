@@ -15,10 +15,9 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
-/** Mutable YAML DTO for destination queue byte limits. */
-public final class QueueFlowControlProperty {
+public class QueueFlowControlProperty {
 
-    private boolean enabled = true;
+    private boolean enabled = false;
     private long maxPendingBytes = 64L * 1024 * 1024;
     private long resumePendingBytes = 48L * 1024 * 1024;
 

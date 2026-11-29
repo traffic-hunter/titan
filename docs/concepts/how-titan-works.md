@@ -15,13 +15,13 @@ Transport → Channel pipeline → Destination routing → Subscriber
 ## Runtime startup
 
 1. `TitanBootstrap` reads `titan-env.yml`.
-2. `TitanApplication` discovers protocol and transport engines with
-   `ServiceLoader`.
-3. Each configured server binds its network transport.
+2. `TitanApplication` finds the engine for the configured transport, `tcp` or
+   `websocket`, with `ServiceLoader`.
+3. The server binds its network transport. A process runs one server.
 4. Optional launchers attach dispatch and monitoring behavior.
 
 This separation lets the bootstrap layer assemble a runtime without coupling
-the core event loop and channel primitives to a single protocol.
+the core event loop and channel primitives to the STOMP engine.
 
 ## Client facade
 
