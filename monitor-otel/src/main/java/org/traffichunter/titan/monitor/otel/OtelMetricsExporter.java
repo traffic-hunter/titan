@@ -20,11 +20,12 @@ import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk;
 import io.opentelemetry.sdk.resources.Resource;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricsExporter;
-import org.traffichunter.titan.monitor.MetricsSource;
 
 /**
  * Exports Titan metrics over OTLP. The monitor starts it when {@code titan.monitor.otel.enabled} is set.
@@ -55,7 +56,7 @@ public final class OtelMetricsExporter implements MetricsExporter {
     }
 
     @Override
-    public AutoCloseable start(MetricsSource source) {
+    public AutoCloseable start(List<MetricCollector<?>> collectors) {
         String version = version();
         Map<String, String> properties = new HashMap<>(DEFAULTS);
         properties.putAll(overrides);
@@ -72,7 +73,7 @@ public final class OtelMetricsExporter implements MetricsExporter {
 
         TitanMetrics.register(
                 sdk.getMeterProvider().meterBuilder(TitanMetrics.SCOPE).setInstrumentationVersion(version).build(),
-                source
+                collectors
         );
         log.info("Started OpenTelemetry metrics export");
         return sdk;

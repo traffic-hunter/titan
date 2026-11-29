@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -40,7 +41,10 @@ public class StompServerTcpChannel implements StompServerChannel {
     private final StompServerOption option;
     private final Map<String, StompClientChannel> connections = new ConcurrentHashMap<>();
     private final AtomicInteger roundRobinSequence = new AtomicInteger();
-    private final StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+    // Connections that got CONNECTED and have not been cleaned up yet.
+    private final Set<StompClientChannel> sessions = ConcurrentHashMap.newKeySet();
+    private final StompConnectionMetrics metrics;
+    private final StompServerSubscriptions subscriptions;
 
     private final AtomicReference<State> state = new AtomicReference<>(State.INIT);
 
@@ -58,6 +62,8 @@ public class StompServerTcpChannel implements StompServerChannel {
         try {
             this.serverChannel = NetServerChannel.open(channelHandShakeEventListener);
             this.option = option;
+            this.metrics = StompConnectionMetrics.processWide();
+            this.subscriptions = new StompServerSubscriptions(metrics);
             state.set(State.RUNNING);
         } catch (IOException e) {
             throw new StompNetServeChannelException("Not open channel", e);
@@ -65,8 +71,14 @@ public class StompServerTcpChannel implements StompServerChannel {
     }
 
     StompServerTcpChannel(NetServerChannel serverChannel, StompServerOption option) {
+        this(serverChannel, option, StompConnectionMetrics.processWide());
+    }
+
+    StompServerTcpChannel(NetServerChannel serverChannel, StompServerOption option, StompConnectionMetrics metrics) {
         this.serverChannel = serverChannel;
         this.option = option;
+        this.metrics = metrics;
+        this.subscriptions = new StompServerSubscriptions(metrics);
         state.set(State.RUNNING);
     }
 
@@ -103,7 +115,10 @@ public class StompServerTcpChannel implements StompServerChannel {
             return;
         }
 
-        connections.put(connection.session(), connection);
+        if (connections.put(connection.session(), connection) == null) {
+            metrics.connectionAccepted();
+            connection.connectedPromise().onSuccess(ignored -> sessionOpened(connection));
+        }
 
         State afterRegister = state.get();
         if (afterRegister == State.CLOSING || afterRegister == State.CLOSED) {
@@ -126,7 +141,12 @@ public class StompServerTcpChannel implements StompServerChannel {
             return;
         }
 
-        connections.remove(connection.session());
+        if (connections.remove(connection.session()) != null) {
+            metrics.connectionClosed();
+        }
+        if (sessions.remove(connection)) {
+            metrics.sessionClosed();
+        }
 
         subscriptions.unregisterAll(connection);
 
@@ -209,6 +229,15 @@ public class StompServerTcpChannel implements StompServerChannel {
     @Override
     public StompServerOption option() {
         return option;
+    }
+
+    private void sessionOpened(StompClientChannel connection) {
+        sessions.add(connection);
+        metrics.sessionOpened();
+        // cleanUp may have run before CONNECTED went out and could not count this session.
+        if (connections.get(connection.session()) != connection && sessions.remove(connection)) {
+            metrics.sessionClosed();
+        }
     }
 
     private @Nullable StompClientChannel nextConnection() {

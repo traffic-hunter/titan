@@ -31,6 +31,11 @@ Use the health endpoint for a lightweight availability check. Use snapshots for
 the broader runtime view and the queues endpoint when investigating dispatcher
 capacity or pressure.
 
+The snapshot's `connections` section counts STOMP connections, sessions (those
+that completed CONNECT), and subscriptions across every server in the process.
+It uses the same counts as the
+[OpenTelemetry connection metrics](opentelemetry.md#metrics).
+
 A queue is named by its destination **group** and its destination together, so
 `/orders` in `market` and `/orders` in `default` are two queues. Without a
 `group` parameter the queues endpoint lists every group. With one it lists that

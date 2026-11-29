@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 traffic-hunter
+ * Copyright 2025 traffic-hunter
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,22 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx;
+package org.traffichunter.titan.monitor.model;
 
 /**
- * @author yungwang-o
+ * A value one {@code MetricCollector} returns.
+ *
+ * <p>The type is sealed so the monitor snapshot handles every model; a new model that the
+ * snapshot does not place fails to compile.</p>
+ *
+ * @author yun
  */
-public interface JmxMbeanCollector<T> {
-
-    CollectorType getCollectorType();
-
-    Class<T> getDataType();
-
-    T collect();
-
-    enum CollectorType {
-        CPU,
-        HEAP,
-        THREAD
-    }
+public sealed interface MetricModel permits
+        CpuMetricModel,
+        HeapMetricModel,
+        ThreadMetricModel,
+        ChannelWriteMetricModel,
+        SlowConsumerMetricModel,
+        QueueMetricModel,
+        ConnectionMetricModel {
 }

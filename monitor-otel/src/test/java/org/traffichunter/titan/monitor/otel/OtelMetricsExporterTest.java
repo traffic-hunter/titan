@@ -13,9 +13,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.monitor.MetricsExporter;
-import org.traffichunter.titan.monitor.MetricsSource;
-import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
-import org.traffichunter.titan.monitor.model.QueueSnapshot;
+import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
+import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
+import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 
 class OtelMetricsExporterTest {
 
@@ -41,32 +41,17 @@ class OtelMetricsExporterTest {
         AutoCloseable sdk = new OtelMetricsExporter(Map.of(
                 "otel.exporter.otlp.endpoint", "http://127.0.0.1:" + receiver.getAddress().getPort(),
                 "otel.metric.export.interval", "100"
-        )).start(new EmptyMetricsSource());
+        )).start(List.of(
+                new JmxSlowConsumerCollector(() -> 0L),
+                new JmxConnectionCollector(() -> ConnectionMetricModel.EMPTY)
+        ));
         try {
             assertThat(requests.poll(10, TimeUnit.SECONDS))
                     .startsWith("POST /v1/metrics ")
-                    .contains("titan.channel.write.buffer.count", "titan.queue.pending.bytes");
+                    .contains("titan.delivery.skipped", "titan.connection.count");
         } finally {
             sdk.close();
             receiver.stop(0);
-        }
-    }
-
-    private static final class EmptyMetricsSource implements MetricsSource {
-
-        @Override
-        public ChannelWriteSnapshot channelWrites() {
-            return new ChannelWriteSnapshot(0, 0, 0);
-        }
-
-        @Override
-        public long skippedMessages() {
-            return 0;
-        }
-
-        @Override
-        public List<QueueSnapshot> queues() {
-            return List.of();
         }
     }
 }

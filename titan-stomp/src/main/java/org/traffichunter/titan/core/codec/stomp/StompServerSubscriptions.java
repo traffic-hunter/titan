@@ -17,6 +17,7 @@ package org.traffichunter.titan.core.codec.stomp;
 
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
+import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.util.Destination;
 
 import java.util.List;
@@ -41,6 +42,15 @@ public final class StompServerSubscriptions {
 
     // session id -> number of subscriptions it holds, so the per-client limit needs no scan.
     private final ConcurrentMap<String, Integer> sessionCounts = new ConcurrentHashMap<>();
+    private final StompConnectionMetrics metrics;
+
+    public StompServerSubscriptions() {
+        this(StompConnectionMetrics.processWide());
+    }
+
+    public StompServerSubscriptions(StompConnectionMetrics metrics) {
+        this.metrics = metrics;
+    }
 
     public boolean register(StompServerSubscription subscription) {
         // One session's frames run on its own event loop, so this check and the insert below
@@ -56,6 +66,7 @@ public final class StompServerSubscriptions {
             return target;
         });
         sessionCounts.merge(subscription.getConnection().session(), 1, Integer::sum);
+        metrics.subscriptionsAdded(1);
         return true;
     }
 
@@ -69,14 +80,21 @@ public final class StompServerSubscriptions {
             routeSubscriptions.remove(Key.of(subscription), subscription);
             return routeSubscriptions.isEmpty() ? null : routeSubscriptions;
         });
-        sessionCounts.computeIfPresent(connection.session(), (sessionId, count) -> count <= 1 ? null : count - 1);
+        // Counted inside the map update so an unregisterAll of the same session cannot count it again.
+        sessionCounts.computeIfPresent(connection.session(), (sessionId, count) -> {
+            metrics.subscriptionsRemoved(1);
+            return count <= 1 ? null : count - 1;
+        });
         return subscription;
     }
 
     /** Removes every subscription of the connection's session and returns whether there was any. */
     public boolean unregisterAll(StompClientChannel connection) {
         String sessionId = connection.session();
-        sessionCounts.remove(sessionId);
+        Integer count = sessionCounts.remove(sessionId);
+        if (count != null) {
+            metrics.subscriptionsRemoved(count);
+        }
         boolean removed = false;
         for (Map.Entry<Route, ConcurrentMap<Key, StompServerSubscription>> entry : subscriptions.entrySet()) {
             if (entry.getValue().keySet().removeIf(key -> key.sessionId().equals(sessionId))) {

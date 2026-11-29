@@ -1,8 +1,8 @@
-package org.traffichunter.titan.monitor.jmx.channel;
+package org.traffichunter.titan.monitor.jmx;
 
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
-import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
+import org.traffichunter.titan.monitor.model.ChannelWriteMetricModel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,7 +18,7 @@ class JmxChannelWriteBufferCollectorTest {
                 () -> new ChannelWriteBufferResource(1, pendingBytes, 1)
         );
 
-        ChannelWriteSnapshot snapshot = collector.collect();
+        ChannelWriteMetricModel snapshot = collector.collect();
 
         assertThat(snapshot.pendingBytes()).isEqualTo(pendingBytes);
     }
@@ -29,8 +29,8 @@ class JmxChannelWriteBufferCollectorTest {
                 () -> new ChannelWriteBufferResource(5, 4096, 2)
         );
 
-        ChannelWriteSnapshot snapshot = collector.collect();
+        ChannelWriteMetricModel snapshot = collector.collect();
 
-        assertThat(snapshot).isEqualTo(new ChannelWriteSnapshot(5, 4096, 2));
+        assertThat(snapshot).isEqualTo(new ChannelWriteMetricModel(5, 4096, 2));
     }
 }

@@ -13,26 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.monitor.jmx.heap;
-
-import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.core.util.management.HeapResource;
-
-import static org.assertj.core.api.Assertions.assertThat;
+package org.traffichunter.titan.monitor.model;
 
 /**
+ * @param skippedMessages messages skipped because their target channel was not writable
  * @author yun
  */
-class JmxHeapMbeanCollectorTest {
+public record SlowConsumerMetricModel(long skippedMessages) implements MetricModel {
 
-    @Test
-    void collect_heap_data_from_shared_resource_detector() {
-        JmxHeapMbeanCollector collector = new JmxHeapMbeanCollector(
-                () -> new HeapResource(100, 400, 800, 1_000)
-        );
-
-        HeapData heap = collector.collect();
-
-        assertThat(heap).isEqualTo(new HeapData(100, 400, 800, 1_000));
-    }
+    public static final SlowConsumerMetricModel EMPTY = new SlowConsumerMetricModel(0);
 }

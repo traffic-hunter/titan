@@ -1,4 +1,4 @@
-package org.traffichunter.titan.monitor.jmx.channel;
+package org.traffichunter.titan.monitor.jmx;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,6 +21,6 @@ class JmxSlowConsumerCollectorTest {
         JmxSlowConsumerCollector collector = new JmxSlowConsumerCollector(
                 ManagementFactory.getPlatformMBeanServer()
         );
-        assertThat(collector.collect()).isEqualTo(before + 1);
+        assertThat(collector.collect().skippedMessages()).isEqualTo(before + 1);
     }
 }

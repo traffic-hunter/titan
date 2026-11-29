@@ -26,9 +26,9 @@ public final class MonitorRuntimeLauncher implements RuntimeLauncher {
                 if (exporters.isEmpty()) {
                     log.warn("titan.monitor.otel.enabled is set but titan-monitor-otel is not on the classpath");
                 }
-                MetricsSource source = new JmxMetricsSource();
+                List<MetricCollector<?>> collectors = MetricCollectors.defaults();
                 for (MetricsExporter exporter : exporters) {
-                    closeables.add(exporter.start(source));
+                    closeables.add(exporter.start(collectors));
                 }
             }
         } catch (RuntimeException e) {
