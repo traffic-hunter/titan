@@ -1,5 +1,6 @@
 package org.traffichunter.titan.monitor;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,10 +16,35 @@ public final class MonitorRuntimeLauncher implements RuntimeLauncher {
     @Override
     public List<AutoCloseable> start(Settings settings, List<ConfiguredServer> servers) {
         Settings.MonitorSettings monitor = settings.monitor();
-        if (!monitor.enabled()) {
-            return List.of();
+        List<AutoCloseable> closeables = new ArrayList<>();
+        try {
+            if (monitor.enabled()) {
+                closeables.add(startHttpServer(monitor));
+            }
+            if (monitor.otel().enabled()) {
+                List<MetricsExporter> exporters = MetricsExporter.load();
+                if (exporters.isEmpty()) {
+                    log.warn("titan.monitor.otel.enabled is set but titan-monitor-otel is not on the classpath");
+                }
+                List<MetricCollector<?>> collectors = MetricCollectors.defaults();
+                for (MetricsExporter exporter : exporters) {
+                    closeables.add(exporter.start(collectors));
+                }
+            }
+        } catch (RuntimeException e) {
+            for (AutoCloseable closeable : closeables) {
+                try {
+                    closeable.close();
+                } catch (Exception closeFailure) {
+                    e.addSuppressed(closeFailure);
+                }
+            }
+            throw e;
         }
+        return closeables;
+    }
 
+    private static AutoCloseable startHttpServer(Settings.MonitorSettings monitor) {
         MonitoringHttpServer server = MonitoringHttpServer.builder(new MonitoringSnapshotService(version()))
                 .host(monitor.host())
                 .port(monitor.port())
@@ -29,7 +55,7 @@ public final class MonitorRuntimeLauncher implements RuntimeLauncher {
         thread.setDaemon(true);
         thread.start();
         log.info("Started Titan monitor HTTP server at {}:{}", monitor.host(), monitor.port());
-        return List.of(server::close);
+        return server::close;
     }
 
     private static String version() {

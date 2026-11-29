@@ -16,6 +16,10 @@ This switch does not depend on `titan.monitor.enabled`. That key starts the
 local HTTP monitor; `titan.monitor.otel.enabled` starts the OTLP exporter. You
 can run either one alone or both together.
 
+The exporter lives in the `titan-monitor-otel` module. If the switch is on but
+that JAR is not on the classpath, Titan logs a warning at startup and runs
+without exporting.
+
 ## Point it at a collector
 
 Everything other than the switch comes from the standard OpenTelemetry

@@ -1,8 +1,6 @@
 group = "org.traffichunter.titan.monitor.otel"
 
 dependencies {
-    implementation(project(":bootstrap"))
-    implementation(project(":core"))
     implementation(project(":monitor"))
 
     implementation(platform(libs.opentelemetry.bom))
@@ -15,4 +13,6 @@ dependencies {
     runtimeOnly(libs.opentelemetry.exporter.sender.jdk)
 
     testImplementation(libs.opentelemetry.sdk.testing)
+    // Tests build collectors from core resource types; the exporter itself only needs monitor.
+    testImplementation(project(":core"))
 }
