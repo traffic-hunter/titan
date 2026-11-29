@@ -40,6 +40,8 @@ public class TitanShutdownHook implements Runnable {
 
     private final AtomicBoolean registered = new AtomicBoolean();
 
+    private final AtomicBoolean ran = new AtomicBoolean();
+
     private volatile boolean enabledShutdown;
 
     public synchronized void enableShutdown() {
@@ -72,7 +74,7 @@ public class TitanShutdownHook implements Runnable {
     @Override
     public void run() {
 
-        if (!enabledShutdown) {
+        if (!enabledShutdown || !ran.compareAndSet(false, true)) {
             return;
         }
 

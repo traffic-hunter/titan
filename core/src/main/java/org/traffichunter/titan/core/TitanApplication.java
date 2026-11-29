@@ -96,8 +96,9 @@ public class TitanApplication implements ApplicationStarter {
                             serverSettings.resolvedProtocolOptions(),
                             server
                     ));
-            server.start();
+            // Registered first so a server that fails halfway through start is closed too.
             SHUTDOWN_HOOK.addShutdownCallback(GlobalShutdownHook.SERVER_ORDER, server::stop);
+            server.start();
             log.info("Started TitanServer at {}", server.name());
             managedServers.add(server);
         });

@@ -63,7 +63,7 @@ class TitanLifecycleSmokeTest {
             int status = runtime.startOnBusyPort(TitanSmokeTransport.TCP, busy.getLocalPort(), Duration.ofSeconds(15));
 
             assertThat(status).as("exit status:\n%s", runtime.logs()).isEqualTo(1);
-            assertThat(runtime.logs()).contains("Titan failed to start");
+            assertThat(runtime.logs()).contains("Failed bootstrapping titan");
         }
     }
 

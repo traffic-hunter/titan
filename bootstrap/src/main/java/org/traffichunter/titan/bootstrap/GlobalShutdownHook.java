@@ -43,6 +43,11 @@ public enum GlobalShutdownHook {
         shutdownHook.register();
     }
 
+    /** Runs the callbacks now instead of at JVM exit. Callbacks run at most once. */
+    public void runShutdownCallbacks() {
+        shutdownHook.run();
+    }
+
     public void addShutdownCallback(final Runnable runnable) {
         addShutdownCallback(Integer.MAX_VALUE, runnable);
     }

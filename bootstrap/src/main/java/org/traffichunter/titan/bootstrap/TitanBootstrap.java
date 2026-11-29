@@ -72,6 +72,9 @@ public final class TitanBootstrap {
             applicationStarter.start(settings);
         } catch (Exception e) {
             log.error("Failed bootstrapping titan = {}", e.getMessage());
+            // Close what already started so no Titan thread keeps the JVM alive. Whether the
+            // process exits is the caller's choice.
+            GlobalShutdownHook.INSTANCE.runShutdownCallbacks();
             throw new BootstrapException("Failed bootstrapping titan", e);
         }
 
