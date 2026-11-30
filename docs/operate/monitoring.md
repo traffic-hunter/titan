@@ -36,6 +36,11 @@ that completed CONNECT), and subscriptions across every server in the process.
 It uses the same counts as the
 [OpenTelemetry connection metrics](opentelemetry.md#metrics).
 
+The `dispatch` section counts messages since the process started: received by a
+queue, refused (one field per reason), handed to the exporter, dropped by a
+dispatch handler, delivery attempts, and export timeouts and errors. These are
+the values behind the [OpenTelemetry dispatch metrics](opentelemetry.md#metrics).
+
 A queue is named by its destination **group** and its destination together, so
 `/orders` in `market` and `/orders` in `default` are two queues. Without a
 `group` parameter the queues endpoint lists every group. With one it lists that

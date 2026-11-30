@@ -11,17 +11,23 @@ import javax.management.MBeanServerFactory;
 import javax.management.StandardMBean;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.codec.json.Json;
+import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbean;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbeans;
+import org.traffichunter.titan.dispatch.DispatchMetrics;
+import org.traffichunter.titan.dispatch.DispatchMetricsMbean;
+import org.traffichunter.titan.dispatch.DispatchMetricsMbeans;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
+import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.jmx.JmxThreadMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
+import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 
 class MonitoringSnapshotServiceTest {
@@ -40,7 +46,8 @@ class MonitoringSnapshotServiceTest {
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)),
                         new JmxSlowConsumerCollector(() -> 3),
                         new JmxDispatcherQueueCollector(),
-                        new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8))
+                        new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8)),
+                        new JmxDispatchCollector(() -> new DispatchMetricModel(20, 1, 0, 0, 0, 2, 19, 0, 38, 0, 0))
                 )
         );
 
@@ -55,7 +62,8 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.queues()).isNotNull();
         assertThat(snapshot.connections()).isEqualTo(new ConnectionMetricModel(4, 10, 6, 3, 8));
         assertThat(json).contains("\"server\"", "\"jvm\"", "\"channelWrites\"", "\"skippedMessages\":3", "\"queues\"",
-                "\"connections\":{\"connections\":4", "\"sessions\":3", "\"subscriptions\":8");
+                "\"connections\":{\"connections\":4", "\"sessions\":3", "\"subscriptions\":8",
+                "\"dispatch\":{\"received\":20", "\"refusedFlowControl\":2", "\"deliveryAttempts\":38");
     }
 
     @Test
@@ -75,6 +83,7 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.jvm().cpu()).isNull();
         assertThat(snapshot.queues()).isEmpty();
         assertThat(snapshot.connections()).isEqualTo(ConnectionMetricModel.EMPTY);
+        assertThat(snapshot.dispatch()).isEqualTo(DispatchMetricModel.EMPTY);
     }
 
     @Test
@@ -93,5 +102,28 @@ class MonitoringSnapshotServiceTest {
         server.registerMBean(new StandardMBean(metrics, ConnectionMetricsMbean.class), ConnectionMetricsMbeans.objectName());
 
         assertThat(collector.collect()).isEqualTo(new ConnectionMetricModel(2, 5, 3, 1, 7));
+    }
+
+    @Test
+    void dispatch_collector_reads_the_dispatch_mbean() throws Exception {
+        MBeanServer server = MBeanServerFactory.newMBeanServer();
+        JmxDispatchCollector collector = new JmxDispatchCollector(server);
+        assertThat(collector.collect()).isEqualTo(DispatchMetricModel.EMPTY);
+
+        DispatchMetrics metrics = new DispatchMetrics();
+        metrics.recordReceived();
+        metrics.recordRefused(DispatchResult.FULL);
+        metrics.recordRefused(DispatchResult.PAUSED);
+        metrics.recordRefused(DispatchResult.TOO_LARGE);
+        metrics.recordRefused(DispatchResult.CLOSED);
+        metrics.recordFlowControlRefused();
+        metrics.recordDispatched(3);
+        metrics.recordDropped(2);
+        metrics.recordDeliveryAttempts(30);
+        metrics.recordExportTimeout();
+        metrics.recordExportError();
+        server.registerMBean(new StandardMBean(metrics, DispatchMetricsMbean.class), DispatchMetricsMbeans.objectName());
+
+        assertThat(collector.collect()).isEqualTo(new DispatchMetricModel(1, 1, 1, 1, 1, 1, 3, 2, 30, 1, 1));
     }
 }

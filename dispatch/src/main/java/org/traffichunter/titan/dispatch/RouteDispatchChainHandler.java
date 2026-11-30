@@ -32,9 +32,15 @@ final class RouteDispatchChainHandler implements DispatchChainHandler {
     private static final Logger log = LoggerFactory.getLogger(RouteDispatchChainHandler.class);
 
     private final PathFinder pathFinder;
+    private final DispatchMetrics metrics;
 
     RouteDispatchChainHandler(PathFinder pathFinder) {
+        this(pathFinder, DispatchMetrics.global());
+    }
+
+    RouteDispatchChainHandler(PathFinder pathFinder, DispatchMetrics metrics) {
         this.pathFinder = pathFinder;
+        this.metrics = metrics;
     }
 
     @Override
@@ -47,6 +53,7 @@ final class RouteDispatchChainHandler implements DispatchChainHandler {
 
         DispatchResult result = dq.enqueue(message);
         if (result != DispatchResult.ACCEPTED) {
+            metrics.recordRefused(result);
             log.warn("Dispatcher queue refused the message. group={}, destination={}, reason={}", group, destination, result);
             throw new DispatchRejectException(
                     result,
@@ -56,6 +63,7 @@ final class RouteDispatchChainHandler implements DispatchChainHandler {
                     result
             );
         }
+        metrics.recordReceived();
 
         return chain.next(context);
     }

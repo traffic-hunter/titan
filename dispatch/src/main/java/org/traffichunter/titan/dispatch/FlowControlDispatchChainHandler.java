@@ -25,14 +25,21 @@ import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlRejectExce
 public class FlowControlDispatchChainHandler implements DispatchChainHandler {
 
     private final Damper damper;
+    private final DispatchMetrics metrics;
 
     public FlowControlDispatchChainHandler(Damper damper) {
+        this(damper, DispatchMetrics.global());
+    }
+
+    FlowControlDispatchChainHandler(Damper damper, DispatchMetrics metrics) {
         this.damper = damper;
+        this.metrics = metrics;
     }
 
     @Override
     public DispatchChain handle(DispatchContext context, DispatchChain chain) {
         if (damper.regulate() == DamperStatus.CLOSED) {
+            metrics.recordFlowControlRefused();
             throw new FlowControlRejectException();
         }
 

@@ -69,12 +69,25 @@ Per-queue detail is still available from `/monitor/snapshot` and the CLI.
 | `titan.connection.closed` | Counter | `{connection}` | STOMP connections closed |
 | `titan.session.count` | UpDownCounter | `{session}` | Open STOMP connections that completed CONNECT |
 | `titan.subscription.count` | UpDownCounter | `{subscription}` | Active STOMP subscriptions |
+| `titan.message.received` | Counter | `{message}` | Messages a destination queue accepted |
+| `titan.message.refused` | Counter | `{message}` | Messages refused before reaching a queue, by `reason` |
+| `titan.message.dispatched` | Counter | `{message}` | Messages handed to the exporter |
+| `titan.message.dropped` | Counter | `{message}` | Messages a dispatch handler stopped or failed on |
+| `titan.delivery.attempted` | Counter | `{message}` | Messages handed to subscribers, one per subscriber |
+| `titan.export.failed` | Counter | `{export}` | Exports that timed out or failed, by `reason` |
 
 A connection counts once its TCP, TLS, or WebSocket handshake finishes, and
 becomes a session once Titan sends CONNECTED. The difference between
 `titan.connection.count` and `titan.session.count` is the number of connections
 still waiting to CONNECT. A client that drops without DISCONNECT stays counted
 for up to about a second, until Titan's inactive-connection cleanup runs.
+
+`titan.message.refused` carries a `reason` attribute: `full`, `paused`,
+`too_large`, and `closed` come from the destination queue, and `flow_control`
+means heap pressure refused the message. `titan.export.failed` carries
+`timeout` when an export took longer than five seconds and `error` when it
+failed. Messages that reached subscribers are `titan.delivery.attempted` minus
+`titan.delivery.skipped`.
 
 Metric names may change before Titan 1.0.
 

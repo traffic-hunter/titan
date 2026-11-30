@@ -30,6 +30,7 @@ import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.IdGenerator;
 import org.traffichunter.titan.core.util.buffer.Buffer;
+import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 
 import java.util.ArrayList;
@@ -70,6 +71,7 @@ public class StompDispatchExporter implements DispatchExporter {
 
     private final StompServerChannel serverConnection;
     private final SlowConsumerMetrics slowConsumerMetrics;
+    private final DispatchMetrics dispatchMetrics;
     private final long exportTimeoutNanos;
 
     public StompDispatchExporter(StompServerChannel serverConnection) {
@@ -77,16 +79,18 @@ public class StompDispatchExporter implements DispatchExporter {
     }
 
     StompDispatchExporter(StompServerChannel serverConnection, SlowConsumerMetrics slowConsumerMetrics) {
-        this(serverConnection, slowConsumerMetrics, EXPORT_TIMEOUT);
+        this(serverConnection, slowConsumerMetrics, DispatchMetrics.global(), EXPORT_TIMEOUT);
     }
 
     StompDispatchExporter(
             StompServerChannel serverConnection,
             SlowConsumerMetrics slowConsumerMetrics,
+            DispatchMetrics dispatchMetrics,
             Duration exportTimeout
     ) {
         this.serverConnection = serverConnection;
         this.slowConsumerMetrics = slowConsumerMetrics;
+        this.dispatchMetrics = dispatchMetrics;
         this.exportTimeoutNanos = exportTimeout.toNanos();
     }
 
@@ -115,6 +119,7 @@ public class StompDispatchExporter implements DispatchExporter {
         long deadlineNanos = System.nanoTime() + exportTimeoutNanos;
         List<StompServerSubscription> subscriptions =
                 serverConnection.subscriptions().findByDestination(group, destination);
+        dispatchMetrics.recordDeliveryAttempts((long) subscriptions.size() * messages.size());
 
         List<CompletableFuture<?>> writes = new ArrayList<>(subscriptions.size());
         for (StompServerSubscription subscription : subscriptions) {

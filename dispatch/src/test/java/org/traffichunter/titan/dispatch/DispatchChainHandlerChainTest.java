@@ -2,6 +2,8 @@ package org.traffichunter.titan.dispatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,6 +23,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.traffichunter.titan.core.message.DispatchRejectException;
 import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.message.Message;
+import org.traffichunter.titan.core.resilience.flowcontrol.Damper;
+import org.traffichunter.titan.core.resilience.flowcontrol.DamperStatus;
+import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlRejectException;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.core.spi.ConfiguredServer;
@@ -71,6 +76,33 @@ class DispatchChainHandlerChainTest {
     }
 
     @Test
+    void route_handler_counts_an_accepted_message_as_received() {
+        DispatchMetrics metrics = new DispatchMetrics();
+        DispatchHandlerChain chain = DispatchHandlerChain.chain()
+                .add(new RouteDispatchChainHandler(new TriePathFinder(), metrics));
+
+        chain.sparkDispatch(new DispatchContext(message("/queue/received"))).join();
+
+        assertThat(metrics.getReceivedMessages()).isOne();
+    }
+
+    @Test
+    void flow_control_handler_counts_the_message_it_refuses() {
+        DispatchMetrics metrics = new DispatchMetrics();
+        Damper closed = mock(Damper.class);
+        when(closed.regulate()).thenReturn(DamperStatus.CLOSED);
+        DispatchHandlerChain chain = DispatchHandlerChain.chain()
+                .add(new FlowControlDispatchChainHandler(closed, metrics))
+                .add(new RouteDispatchChainHandler(new TriePathFinder(), metrics));
+
+        CompletableFuture<Void> result = chain.sparkDispatch(new DispatchContext(message("/queue/flow-control")));
+
+        assertThatThrownBy(result::join).hasCauseInstanceOf(FlowControlRejectException.class);
+        assertThat(metrics.getRefusedFlowControl()).isOne();
+        assertThat(metrics.getReceivedMessages()).isZero();
+    }
+
+    @Test
     void fanout_dispatcher_delivers_a_queue_the_path_finder_creates() throws Exception {
         Message message = message("/queue/fanout");
         TriePathFinder pathFinder = new TriePathFinder();
@@ -116,8 +148,9 @@ class DispatchChainHandlerChainTest {
             default -> { }
         }
         AtomicInteger laterCalls = new AtomicInteger();
+        DispatchMetrics metrics = new DispatchMetrics();
         DispatchHandlerChain chain = DispatchHandlerChain.chain()
-                .add(new RouteDispatchChainHandler(pathFinder))
+                .add(new RouteDispatchChainHandler(pathFinder, metrics))
                 .add((context, continuation) -> {
                     laterCalls.incrementAndGet();
                     return continuation.next(context);
@@ -132,6 +165,15 @@ class DispatchChainHandlerChainTest {
         assertThat(laterCalls).hasValue(0);
         assertThat(queue.size()).isEqualTo(expected == DispatchResult.FULL ? 1 : 0);
         assertThat(queue.getPendingBytes()).isEqualTo(expected == DispatchResult.FULL ? message.getSize() : 0);
+        long refused = switch (expected) {
+            case FULL -> metrics.getRefusedFull();
+            case PAUSED -> metrics.getRefusedPaused();
+            case TOO_LARGE -> metrics.getRefusedTooLarge();
+            case CLOSED -> metrics.getRefusedClosed();
+            case ACCEPTED -> throw new IllegalArgumentException("ACCEPTED is not a refusal");
+        };
+        assertThat(refused).isOne();
+        assertThat(metrics.getReceivedMessages()).isZero();
     }
 
     @Test
@@ -307,7 +349,8 @@ class DispatchChainHandlerChainTest {
                 return CompletableFuture.completedFuture(null);
             }
         };
-        FanoutDispatcher dispatcher = new FanoutDispatcher(exporter, pathFinder, 8, 16_384);
+        DispatchMetrics metrics = new DispatchMetrics();
+        FanoutDispatcher dispatcher = new FanoutDispatcher(exporter, pathFinder, 8, 16_384, metrics);
         dispatcher.chainHandler(chain -> chain.add((context, next) ->
                 "2".equals(new String(context.getMessage().getBody())) ? next : next.next(context)));
 
@@ -327,6 +370,8 @@ class DispatchChainHandlerChainTest {
         }
 
         assertThat(blocks).containsExactly(List.of("0"), List.of("1", "3"));
+        assertThat(metrics.getDispatchedMessages()).isEqualTo(3);
+        assertThat(metrics.getDroppedMessages()).isOne();
     }
 
     @Test
