@@ -32,6 +32,7 @@ import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.Handler;
+import org.traffichunter.titan.core.util.concurrent.TitanThreadFactory;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 /**
@@ -91,8 +92,7 @@ public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListen
             int maxMessageBlockBytes,
             DispatchMetrics metrics
     ) {
-        this.executor = Executors.newThreadPerTaskExecutor(
-                Thread.ofVirtual().name("FanoutDispatcherVirtualThread").factory());
+        this.executor = Executors.newThreadPerTaskExecutor(TitanThreadFactory.virtual("FanoutDispatcherVirtualThread"));
         this.exporter = exporter;
         this.maxMessageBlockSize = maxMessageBlockSize;
         this.maxMessageBlockBytes = maxMessageBlockBytes;

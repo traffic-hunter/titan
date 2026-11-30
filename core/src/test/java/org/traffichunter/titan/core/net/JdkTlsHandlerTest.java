@@ -109,7 +109,7 @@ class JdkTlsHandlerTest {
             handshake.await(2, TimeUnit.SECONDS);
 
             assertThat(handshake.isSuccess()).isTrue();
-            assertThat(taskThread.get()).isEqualTo("tls-delegated-task-test");
+            assertThat(taskThread.get()).isEqualTo("tls-delegated-task-test-0");
         } finally {
             eventLoop.gracefullyShutdown(1, TimeUnit.SECONDS);
         }
