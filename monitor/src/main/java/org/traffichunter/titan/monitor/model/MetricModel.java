@@ -30,5 +30,6 @@ public sealed interface MetricModel permits
         ChannelWriteMetricModel,
         SlowConsumerMetricModel,
         QueueMetricModel,
-        ConnectionMetricModel {
+        ConnectionMetricModel,
+        DispatchMetricModel {
 }
