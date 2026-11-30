@@ -30,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.concurrent.Promise;
+import org.traffichunter.titan.core.util.concurrent.TitanThreadFactory;
 
 /**
  * Base event-loop implementation backed by a single-thread executor.
@@ -65,7 +66,7 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
             String eventLoopName,
             Queue<Runnable> taskQueue
     ) {
-        super(corePoolSize, maxPoolSize, keepAliveTime, timeUnit, blockingQueue, r -> new Thread(r, eventLoopName));
+        super(corePoolSize, maxPoolSize, keepAliveTime, timeUnit, blockingQueue, TitanThreadFactory.platform(eventLoopName));
         this.taskQueue = taskQueue;
     }
 
@@ -79,7 +80,7 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
             Queue<Runnable> taskQueue,
             RejectedExecutionHandler rejectedExecutionHandler
     ) {
-        super(corePoolSize, maxPoolSize, keepAliveTime, timeUnit, blockingQueue, r -> new Thread(r, eventLoopName), rejectedExecutionHandler);
+        super(corePoolSize, maxPoolSize, keepAliveTime, timeUnit, blockingQueue, TitanThreadFactory.platform(eventLoopName), rejectedExecutionHandler);
         this.taskQueue = taskQueue;
     }
 

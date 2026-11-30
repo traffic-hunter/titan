@@ -106,7 +106,7 @@ public class AdvancedThreadPoolExecutor extends ThreadPoolExecutor implements Pa
                 1, 1,
                 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(isPendingMaxTasksCapacity),
-                r -> new Thread(r, executorName),
+                TitanThreadFactory.platform(executorName),
                 false
         );
     }

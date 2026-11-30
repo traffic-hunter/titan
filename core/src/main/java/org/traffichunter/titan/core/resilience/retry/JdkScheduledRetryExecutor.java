@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.traffichunter.titan.core.util.concurrent.TitanThreadFactory;
 
 /**
  * Retry executor backed by a JDK {@link ScheduledExecutorService}.
@@ -38,11 +39,11 @@ public class JdkScheduledRetryExecutor implements RetryExecutor {
     private final RetryListener retryListener;
 
     public JdkScheduledRetryExecutor(RetryPolicy retryPolicy) {
-        this(new ScheduledThreadPoolExecutor(1), retryPolicy, RetryListener.NOOP);
+        this(new ScheduledThreadPoolExecutor(1, TitanThreadFactory.platform("titan-retry")), retryPolicy, RetryListener.NOOP);
     }
 
     public JdkScheduledRetryExecutor(RetryPolicy retryPolicy, RetryListener retryListener) {
-        this(new ScheduledThreadPoolExecutor(1), retryPolicy, retryListener);
+        this(new ScheduledThreadPoolExecutor(1, TitanThreadFactory.platform("titan-retry")), retryPolicy, retryListener);
     }
 
     public JdkScheduledRetryExecutor(ScheduledExecutorService executor, RetryPolicy retryPolicy) {
