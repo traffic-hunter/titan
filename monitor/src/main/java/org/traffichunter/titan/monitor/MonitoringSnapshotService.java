@@ -8,6 +8,7 @@ import org.traffichunter.titan.monitor.model.ChannelWriteMetricModel;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.CpuMetricModel;
+import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.HeapMetricModel;
 import org.traffichunter.titan.monitor.model.JvmSnapshot;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
@@ -53,6 +54,7 @@ public final class MonitoringSnapshotService {
         SlowConsumerMetricModel slowConsumers = SlowConsumerMetricModel.EMPTY;
         QueueMetricModel queues = QueueMetricModel.EMPTY;
         ConnectionMetricModel connections = ConnectionMetricModel.EMPTY;
+        DispatchMetricModel dispatch = DispatchMetricModel.EMPTY;
         for (MetricCollector<?> collector : collectors) {
             switch (collector.collect()) {
                 case CpuMetricModel model -> cpu = model;
@@ -62,6 +64,7 @@ public final class MonitoringSnapshotService {
                 case SlowConsumerMetricModel model -> slowConsumers = model;
                 case QueueMetricModel model -> queues = model;
                 case ConnectionMetricModel model -> connections = model;
+                case DispatchMetricModel model -> dispatch = model;
             }
         }
 
@@ -80,7 +83,8 @@ public final class MonitoringSnapshotService {
                         slowConsumers.skippedMessages()
                 ),
                 queues.queues(),
-                connections
+                connections,
+                dispatch
         );
     }
 }

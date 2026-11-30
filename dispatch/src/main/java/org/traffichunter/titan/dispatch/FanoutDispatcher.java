@@ -64,6 +64,7 @@ public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListen
     private final DispatchExporter exporter;
     private final int maxMessageBlockSize;
     private final int maxMessageBlockBytes;
+    private final DispatchMetrics metrics;
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile DispatchHandlerChain handlerChain = DispatchHandlerChain.chain();
 
@@ -81,10 +82,21 @@ public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListen
             int maxMessageBlockSize,
             int maxMessageBlockBytes
     ) {
+        this(exporter, pathFinder, maxMessageBlockSize, maxMessageBlockBytes, DispatchMetrics.global());
+    }
+
+    FanoutDispatcher(
+            DispatchExporter exporter,
+            PathFinder pathFinder,
+            int maxMessageBlockSize,
+            int maxMessageBlockBytes,
+            DispatchMetrics metrics
+    ) {
         this.executor = Executors.newThreadPerTaskExecutor(TitanThreadFactory.virtual("FanoutDispatcherVirtualThread"));
         this.exporter = exporter;
         this.maxMessageBlockSize = maxMessageBlockSize;
         this.maxMessageBlockBytes = maxMessageBlockBytes;
+        this.metrics = metrics;
         pathFinder.listen(this);
     }
 
@@ -173,10 +185,14 @@ public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListen
                         }
 
                         List<Message> passed = passed(block);
+                        if (passed.size() < block.size()) {
+                            metrics.recordDropped(block.size() - passed.size());
+                        }
                         if (passed.isEmpty()) {
                             continue;
                         }
 
+                        metrics.recordDispatched(passed.size());
                         exporter.export(group, destination, passed)
                                 .toCompletableFuture()
                                 .get(EXPORT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -193,10 +209,12 @@ public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListen
                             }
                         }
                         if (cause instanceof TimeoutException) {
+                            metrics.recordExportTimeout();
                             log.warn("Export timed out after {} s. group={}, destination={}",
                                     EXPORT_TIMEOUT_SECONDS,
                                     group, destination.path());
                         } else {
+                            metrics.recordExportError();
                             log.error("Unexpected error while dispatching message", e);
                         }
                         if (closed.get() || executor.isShutdown()) {

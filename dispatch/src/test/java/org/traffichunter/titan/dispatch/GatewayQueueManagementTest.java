@@ -319,7 +319,10 @@ class GatewayQueueManagementTest {
         };
         TriePathFinder pathFinder = new TriePathFinder();
         Gateway gateway = Gateway.of(pathFinder);
-        FanoutDispatcher dispatcher = new FanoutDispatcher(stalledExporter, pathFinder);
+        DispatchMetrics metrics = new DispatchMetrics();
+        FanoutDispatcher dispatcher = new FanoutDispatcher(
+                stalledExporter, pathFinder, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE,
+                FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES, metrics);
         DispatcherQueueManager manager = DispatcherQueueManager.of(pathFinder);
         Destination destination = Destination.create("/queue/export-timeout");
         Message first = message(destination);
@@ -332,6 +335,8 @@ class GatewayQueueManagementTest {
 
             await().atMost(10, TimeUnit.SECONDS).until(() -> queue.getPendingBytes() == 0);
             assertThat(firstExport).isNotDone();
+            assertThat(metrics.getExportTimeouts()).isOne();
+            assertThat(metrics.getExportErrors()).isZero();
 
             gateway.sparkDispatch(message(destination)).get(5, TimeUnit.SECONDS);
             CompletableFuture<@Nullable Void> secondExport = exports.poll(5, TimeUnit.SECONDS);
@@ -449,7 +454,10 @@ class GatewayQueueManagementTest {
         };
         TriePathFinder pathFinder = new TriePathFinder();
         Gateway gateway = Gateway.of(pathFinder);
-        FanoutDispatcher dispatcher = new FanoutDispatcher(failingOnce, pathFinder);
+        DispatchMetrics metrics = new DispatchMetrics();
+        FanoutDispatcher dispatcher = new FanoutDispatcher(
+                failingOnce, pathFinder, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE,
+                FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES, metrics);
         Destination destination = Destination.create("/queue/exporter-error");
 
         try {
@@ -457,6 +465,8 @@ class GatewayQueueManagementTest {
             gateway.sparkDispatch(message(destination)).get(5, TimeUnit.SECONDS);
 
             assertThat(secondExported.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(metrics.getExportErrors()).isOne();
+            assertThat(metrics.getExportTimeouts()).isZero();
         } finally {
             gateway.close();
             dispatcher.close();

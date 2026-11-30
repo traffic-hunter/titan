@@ -20,12 +20,14 @@ import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
+import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
+import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
 
 class TitanMetricsTest {
@@ -102,6 +104,36 @@ class TitanMetricsTest {
         );
 
         assertThat(values(reader.collectAllMetrics())).containsExactly(Map.entry("titan.delivery.skipped", 7L));
+    }
+
+    @Test
+    void records_dispatch_counts_with_a_reason_for_refusals_and_export_failures() {
+        TitanMetrics.register(
+                meterProvider.get(TitanMetrics.SCOPE),
+                List.of(new JmxDispatchCollector(() -> new DispatchMetricModel(20, 1, 2, 3, 4, 5, 19, 1, 38, 6, 7)))
+        );
+
+        Map<String, MetricData> metrics = reader.collectAllMetrics().stream()
+                .collect(Collectors.toMap(MetricData::getName, metric -> metric));
+        assertThat(values(List.of(
+                metrics.get("titan.message.received"),
+                metrics.get("titan.message.dispatched"),
+                metrics.get("titan.message.dropped"),
+                metrics.get("titan.delivery.attempted")
+        ))).containsExactlyInAnyOrderEntriesOf(Map.of(
+                "titan.message.received", 20L,
+                "titan.message.dispatched", 19L,
+                "titan.message.dropped", 1L,
+                "titan.delivery.attempted", 38L
+        ));
+        assertThat(metrics.get("titan.message.refused").getLongSumData().getPoints())
+                .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("reason")), LongPointData::getValue)
+                .containsExactlyInAnyOrder(tuple("full", 1L), tuple("paused", 2L), tuple("too_large", 3L),
+                        tuple("closed", 4L), tuple("flow_control", 5L));
+        assertThat(metrics.get("titan.export.failed").getLongSumData().getPoints())
+                .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("reason")), LongPointData::getValue)
+                .containsExactlyInAnyOrder(tuple("timeout", 6L), tuple("error", 7L));
+        assertThat(metrics).hasSize(6);
     }
 
     @Test

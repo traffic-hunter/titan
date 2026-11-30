@@ -56,6 +56,7 @@ import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.channel.ChannelRegistry;
+import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 
 @ExtendWith(MockitoExtension.class)
@@ -186,7 +187,7 @@ class DispatchExporterTest {
 
         // A zero timeout expires the attempt before the loop gets to run it.
         StompDispatchExporter exporter = new StompDispatchExporter(
-                serverConnection, SlowConsumerMetrics.global(), Duration.ZERO);
+                serverConnection, SlowConsumerMetrics.global(), DispatchMetrics.global(), Duration.ZERO);
         Buffer payload = Buffer.heap().alloc("hello".getBytes());
         try {
             CompletableFuture<@Nullable Void> completion = exporter
@@ -401,6 +402,22 @@ class DispatchExporterTest {
         verify(connection, never()).send(org.mockito.ArgumentMatchers.<StompFrame>anyList());
         assertThat(metrics.getSkippedMessages()).isEqualTo(3);
         assertThat(completion).isDone();
+    }
+
+    @Test
+    void stomp_exporter_counts_one_delivery_attempt_per_subscriber_and_message() {
+        IOEventLoop loop = immediateEventLoop();
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        when(serverConnection.subscriptions()).thenReturn(subscriptions);
+        Destination destination = Destination.create("/topic/orders");
+        subscriptions.register(subscription(null, destination, "sub-1", writableConnection(loop, "session-1")));
+        subscriptions.register(subscription(null, destination, "sub-2", writableConnection(loop, "session-2")));
+
+        DispatchMetrics metrics = new DispatchMetrics();
+        new StompDispatchExporter(serverConnection, new SlowConsumerMetrics(), metrics, Duration.ofSeconds(5))
+                .export(DestinationGroups.DEFAULT, destination, List.of(message("a"), message("b"), message("c")));
+
+        assertThat(metrics.getDeliveryAttempts()).isEqualTo(6);
     }
 
     @Test
