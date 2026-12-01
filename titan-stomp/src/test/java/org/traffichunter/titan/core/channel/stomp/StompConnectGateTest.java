@@ -109,6 +109,16 @@ class StompConnectGateTest {
         verify(client).close();
     }
 
+    @Test
+    void answer_a_server_only_command_with_invalid_frame_error() {
+        when(client.isConnected()).thenReturn(true);
+
+        handler().handle(frame(StompCommand.MESSAGE), client);
+
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("2101 Invalid frame");
+        verify(client).close();
+    }
+
     private StompServerHandlerImpl handler() {
         StompServerChannel server = mock(StompServerChannel.class);
         when(server.option()).thenReturn(StompServerOption.builder().build());

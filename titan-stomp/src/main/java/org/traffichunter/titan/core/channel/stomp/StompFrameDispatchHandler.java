@@ -31,7 +31,10 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
  * Decoder output(Buffer) -> StompFrame -> StompHandler dispatch.
  *
  * @author yun
+ * @deprecated Nothing installs this handler. {@link org.traffichunter.titan.core.codec.stomp.StompChannelDecoder}
+ * parses frames and hands them to the {@link StompHandler} itself.
  */
+@Deprecated(since = "0.9.3", forRemoval = true)
 public final class StompFrameDispatchHandler implements ChannelInBoundHandler {
 
     private static final Logger log = LoggerFactory.getLogger(StompFrameDispatchHandler.class);

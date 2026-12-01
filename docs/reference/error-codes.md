@@ -34,7 +34,7 @@ Titan closes the connection after every `ERROR`, once the write completes or fai
 | `2002` | Unsupported version | `accept-version` does not include the server's STOMP version |
 | `2003` | CONNECT timeout | `CONNECT` did not arrive within `connect-timeout-millis` |
 | `2100` | Frame too large | A frame exceeded `max-frame-length` |
-| `2101` | Invalid frame | A frame could not be parsed |
+| `2101` | Invalid frame | A frame could not be parsed, named an unknown command, or used a command only servers send |
 | `3000` | Invalid SUBSCRIBE | `id` or `destination` is missing, or `group` or `destination` is malformed |
 | `3001` | Too many subscriptions | The connection already holds `max-subscriptions-by-client` subscriptions |
 | `3002` | Duplicate subscription | The subscription `id` is already in use on this connection |

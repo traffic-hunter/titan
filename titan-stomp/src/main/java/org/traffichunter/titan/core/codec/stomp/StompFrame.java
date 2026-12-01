@@ -282,6 +282,11 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         return MessageFormatter.basicArrayFormat(message, obj);
     }
 
+    /**
+     * @deprecated Only the unused {@code StompFrameDispatchHandler} calls this, and it reads frames
+     * differently from {@link StompChannelDecoder}, which parses every frame on a connection.
+     */
+    @Deprecated(since = "0.9.3", forRemoval = true)
     public static StompFrame doParse(final String stomp, final StompHeaders headers) {
 
         int lastIdx = stomp.lastIndexOf(StompDelimiter.NUL.getCharacter());
