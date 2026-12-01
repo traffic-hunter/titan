@@ -72,7 +72,7 @@ class StompServerHandlerImplSubscribeTest {
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(client).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Failed to subscribe.");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("3000 Invalid SUBSCRIBE");
         verify(client).close();
         assertThat(subscriptions.size()).isZero();
     }
@@ -104,7 +104,7 @@ class StompServerHandlerImplSubscribeTest {
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(client).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Too many subscriptions.");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("3001 Too many subscriptions");
         verify(client).close();
         assertThat(subscriptions.find(client, "sub-2")).isNull();
         assertThat(subscriptions.size()).isEqualTo(1);

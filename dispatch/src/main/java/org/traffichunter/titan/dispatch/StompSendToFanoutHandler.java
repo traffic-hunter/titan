@@ -25,6 +25,7 @@ import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.channel.stomp.StompServerCommandHandler;
 import org.traffichunter.titan.core.channel.stomp.StompServerEvent;
 import org.traffichunter.titan.core.channel.stomp.StompServerHandlerContext;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.message.DispatchRejectException;
@@ -32,8 +33,6 @@ import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.Exceptions;
-
-import static org.traffichunter.titan.core.codec.stomp.StompFrame.errorFrame;
 
 /**
  * Converts inbound STOMP {@code SEND} frames into fanout messages.
@@ -43,7 +42,7 @@ import static org.traffichunter.titan.core.codec.stomp.StompFrame.errorFrame;
  * {@link Gateway} for routing. Exporters handle protocol-specific writes
  * to subscribers.</p>
  *
- * <p>Confirmed queue refusals use their numeric code in the ERROR message header. Errors
+ * <p>Every ERROR starts its {@code message} header with a {@link StompErrorCode}. Errors
  * retain the request's receipt ID when present, and the connection closes after the ERROR
  * write finishes or fails. Dispatch completion does not guarantee subscriber delivery.</p>
  */
@@ -64,7 +63,7 @@ public final class StompSendToFanoutHandler implements StompServerCommandHandler
         String destination = sf.getHeader(Elements.DESTINATION);
         if (destination == null || destination.isBlank()) {
             log.warn("Rejected dispatch due to missing destination. session={}", connection.session());
-            StompFrame response = errorFrame("Wrong send.", "Wrong send destination id, Id is required.");
+            StompFrame response = StompErrorCode.INVALID_SEND.frame("Wrong send destination id, Id is required.");
             context.sendErrorAndClose(sf, response, connection);
             return;
         }
@@ -87,7 +86,7 @@ public final class StompSendToFanoutHandler implements StompServerCommandHandler
                     destination
             );
             String reason = e.getMessage();
-            StompFrame response = errorFrame("Wrong send.", reason == null ? "Invalid SEND headers." : reason);
+            StompFrame response = StompErrorCode.INVALID_SEND.frame(reason == null ? "Invalid SEND headers." : reason);
             context.sendErrorAndClose(sf, response, connection);
             return;
         }
@@ -112,10 +111,10 @@ public final class StompSendToFanoutHandler implements StompServerCommandHandler
             if (result != null) {
                 log.warn("Rejected dispatch. session={}, destination={}, code={}, reason={}", connection.session(), destination, result.code(), result);
                 String reason = failure.getMessage();
-                response = errorFrame(Integer.toString(result.code()), reason == null ? "Message rejected by destination queue." : reason);
+                response = StompErrorCode.of(result).frame(reason == null ? "Message rejected by destination queue." : reason);
             } else {
                 log.error("Failed to dispatch message. session={}, destination={}", connection.session(), destination, failure);
-                response = errorFrame("Failed to dispatch.", "Failed to dispatch inbound SEND frame.");
+                response = StompErrorCode.DISPATCH_FAILED.frame("Failed to dispatch inbound SEND frame.");
             }
 
             context.sendErrorAndClose(sf, response, connection);

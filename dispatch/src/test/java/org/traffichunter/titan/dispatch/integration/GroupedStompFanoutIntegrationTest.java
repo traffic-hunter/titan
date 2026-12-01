@@ -158,7 +158,7 @@ class GroupedStompFanoutIntegrationTest {
 
         String error = producer.frames.poll(5, TimeUnit.SECONDS);
         assertThat(error).startsWith("ERROR")
-                .contains("message:" + expected.code(), "receipt-id:send-rejected", "reason=" + expected)
+                .contains("message:" + expected.code() + " ", "receipt-id:send-rejected", "reason=" + expected)
                 .doesNotContain("\nreceipt:");
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(producer::isClosedByPeer);
         assertThat(producer.frames).isEmpty();
@@ -179,7 +179,7 @@ class GroupedStompFanoutIntegrationTest {
 
         String error = producer.frames.poll(5, TimeUnit.SECONDS);
         assertThat(error).startsWith("ERROR")
-                .contains("message:Failed to dispatch.", "receipt-id:send-unknown")
+                .contains("message:3201 Dispatch failed", "receipt-id:send-unknown")
                 .doesNotContain("message:100");
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(producer::isClosedByPeer);
         assertThat(producer.frames).isEmpty();

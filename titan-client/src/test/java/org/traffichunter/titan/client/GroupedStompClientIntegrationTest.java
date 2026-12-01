@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompCommand;
 import org.traffichunter.titan.core.codec.stomp.StompException;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders;
@@ -236,7 +237,7 @@ class GroupedStompClientIntegrationTest {
 
         StompFrames error = errors.poll(10, SECONDS);
         assertThat(error).isNotNull();
-        assertThat(error.getHeader(Elements.MESSAGE)).contains("Wrong send.");
+        assertThat(error.getHeader(Elements.MESSAGE)).startsWith("3200 ");
     }
 
     @Test
@@ -295,7 +296,7 @@ class GroupedStompClientIntegrationTest {
         });
         StompFrames error = errors.poll(5, SECONDS);
         assertThat(error).isNotNull();
-        assertThat(error.getHeader(Elements.MESSAGE)).isEqualTo(Integer.toString(expected.code()));
+        assertThat(error.getHeader(Elements.MESSAGE)).startsWith(expected.code() + " ");
         assertThat(error.getHeader(Elements.RECEIPT_ID)).isEqualTo("send:" + expected.code());
     }
 
@@ -345,7 +346,7 @@ class GroupedStompClientIntegrationTest {
     void error_receipt_identifies_only_the_rejected_request() throws Exception {
         int port = startDispatchingServer("", (event, context) -> {
             if ("second".equals(event.frame().getHeader(Elements.RECEIPT))) {
-                context.sendErrorAndClose(event.frame(), StompFrame.errorFrame("1000", "Queue is full"),
+                context.sendErrorAndClose(event.frame(), StompErrorCode.QUEUE_FULL.frame("Queue is full"),
                         event.connection());
             }
         });
@@ -377,7 +378,7 @@ class GroupedStompClientIntegrationTest {
 
         StompFrames error = errors.poll(5, SECONDS);
         assertThat(error).isNotNull();
-        assertThat(error.getHeader(Elements.MESSAGE)).isEqualTo("1001");
+        assertThat(error.getHeader(Elements.MESSAGE)).startsWith("1001 ");
         assertThat(error.getHeader(Elements.RECEIPT_ID)).isNull();
     }
 

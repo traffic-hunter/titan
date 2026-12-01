@@ -22,6 +22,7 @@ import org.traffichunter.titan.core.channel.stomp.StompServerEvent;
 import org.traffichunter.titan.core.channel.stomp.StompServerHandlerContext;
 import org.traffichunter.titan.core.codec.stomp.StompCommand;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.message.DispatchRejectException;
@@ -84,7 +85,7 @@ class StompSendToFanoutHandlerTest {
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Wrong send.");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).startsWith("3200 ");
         verify(connection).close();
         verify(gateway, never()).sparkDispatch(any(Message.class));
     }
@@ -106,7 +107,7 @@ class StompSendToFanoutHandlerTest {
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Wrong send.");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).startsWith("3200 ");
         assertThat(sent.getValue().getHeader(Elements.RECEIPT_ID)).isEqualTo("send-invalid");
         verify(gateway, never()).sparkDispatch(any(Message.class));
         verify(connection, never()).close();
@@ -129,7 +130,7 @@ class StompSendToFanoutHandlerTest {
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo(Integer.toString(result.code()));
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo(result.code() + " " + StompErrorCode.of(result).message());
         assertThat(sent.getValue().getHeader(Elements.RECEIPT_ID)).isEqualTo("send-123");
         assertThat(sent.getValue().getHeader(Elements.RECEIPT)).isNull();
         assertThat(new String(sent.getValue().body(), StandardCharsets.UTF_8))
@@ -146,7 +147,7 @@ class StompSendToFanoutHandlerTest {
 
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("1003");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).startsWith("1003 ");
         assertThat(sent.getValue().getHeader(Elements.RECEIPT_ID)).isNull();
         verify(connection).close();
     }
@@ -161,7 +162,7 @@ class StompSendToFanoutHandlerTest {
 
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("1000");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).startsWith("1000 ");
         verify(connection).close();
     }
 
@@ -176,7 +177,7 @@ class StompSendToFanoutHandlerTest {
 
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(connection).send(sent.capture());
-        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Failed to dispatch.");
+        assertThat(sent.getValue().getHeader(Elements.MESSAGE)).startsWith("3201 ");
         assertThat(sent.getValue().getHeader(Elements.RECEIPT_ID)).isEqualTo("send-unknown");
     }
 
