@@ -28,6 +28,10 @@ The native client maps a confirmed queue refusal carrying the request's
 future completes after the client-side socket write; a later server ERROR is
 reported through the error handler instead.
 
+This holds for every ERROR Titan sends, not only queue refusals: when the frame
+that caused it asked for a receipt, the ERROR carries that `receipt-id`, and the
+connection closes once the ERROR write completes or fails.
+
 ## Queue refusal
 
 A message is not admitted when its destination queue is full, paused, closed,
