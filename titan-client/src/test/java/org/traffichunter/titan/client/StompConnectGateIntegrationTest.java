@@ -45,7 +45,7 @@ class StompConnectGateIntegrationTest {
         try (Socket socket = connect(server)) {
             write(socket, "SEND\ndestination:/topic/a\n\nhello\0");
 
-            assertThat(readUntilClosed(socket)).startsWith("ERROR").contains("message:Not connected");
+            assertThat(readUntilClosed(socket)).startsWith("ERROR").contains("message:2000 Not connected");
         } finally {
             server.shutdown();
         }
@@ -57,7 +57,7 @@ class StompConnectGateIntegrationTest {
         StompServer server = startServer(StompServerOption.builder().connectTimeoutMillis(200L).build());
 
         try (Socket socket = connect(server)) {
-            assertThat(readUntilClosed(socket)).startsWith("ERROR").contains("message:CONNECT timeout");
+            assertThat(readUntilClosed(socket)).startsWith("ERROR").contains("message:2003 CONNECT timeout");
         } finally {
             server.shutdown();
         }

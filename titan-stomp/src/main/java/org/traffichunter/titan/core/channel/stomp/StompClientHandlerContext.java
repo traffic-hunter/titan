@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel.stomp;
 
 import java.nio.charset.StandardCharsets;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompException;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
@@ -32,8 +33,8 @@ public final class StompClientHandlerContext {
     /**
      * Fails the request identified by an ERROR frame's receipt ID.
      *
-     * <p>Known queue refusal codes in the message header become {@link DispatchRejectException}.
-     * Missing, malformed, unknown, and acceptance codes remain general STOMP failures. An ERROR
+     * <p>Queue refusal codes at the start of the {@code message} header become {@link DispatchRejectException}.
+     * Any other or missing code is a general STOMP failure. An ERROR
      * without a receipt ID is still delivered to callbacks but cannot identify a pending request.</p>
      */
     public void failReceipt(StompFrame frame, StompClientChannel connection) {
@@ -42,19 +43,12 @@ public final class StompClientHandlerContext {
             return;
         }
 
-        String code = frame.getHeader(Elements.MESSAGE);
-        DispatchResult result = null;
-        if (code != null) {
-            try {
-                result = DispatchResult.fromCode(Integer.parseInt(code));
-            } catch (NumberFormatException ignored) {
-                // Other STOMP servers can use descriptive text in the message header.
-            }
-        }
+        String message = frame.getHeader(Elements.MESSAGE);
+        DispatchResult result = DispatchResult.fromCode(StompErrorCode.parse(message));
 
         String description = new String(frame.body(), StandardCharsets.UTF_8);
         if (description.isBlank()) {
-            description = code == null || code.isBlank() ? "Received ERROR frame from server" : code;
+            description = message == null || message.isBlank() ? "Received ERROR frame from server" : message;
         }
         RuntimeException error = result != null && result != DispatchResult.ACCEPTED
                 ? new DispatchRejectException(result, description) : new StompException(description);

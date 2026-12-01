@@ -24,6 +24,8 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.traffichunter.titan.core.codec.stomp.StompCommand;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
@@ -59,7 +61,7 @@ class StompConnectGateTest {
 
         handler().handle(send, client);
 
-        assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Not connected");
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).startsWith("2000 ");
         verify(client).close();
     }
 
@@ -71,7 +73,7 @@ class StompConnectGateTest {
 
         handler().handle(subscribe, client);
 
-        assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Not connected");
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).startsWith("2000 ");
         assertThat(subscriptions.size()).isZero();
         verify(client).close();
     }
@@ -92,7 +94,18 @@ class StompConnectGateTest {
 
         handler().handle(connect, client);
 
-        assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("Already connected");
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).startsWith("2001 ");
+        verify(client).close();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void answer_an_invalid_frame_with_invalid_frame_error(boolean connected) {
+        when(client.isConnected()).thenReturn(connected);
+
+        handler().handle(StompFrame.ERR_STOMP_FRAME, client);
+
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).startsWith("2101 ");
         verify(client).close();
     }
 

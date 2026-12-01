@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator.ReplaceUnderscores;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
+import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
 /**
@@ -122,5 +125,35 @@ class StompFrameTest {
                 String.valueOf("destination = /topic/주문".getBytes(StandardCharsets.UTF_8).length),
                 frame.getHeader(Elements.CONTENT_LENGTH)
         );
+    }
+
+    @Test
+    void error_code_frame_carries_code_message_and_detail() {
+        StompFrame frame = StompErrorCode.TOO_MANY_SUBSCRIPTIONS.frame("A client can hold at most 1 subscriptions");
+
+        assertEquals(StompCommand.ERROR, frame.getCommand());
+        assertEquals("3001 Too many subscriptions", frame.getHeader(Elements.MESSAGE));
+        assertEquals("A client can hold at most 1 subscriptions", new String(frame.body(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void error_code_is_read_from_the_start_of_the_message_header() {
+        assertEquals(3001, StompErrorCode.parse("3001 Too many subscriptions"));
+        assertEquals(1000, StompErrorCode.parse("1000"));
+        assertEquals(-1, StompErrorCode.parse("Too many subscriptions"));
+        assertEquals(-1, StompErrorCode.parse(null));
+    }
+
+    @Test
+    void error_codes_are_unique_and_queue_refusals_match_dispatch_results() {
+        Set<Integer> codes = new HashSet<>();
+        for (StompErrorCode code : StompErrorCode.values()) {
+            assertTrue(codes.add(code.code()), "duplicate code " + code.code());
+        }
+        for (DispatchResult result : DispatchResult.values()) {
+            if (result != DispatchResult.ACCEPTED) {
+                assertEquals(result.code(), StompErrorCode.of(result).code());
+            }
+        }
     }
 }

@@ -34,7 +34,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.traffichunter.titan.core.codec.stomp.StompHeaders.*;
-import static org.traffichunter.titan.core.codec.stomp.StompFrame.errorFrame;
 
 /**
  * Parses STOMP frames from a channel's inbound byte stream.
@@ -92,7 +91,7 @@ public class StompChannelDecoder extends ChannelDecoder {
             }
             String reason = error.getMessage() == null ? "STOMP frame size limit exceeded" : error.getMessage();
             log.warn("Rejected oversized STOMP frame. session={}, reason={}", stompChannel.session(), reason);
-            stompChannel.send(errorFrame("Frame size limit exceeded.", reason))
+            stompChannel.send(StompErrorCode.FRAME_TOO_LARGE.frame(reason))
                     .onSuccess(ignored -> stompChannel.close())
                     .onFailure(sendError -> {
                         log.warn("Failed to send STOMP ERROR frame before closing. session={}", stompChannel.session(), sendError);

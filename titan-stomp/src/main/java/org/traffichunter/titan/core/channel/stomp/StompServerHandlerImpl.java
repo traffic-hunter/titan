@@ -28,7 +28,6 @@ import java.util.Arrays;
 import java.util.Optional;
 
 import static org.traffichunter.titan.core.codec.stomp.StompFrame.create;
-import static org.traffichunter.titan.core.codec.stomp.StompFrame.errorFrame;
 import static org.traffichunter.titan.core.codec.stomp.StompFrame.formatString;
 import static org.traffichunter.titan.core.codec.stomp.StompVersion.STOMP_1_0;
 
@@ -57,6 +56,11 @@ public final class StompServerHandlerImpl implements StompServerHandler {
 
     @Override
     public void handle(final StompFrame frame, final StompClientChannel connection) {
+        if (frame == StompFrame.ERR_STOMP_FRAME) {
+            log.warn("Rejected invalid STOMP frame. session={}", connection.session());
+            context.sendErrorAndClose(frame, StompErrorCode.INVALID_FRAME.frame("The frame could not be parsed."), connection);
+            return;
+        }
         if (validateConnect(frame, connection, context)) {
             return;
         }
@@ -172,7 +176,8 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             accept,
                             sc.version()
                     );
-                    StompFrame error = errorFrame("Not match stomp version...", formatString("Not match stomp version... client version = {}", accept));
+                    StompFrame error = StompErrorCode.UNSUPPORTED_VERSION.frame(
+                            formatString("Server speaks STOMP {}, client accepts {}", sc.version(), accept));
                     error.addHeader(StompHeaders.Elements.VERSION, sc.version());
                     context.sendErrorAndClose(sf, error, sc);
                     return;
@@ -238,7 +243,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             destination,
                             id
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Failed to subscribe.", formatString("Failed to subscribe destination = {}",
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_SUBSCRIBE.frame(formatString("Failed to subscribe destination = {}",
                             destination == null ? "null" : destination)), sc);
                     return;
                 }
@@ -251,8 +256,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             destination,
                             maxSubscriptions
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Too many subscriptions.",
-                            formatString("A client can hold at most {} subscriptions", maxSubscriptions)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.TOO_MANY_SUBSCRIPTIONS.frame(formatString("A client can hold at most {} subscriptions", maxSubscriptions)), sc);
                     return;
                 }
 
@@ -273,7 +277,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             destination,
                             id
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Failed to subscribe.", e.getMessage()), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_SUBSCRIBE.frame(e.getMessage()), sc);
                     return;
                 }
 
@@ -285,7 +289,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             destination,
                             id
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Failed to subscribe.", formatString("Failed to subscribe destination = {}", destination)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.DUPLICATE_SUBSCRIPTION.frame(formatString("Subscription id {} is already in use", id)), sc);
                     return;
                 }
                 log.info(
@@ -313,7 +317,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to unsubscribe due to missing id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Wrong unsubscribe id.", "Wrong unsubscribe id, Id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_UNSUBSCRIBE.frame("Wrong unsubscribe id, Id is required."), sc);
                     return;
                 }
 
@@ -324,7 +328,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             id
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Failed to unsubscribe.", formatString("Failed to unsubscribe destination = {}", id)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.UNKNOWN_SUBSCRIPTION.frame(formatString("No subscription with id {}", id)), sc);
                     return;
                 }
                 log.info(
@@ -349,7 +353,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to send due to missing destination. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Wrong send.", "Wrong send destination id, Id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_SEND.frame("Wrong send destination id, Id is required."), sc);
                     return;
                 }
 
@@ -364,7 +368,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             destination
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Wrong send.", e.getMessage()), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_SEND.frame(e.getMessage()), sc);
                     return;
                 }
                 var subscriptions = context.serverConnection().subscriptions().findByDestination(group, dest);
@@ -375,8 +379,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                                 sc.session(),
                                 destination
                         );
-                        context.sendErrorAndClose(sf, errorFrame("No subscriptions found.",
-                                formatString("No subscriptions found for destination = {}", destination)), sc);
+                        context.sendErrorAndClose(sf, StompErrorCode.NO_SUBSCRIPTIONS.frame(formatString("No subscriptions found for destination = {}", destination)), sc);
                     }
                     return;
                 }
@@ -416,7 +419,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             destination
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Failed to send.", formatString("Failed to send destination = {}", destination)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.DISPATCH_FAILED.frame(formatString("Failed to send destination = {}", destination)), sc);
                     return;
                 }
 
@@ -436,7 +439,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to ACK due to missing id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Wrong ack id, Id is required.", "Wrong ack id, Id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_ACK.frame("Wrong ack id, Id is required."), sc);
                     return;
                 }
 
@@ -449,7 +452,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                                 sc.session(),
                                 txId
                         );
-                        context.sendErrorAndClose(sf, errorFrame("Unknown transaction", formatString("Unknown transaction id = {}", txId)), sc);
+                        context.sendErrorAndClose(sf, StompErrorCode.UNKNOWN_TRANSACTION.frame(formatString("Unknown transaction id = {}", txId)), sc);
                         return;
                     }
 
@@ -474,7 +477,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to NACK due to missing id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Wrong nack id, Id is required.", "Wrong nack id, Id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_ACK.frame("Wrong nack id, Id is required."), sc);
                     return;
                 }
 
@@ -487,7 +490,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                                 sc.session(),
                                 txId
                         );
-                        context.sendErrorAndClose(sf, errorFrame("Unknown transaction.", formatString("Unknown transaction id = {}", txId)), sc);
+                        context.sendErrorAndClose(sf, StompErrorCode.UNKNOWN_TRANSACTION.frame(formatString("Unknown transaction id = {}", txId)), sc);
                         return;
                     }
 
@@ -512,7 +515,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to BEGIN due to missing transaction id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Transaction id is required.", "Transaction id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_TRANSACTION.frame("Transaction id is required."), sc);
                     return;
                 }
 
@@ -522,7 +525,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             txId
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Transaction id already exists.", formatString("Transaction id = {}", txId)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.DUPLICATE_TRANSACTION.frame(formatString("Transaction id = {}", txId)), sc);
                     return;
                 }
 
@@ -542,7 +545,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to ABORT due to missing transaction id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Transaction id is required.", "Transaction id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_TRANSACTION.frame("Transaction id is required."), sc);
                     return;
                 }
 
@@ -552,7 +555,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             txId
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Unknown transaction.", formatString("Unknown transaction id = {}", txId)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.UNKNOWN_TRANSACTION.frame(formatString("Unknown transaction id = {}", txId)), sc);
                     return;
                 }
 
@@ -571,7 +574,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             "Failed to COMMIT due to missing transaction id. session={}",
                             sc.session()
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Transaction id is required.", "Transaction id is required."), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.INVALID_TRANSACTION.frame("Transaction id is required."), sc);
                     return;
                 }
 
@@ -582,7 +585,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             sc.session(),
                             txId
                     );
-                    context.sendErrorAndClose(sf, errorFrame("Unknown transaction", formatString("Unknown transaction id = {}", txId)), sc);
+                    context.sendErrorAndClose(sf, StompErrorCode.UNKNOWN_TRANSACTION.frame(formatString("Unknown transaction id = {}", txId)), sc);
                     return;
                 }
 
@@ -617,7 +620,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
         if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
             if (connection.isConnected()) {
                 log.warn("Rejected STOMP CONNECT on a connected session. session={}", connection.session());
-                context.sendErrorAndClose(frame, errorFrame("Already connected", "CONNECT was already accepted on this connection."), connection);
+                context.sendErrorAndClose(frame, StompErrorCode.ALREADY_CONNECTED.frame("CONNECT was already accepted on this connection."), connection);
                 return true;
             }
         } else if (!connection.isConnected()) {
@@ -626,7 +629,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 return true;
             }
             log.warn("Rejected STOMP frame before CONNECT. session={}, command={}", connection.session(), command);
-            context.sendErrorAndClose(frame, errorFrame("Not connected", "CONNECT must be the first frame."), connection);
+            context.sendErrorAndClose(frame, StompErrorCode.NOT_CONNECTED.frame("CONNECT must be the first frame."), connection);
             return true;
         }
         return false;

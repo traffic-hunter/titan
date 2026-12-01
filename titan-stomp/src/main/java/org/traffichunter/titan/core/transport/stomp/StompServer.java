@@ -29,6 +29,7 @@ import org.traffichunter.titan.core.channel.stomp.*;
 import org.traffichunter.titan.core.channel.websocket.WebSocketChannel;
 import org.traffichunter.titan.core.codec.websocket.WebSocketSide;
 import org.traffichunter.titan.core.codec.stomp.StompChannelDecoder;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompException;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
@@ -275,7 +276,7 @@ public final class StompServer {
             }
             log.warn("Closing STOMP connection that did not CONNECT in time. session={}, timeoutMillis={}",
                     connection.session(), timeout);
-            connection.send(StompFrame.errorFrame("CONNECT timeout",
+            connection.send(StompErrorCode.CONNECT_TIMEOUT.frame(
                     "CONNECT was not received within " + timeout + " ms."));
             connection.close();
         }, timeout, TimeUnit.MILLISECONDS);

@@ -30,7 +30,9 @@ reported through the error handler instead.
 
 This holds for every ERROR Titan sends, not only queue refusals: when the frame
 that caused it asked for a receipt, the ERROR carries that `receipt-id`, and the
-connection closes once the ERROR write completes or fails.
+connection closes once the ERROR write completes or fails. Every ERROR's
+`message` header also starts with a numeric code; see
+[STOMP error codes](../reference/error-codes.md).
 
 ## Queue refusal
 

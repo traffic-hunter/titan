@@ -121,7 +121,9 @@ received it. Titan does not provide durable retry or persistence for a refusal,
 so capacity and queue pressure must be monitored.
 
 On Titan's native STOMP transport, a confirmed queue refusal produces an `ERROR`
-frame with a numeric code in the standard `message` header:
+frame whose standard `message` header starts with one of these codes, such as
+`1000 Queue full` (see [STOMP error codes](../reference/error-codes.md) for every
+code):
 
 | Code | Queue refusal |
 | --- | --- |
@@ -133,14 +135,13 @@ frame with a numeric code in the standard `message` header:
 If the SEND requested a receipt, the ERROR includes the same ID in `receipt-id`.
 The server closes the connection after the ERROR write completes or fails. A
 rejected request does not receive a success RECEIPT. Other dispatch failures use
-a descriptive `message` instead of a queue refusal code; they do not establish
-whether the message entered the queue.
+code `3201` instead of a queue refusal code; they do not establish whether the
+message entered the queue.
 
 The native Titan client uses `receipt-id` to fail the matching request future
 with `DispatchRejectException` for a known queue refusal. Its `result()` exposes
 the shared `DispatchResult`, and `result().code()` provides the numeric code.
-Missing, malformed, unknown, and acceptance codes in an ERROR remain general
-STOMP failures. The original ERROR still reaches the application's
+Any other code, or none, remains a general STOMP failure. The original ERROR still reaches the application's
 `errorHandler` after the request is settled.
 
 Include a `receipt` header when the send future must reflect the server's

@@ -394,7 +394,7 @@ class StompWebSocketIntegrationTest {
             upgradeToWebSocket(socket.getOutputStream(), socket.getInputStream(), "/stomp");
 
             String received = new String(socket.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
-            assertThat(received).contains("ERROR").contains("message:CONNECT timeout");
+            assertThat(received).contains("ERROR").contains("message:2003 CONNECT timeout");
         } finally {
             if (!server.isShutdown()) {
                 server.shutdown();

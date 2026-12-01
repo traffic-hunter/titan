@@ -27,6 +27,7 @@
 ## Reference
 
 * [Configuration](reference/configuration.md)
+* [STOMP error codes](reference/error-codes.md)
 * [Modules](reference/modules.md)
 * [API compatibility](reference/api-compatibility.md)
 * [Project scope](reference/project-scope.md)
