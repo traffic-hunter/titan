@@ -118,7 +118,6 @@ public class StompChannelDecoder extends ChannelDecoder {
     static class StompParser {
 
         private static final char COLON = StompDelimiter.COLON.getCharacter();
-        private static final String CONTENT_LENGTH = "content-length";
         private static final byte[] LF_LF = {'\n', '\n'};
         private static final byte[] CRLF_CRLF = {'\r', '\n', '\r', '\n'};
 
@@ -156,7 +155,12 @@ public class StompChannelDecoder extends ChannelDecoder {
                 return StompFrame.ERR_STOMP_FRAME;
             }
 
-            StompCommand stompCommand = StompCommand.valueOf(lines.get(0).toUpperCase());
+            StompCommand stompCommand;
+            try {
+                stompCommand = StompCommand.valueOf(lines.getFirst().toUpperCase());
+            } catch (IllegalArgumentException error) {
+                return StompFrame.ERR_STOMP_FRAME;
+            }
             int contentLength = -1;
             StompHeaders headers = new StompHeaders(StompVersion.STOMP_1_2);
             for (int i = 1; i < lines.size(); i++) {
@@ -174,13 +178,23 @@ public class StompChannelDecoder extends ChannelDecoder {
                 } catch (StompFrameException error) {
                     return StompFrame.ERR_STOMP_FRAME;
                 }
-                if (key.equals(CONTENT_LENGTH)) {
-                    contentLength = Integer.parseInt(value);
+                // STOMP 1.2 lets frames carry headers Titan does not use, and a repeated header
+                // keeps its first value.
+                Elements element = Elements.toMap().get(key);
+                if (element == null || headers.containsKey(element)) {
+                    continue;
+                }
+                if (element == Elements.CONTENT_LENGTH) {
+                    try {
+                        contentLength = Integer.parseInt(value);
+                    } catch (NumberFormatException error) {
+                        return StompFrame.ERR_STOMP_FRAME;
+                    }
                     if (contentLength < 0) {
                         return StompFrame.ERR_STOMP_FRAME;
                     }
                 }
-                headers.put(Elements.convertToElements(key), value);
+                headers.put(element, value);
             }
 
             int frameEnd;

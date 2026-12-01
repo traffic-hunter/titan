@@ -567,18 +567,29 @@ class StompChannelDecoderTest {
     }
 
     @Test
-    void unknown_header_still_throws() {
-        Buffer input = Buffer.heap().alloc("SEND\ndestination:/topic/price\ncustom-header:x\n\nhello\0");
+    void headers_titan_does_not_use_are_skipped() {
+        StompFrame frame = decodeOne("SEND\ndestination:/topic/price\npersistent:true\nx-trace:abc\n\nhello\0");
 
-        try {
-            TestStompChannelDecoder decoder = new TestStompChannelDecoder(64, ((sf, sc) -> {}));
+        assertThat(frame.command()).isEqualTo(StompCommand.SEND);
+        assertThat(frame.headers()).containsOnlyKeys(StompHeaders.Elements.DESTINATION);
+        assertThat(frame.body()).isEqualTo("hello".getBytes(StandardCharsets.UTF_8));
+    }
 
-            assertThatThrownBy(() -> decoder.decode(new InMemoryNetChannel(), input))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("custom-header");
-        } finally {
-            input.release();
-        }
+    @Test
+    void a_repeated_header_keeps_its_first_value() {
+        StompFrame frame = decodeOne("SEND\ndestination:/q1\ndestination:/q2\n\nhello\0");
+
+        assertThat(frame.getHeader(StompHeaders.Elements.DESTINATION)).isEqualTo("/q1");
+    }
+
+    @Test
+    void an_unknown_command_is_an_error_frame() {
+        assertErrorFrame("PUBLISH\ndestination:/q\n\nhello\0");
+    }
+
+    @Test
+    void a_content_length_that_is_not_a_number_is_an_error_frame() {
+        assertErrorFrame("SEND\ndestination:/q\ncontent-length:five\n\nhello\0");
     }
 
     @Test
@@ -636,21 +647,6 @@ class StompChannelDecoderTest {
     @Test
     void a_frame_without_a_command_line_is_an_error_frame() {
         assertErrorFrame("\r\ndestination:/q\n\nhello\0");
-    }
-
-    @Test
-    void unknown_command_still_throws() {
-        Buffer input = Buffer.heap().alloc("NOPE\ndestination:/q\n\nhello\0");
-
-        try {
-            TestStompChannelDecoder decoder = new TestStompChannelDecoder(64, ((sf, sc) -> {}));
-
-            assertThatThrownBy(() -> decoder.decode(new InMemoryNetChannel(), input))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("NOPE");
-        } finally {
-            input.release();
-        }
     }
 
     private static StompFrame decodeOne(String wire) {

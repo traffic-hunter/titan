@@ -72,6 +72,12 @@ WebSocket runs over TCP.
 
 Titan accepts STOMP 1.2 only.
 
+Frames may carry headers Titan does not use, such as `persistent` from other
+STOMP clients. Titan ignores them and does not pass them on to subscribers. When
+a header repeats, the first value counts. A frame Titan cannot parse, including
+one with an unknown command, is answered with `2101 Invalid frame` (see
+[STOMP error codes](error-codes.md)).
+
 A block only forms from messages already waiting in the destination queue, so a
 larger `max-message-block-size` changes nothing while the queue stays empty.
 Under a backlog it raises throughput, and a subscriber whose connection cannot

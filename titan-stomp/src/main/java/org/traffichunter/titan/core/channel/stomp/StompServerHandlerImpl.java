@@ -81,7 +81,11 @@ public final class StompServerHandlerImpl implements StompServerHandler {
             case COMMIT -> commitHandler.handle(event, context);
             case SEND -> sendHandler.handle(event, context);
             case PING -> pingHandler.handle(event, context);
-            default -> throw new StompException("Unknown command: " + frame.getCommand());
+            default -> {
+                log.warn("Rejected server-only STOMP command. session={}, command={}", connection.session(), frame.getCommand());
+                context.sendErrorAndClose(frame,
+                        StompErrorCode.INVALID_FRAME.frame("A client cannot send " + frame.getCommand() + "."), connection);
+            }
         }
     }
 
