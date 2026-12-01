@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel.stomp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -33,6 +34,8 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 import org.traffichunter.titan.core.transport.stomp.option.StompSessionOption;
+import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
+import org.traffichunter.titan.core.util.concurrent.Promise;
 
 /**
  * @author yun
@@ -86,6 +89,10 @@ class StompVersionNegotiationTest {
         when(client.session()).thenReturn("session-1");
         when(client.version()).thenReturn("1.2");
         when(client.option()).thenReturn(StompSessionOption.builder().heartbeatX(0L).heartbeatY(0L).build());
+        EventExecutorService executor = mock(EventExecutorService.class);
+        when(executor.inEventLoop()).thenReturn(true);
+        when(client.send(any(StompFrame.class))).thenAnswer(invocation ->
+                Promise.<StompFrame>newPromise(executor).success(invocation.getArgument(0)));
         return client;
     }
 }

@@ -18,6 +18,8 @@ import org.traffichunter.titan.core.codec.stomp.StompServerSubscription;
 import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 import org.traffichunter.titan.core.util.DestinationGroups;
+import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
+import org.traffichunter.titan.core.util.concurrent.Promise;
 
 /**
  * @author yun
@@ -38,6 +40,10 @@ class StompServerHandlerImplSubscribeTest {
         client = mock(StompClientChannel.class);
         when(client.session()).thenReturn("session-1");
         when(client.isConnected()).thenReturn(true);
+        EventExecutorService executor = mock(EventExecutorService.class);
+        when(executor.inEventLoop()).thenReturn(true);
+        when(client.send(any(StompFrame.class))).thenAnswer(invocation ->
+                Promise.<StompFrame>newPromise(executor).success(invocation.getArgument(0)));
     }
 
     @Test
@@ -69,6 +75,20 @@ class StompServerHandlerImplSubscribeTest {
         assertThat(sent.getValue().getHeader(Elements.MESSAGE)).isEqualTo("Failed to subscribe.");
         verify(client).close();
         assertThat(subscriptions.size()).isZero();
+    }
+
+    @Test
+    void error_frame_carries_the_receipt_id_of_the_rejected_frame() {
+        StompFrame request = subscribe("bad name");
+        request.addHeader(Elements.RECEIPT, "receipt-7");
+
+        handler.handle(request, client);
+
+        ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
+        verify(client).send(sent.capture());
+        assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
+        assertThat(sent.getValue().getHeader(Elements.RECEIPT_ID)).isEqualTo("receipt-7");
+        verify(client).close();
     }
 
     @Test

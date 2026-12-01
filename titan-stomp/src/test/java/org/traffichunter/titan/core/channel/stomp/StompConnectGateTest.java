@@ -31,6 +31,8 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
+import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
+import org.traffichunter.titan.core.util.concurrent.Promise;
 
 /**
  * @author yun
@@ -44,6 +46,10 @@ class StompConnectGateTest {
     void setUp() {
         client = mock(StompClientChannel.class);
         when(client.session()).thenReturn("session-1");
+        EventExecutorService executor = mock(EventExecutorService.class);
+        when(executor.inEventLoop()).thenReturn(true);
+        when(client.send(any(StompFrame.class))).thenAnswer(invocation ->
+                Promise.<StompFrame>newPromise(executor).success(invocation.getArgument(0)));
     }
 
     @Test
