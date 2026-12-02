@@ -98,6 +98,16 @@ public enum StompErrorCode {
         }
     }
 
+    /** Returns the code with that number, or {@code null} when Titan has none. */
+    public static @Nullable StompErrorCode fromCode(int code) {
+        for (StompErrorCode value : values()) {
+            if (value.code == code) {
+                return value;
+            }
+        }
+        return null;
+    }
+
     public static StompErrorCode of(DispatchResult refusal) {
         return switch (refusal) {
             case FULL -> QUEUE_FULL;

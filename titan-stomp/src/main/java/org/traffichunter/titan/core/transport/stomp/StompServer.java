@@ -276,6 +276,7 @@ public final class StompServer {
             }
             log.warn("Closing STOMP connection that did not CONNECT in time. session={}, timeoutMillis={}",
                     connection.session(), timeout);
+            StompProtocolMetrics.processWide().errorSent(StompErrorCode.CONNECT_TIMEOUT);
             connection.send(StompErrorCode.CONNECT_TIMEOUT.frame(
                     "CONNECT was not received within " + timeout + " ms."));
             connection.close();

@@ -31,5 +31,6 @@ public sealed interface MetricModel permits
         SlowConsumerMetricModel,
         QueueMetricModel,
         ConnectionMetricModel,
-        DispatchMetricModel {
+        DispatchMetricModel,
+        StompMetricModel {
 }

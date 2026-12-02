@@ -20,6 +20,7 @@ import static org.traffichunter.titan.core.codec.stomp.StompFrame.create;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.codec.stomp.StompCommand;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
@@ -34,6 +35,7 @@ public final class StompServerHandlerContext {
     private final StompServerChannel serverConnection;
     private final StompServerOption option;
     private final Authentication authentication;
+    private final StompProtocolMetrics metrics;
 
     public StompServerHandlerContext(StompServerChannel serverConnection) {
         this(serverConnection, new AuthenticationImpl());
@@ -43,9 +45,18 @@ public final class StompServerHandlerContext {
             StompServerChannel serverConnection,
             Authentication authentication
     ) {
+        this(serverConnection, authentication, StompProtocolMetrics.processWide());
+    }
+
+    StompServerHandlerContext(
+            StompServerChannel serverConnection,
+            Authentication authentication,
+            StompProtocolMetrics metrics
+    ) {
         this.serverConnection = serverConnection;
         this.option = serverConnection.option();
         this.authentication = authentication;
+        this.metrics = metrics;
     }
 
     public StompServerChannel serverConnection() {
@@ -76,6 +87,7 @@ public final class StompServerHandlerContext {
             response.addHeader(Elements.RECEIPT_ID, receiptId);
         }
         response.addHeader(Elements.CONTENT_LENGTH, Integer.toString(response.body().length));
+        metrics.errorSent(StompErrorCode.fromCode(StompErrorCode.parse(response.getHeader(Elements.MESSAGE))));
         connection.send(response)
                 .onSuccess(sent -> connection.close())
                 .onFailure(sendError -> {

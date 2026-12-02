@@ -42,6 +42,7 @@ import org.traffichunter.titan.core.util.concurrent.Promise;
 class StompConnectGateTest {
 
     private final StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+    private final StompProtocolMetrics metrics = new StompProtocolMetrics();
     private StompClientChannel client;
 
     @BeforeEach
@@ -119,11 +120,29 @@ class StompConnectGateTest {
         verify(client).close();
     }
 
+    @Test
+    void count_each_error_sent_by_its_code() {
+        StompServerHandlerImpl handler = handler();
+        handler.handle(frame(StompCommand.SEND), client);
+        handler.handle(StompFrame.ERR_STOMP_FRAME, client);
+        handler.handle(StompFrame.ERR_STOMP_FRAME, client);
+        handler.sendHandler((event, context) -> context.sendErrorAndClose(
+                event.frame(), StompFrame.errorFrame("Custom", "no Titan code"), event.connection()));
+        when(client.isConnected()).thenReturn(true);
+        handler.handle(frame(StompCommand.SEND), client);
+
+        assertThat(metrics.getErrorsSent())
+                .containsEntry("not_connected", 1L)
+                .containsEntry("invalid_frame", 2L)
+                .containsEntry(StompProtocolMetrics.OTHER, 1L)
+                .containsEntry("too_many_subscriptions", 0L);
+    }
+
     private StompServerHandlerImpl handler() {
         StompServerChannel server = mock(StompServerChannel.class);
         when(server.option()).thenReturn(StompServerOption.builder().build());
         when(server.subscriptions()).thenReturn(subscriptions);
-        return new StompServerHandlerImpl(server);
+        return new StompServerHandlerImpl(server, metrics);
     }
 
     private StompFrame sentFrame() {

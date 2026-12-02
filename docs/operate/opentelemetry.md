@@ -75,6 +75,7 @@ Per-queue detail is still available from `/monitor/snapshot` and the CLI.
 | `titan.message.dropped` | Counter | `{message}` | Messages a dispatch handler stopped or failed on |
 | `titan.delivery.attempted` | Counter | `{message}` | Messages handed to subscribers, one per subscriber |
 | `titan.export.failed` | Counter | `{export}` | Exports that timed out or failed, by `reason` |
+| `titan.stomp.error.sent` | Counter | `{frame}` | STOMP `ERROR` frames sent, by `reason` |
 
 A connection counts once its TCP, TLS, or WebSocket handshake finishes, and
 becomes a session once Titan sends CONNECTED. The difference between
@@ -88,6 +89,12 @@ means heap pressure refused the message. `titan.export.failed` carries
 `timeout` when an export took longer than five seconds and `error` when it
 failed. Messages that reached subscribers are `titan.delivery.attempted` minus
 `titan.delivery.skipped`.
+
+`titan.stomp.error.sent` carries the name of the
+[STOMP error code](../reference/error-codes.md) in `reason`, in lower case:
+`too_many_subscriptions` for `3001`, `invalid_frame` for `2101`, and so on. An
+`ERROR` without a Titan code, sent by a handler you installed, counts as `other`.
+Queue refusals appear both here and in `titan.message.refused`.
 
 Metric names may change before Titan 1.0.
 

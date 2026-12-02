@@ -5,5 +5,6 @@ dependencies {
     implementation(project(":bootstrap"))
     implementation(project(":core"))
     implementation(project(":dispatch"))
+    implementation(project(":titan-stomp"))
     implementation(project.libs.jetty.servlet)
 }

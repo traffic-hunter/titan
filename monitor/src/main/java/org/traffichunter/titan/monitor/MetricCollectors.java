@@ -20,6 +20,7 @@ import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
+import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
@@ -44,7 +45,8 @@ public final class MetricCollectors {
                 new JmxSlowConsumerCollector(),
                 new JmxDispatcherQueueCollector(),
                 new JmxConnectionCollector(),
-                new JmxDispatchCollector()
+                new JmxDispatchCollector(),
+                new JmxStompCollector()
         );
     }
 }

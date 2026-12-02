@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.ChannelInBoundHandlerChain;
 import org.traffichunter.titan.core.channel.NetChannel;
 import org.traffichunter.titan.core.channel.stomp.StompHandler;
+import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.channel.stomp.StompServerHandler;
 import org.traffichunter.titan.core.codec.ChannelDecoder;
@@ -91,6 +92,7 @@ public class StompChannelDecoder extends ChannelDecoder {
             }
             String reason = error.getMessage() == null ? "STOMP frame size limit exceeded" : error.getMessage();
             log.warn("Rejected oversized STOMP frame. session={}, reason={}", stompChannel.session(), reason);
+            StompProtocolMetrics.processWide().errorSent(StompErrorCode.FRAME_TOO_LARGE);
             stompChannel.send(StompErrorCode.FRAME_TOO_LARGE.frame(reason))
                     .onSuccess(ignored -> stompChannel.close())
                     .onFailure(sendError -> {
