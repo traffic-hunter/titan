@@ -15,6 +15,7 @@ import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 import org.traffichunter.titan.monitor.model.QueueMetricModel;
 import org.traffichunter.titan.monitor.model.ServerSnapshot;
 import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
+import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.ThreadMetricModel;
 
 /**
@@ -55,6 +56,7 @@ public final class MonitoringSnapshotService {
         QueueMetricModel queues = QueueMetricModel.EMPTY;
         ConnectionMetricModel connections = ConnectionMetricModel.EMPTY;
         DispatchMetricModel dispatch = DispatchMetricModel.EMPTY;
+        StompMetricModel stomp = StompMetricModel.EMPTY;
         for (MetricCollector<?> collector : collectors) {
             switch (collector.collect()) {
                 case CpuMetricModel model -> cpu = model;
@@ -65,6 +67,7 @@ public final class MonitoringSnapshotService {
                 case QueueMetricModel model -> queues = model;
                 case ConnectionMetricModel model -> connections = model;
                 case DispatchMetricModel model -> dispatch = model;
+                case StompMetricModel model -> stomp = model;
             }
         }
 
@@ -84,7 +87,8 @@ public final class MonitoringSnapshotService {
                 ),
                 queues.queues(),
                 connections,
-                dispatch
+                dispatch,
+                stomp
         );
     }
 }

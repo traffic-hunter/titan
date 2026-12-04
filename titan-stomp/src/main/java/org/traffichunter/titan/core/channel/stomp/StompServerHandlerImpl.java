@@ -51,7 +51,11 @@ public final class StompServerHandlerImpl implements StompServerHandler {
     private StompServerCommandHandler pingHandler = new DefaultStompServerHandlers.DefaultPingHandler();
 
     public StompServerHandlerImpl(final StompServerChannel serverConnection) {
-        this.context = new StompServerHandlerContext(serverConnection, new AuthenticationImpl());
+        this(serverConnection, StompProtocolMetrics.processWide());
+    }
+
+    StompServerHandlerImpl(final StompServerChannel serverConnection, final StompProtocolMetrics metrics) {
+        this.context = new StompServerHandlerContext(serverConnection, new AuthenticationImpl(), metrics);
     }
 
     @Override

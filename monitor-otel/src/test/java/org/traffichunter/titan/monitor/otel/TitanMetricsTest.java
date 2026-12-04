@@ -21,6 +21,7 @@ import org.traffichunter.titan.core.util.management.QueueResource;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
+import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
 import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
@@ -28,6 +29,7 @@ import org.traffichunter.titan.monitor.MetricDefinition;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.DispatchMetricModel;
+import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
 
 class TitanMetricsTest {
@@ -134,6 +136,21 @@ class TitanMetricsTest {
                 .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("reason")), LongPointData::getValue)
                 .containsExactlyInAnyOrder(tuple("timeout", 6L), tuple("error", 7L));
         assertThat(metrics).hasSize(6);
+    }
+
+    @Test
+    void records_stomp_errors_with_their_code_as_reason() {
+        TitanMetrics.register(
+                meterProvider.get(TitanMetrics.SCOPE),
+                List.of(new JmxStompCollector(() -> new StompMetricModel(Map.of("invalid_frame", 3L, "other", 1L))))
+        );
+
+        MetricData metric = reader.collectAllMetrics().iterator().next();
+        assertThat(metric.getName()).isEqualTo("titan.stomp.error.sent");
+        assertThat(metric.getLongSumData().getPoints())
+                .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("reason")), LongPointData::getValue)
+                .hasSize(23)
+                .contains(tuple("invalid_frame", 3L), tuple("other", 1L), tuple("too_many_subscriptions", 0L));
     }
 
     @Test
