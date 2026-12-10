@@ -83,6 +83,41 @@ larger `max-message-block-size` changes nothing while the queue stays empty.
 Under a backlog it raises throughput, and a subscriber whose connection cannot
 take a write then misses the whole block instead of one message.
 
+## Authentication
+
+Writing an `auth` block under `stomp` makes the server check the `login` and
+`passcode` headers of every `CONNECT` against the listed users. Without the
+block, any client that reaches the port can connect.
+
+```yaml
+titan:
+  port: 61613
+  tcp:
+    stomp:
+      auth:
+        users:
+          - login: app
+            passcode: app-secret
+          - login: worker
+            passcode: worker-secret
+```
+
+| Key | Purpose | Default |
+| --- | --- | --- |
+| `users` | Users allowed to connect, each with a `login` and a `passcode` | Required |
+
+Titan stops at startup when `users` is empty, a `login` or `passcode` is blank,
+or a `login` appears twice. A `CONNECT` with a missing or wrong `login` or
+`passcode` is answered with `2004 Authentication failed` (see
+[STOMP error codes](error-codes.md)), and the answer does not say which of the
+two was wrong. A user who connects may send to and subscribe to every
+destination.
+
+Passcodes are stored as written, so keep `titan-env.yml` readable only by the
+Titan process, and turn on TLS so they do not cross the network in the clear.
+Titan clients send them with `StompSessionOption.login` and `passcode`; Spring
+clients with `spring.titan.login` and `spring.titan.passcode`.
+
 ## WebSocket
 
 Use the `websocket` block to carry STOMP frames through an HTTP upgrade. The

@@ -17,6 +17,7 @@ package org.traffichunter.titan.client;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
+import org.traffichunter.titan.core.channel.stomp.StompUserAuthentication;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
@@ -43,6 +45,10 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
 class ClientSessionIntegrationTest {
 
     private static final String DESTINATION = "/queue/session";
+
+    private static final StompServerOption AUTHENTICATING = StompServerOption.builder()
+            .authentication(new StompUserAuthentication(Map.of("app", "app-secret")))
+            .build();
 
     private final List<TitanClient> clients = new ArrayList<>();
     private StompServer server;
@@ -99,20 +105,53 @@ class ClientSessionIntegrationTest {
         assertThat(client.isConnected()).isTrue();
     }
 
+    @Test
+    @Timeout(value = 30, unit = SECONDS)
+    void a_client_with_a_configured_login_connects_to_an_authenticating_server() throws Exception {
+        int port = startServer(AUTHENTICATING);
+
+        TitanClient client = connect(port, session().login("app").passcode("app-secret").build());
+
+        String subscriptionId = client.subscribe(DESTINATION, Map.of(Elements.RECEIPT, "1"), frame -> {})
+                .get(10, SECONDS);
+        assertThat(subscriptionId).isNotBlank();
+    }
+
+    @Test
+    @Timeout(value = 30, unit = SECONDS)
+    void a_client_with_a_wrong_passcode_fails_to_connect() throws Exception {
+        int port = startServer(AUTHENTICATING);
+
+        assertThatThrownBy(() -> connect(port, session().login("app").passcode("wrong").build()))
+                .hasMessageContaining("Received ERROR frame from server");
+    }
+
     private int startServer() throws Exception {
-        server = StompServer.open(EventLoopGroups.group(1, 1), StompServerOption.builder().build());
+        return startServer(StompServerOption.builder().build());
+    }
+
+    private int startServer(StompServerOption option) throws Exception {
+        server = StompServer.open(EventLoopGroups.group(1, 1), option);
         server.start();
         server.listen("localhost", 0).get(5, SECONDS);
         return ((InetSocketAddress) server.connection().channel().localAddress()).getPort();
     }
 
     private TitanClient connect(int port) throws Exception {
+        return connect(port, session().build());
+    }
+
+    private static StompSessionOption.StompSessionOptionBuilder session() {
+        return StompSessionOption.builder().heartbeatX(0L).heartbeatY(0L);
+    }
+
+    private TitanClient connect(int port, StompSessionOption session) throws Exception {
         TitanClient client = TitanClient.builder()
                 .host("localhost")
                 .port(port)
                 .worker(1)
                 .connectTimeout(Duration.ofSeconds(5))
-                .session(StompSessionOption.builder().heartbeatX(0L).heartbeatY(0L).build())
+                .session(session)
                 .build();
         clients.add(client);
         client.start();

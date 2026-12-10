@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import org.jspecify.annotations.Nullable;
 import java.util.concurrent.CompletableFuture;
@@ -408,7 +409,7 @@ class DispatchChainHandlerChainTest {
             "1, 32769, max-message-block-bytes"
     })
     void stomp_settings_reject_a_message_block_option_out_of_range(int size, int bytes, String option) {
-        assertThatThrownBy(() -> new ServerSettings.StompSettings(1024, 0, 0, 0, 1, size, bytes))
+        assertThatThrownBy(() -> new ServerSettings.StompSettings(1024, 0, 0, 0, 1, size, bytes, Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(option);
     }

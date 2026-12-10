@@ -149,7 +149,7 @@ class TitanMetricsTest {
         assertThat(metric.getName()).isEqualTo("titan.stomp.error.sent");
         assertThat(metric.getLongSumData().getPoints())
                 .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("reason")), LongPointData::getValue)
-                .hasSize(23)
+                .hasSize(24)
                 .contains(tuple("invalid_frame", 3L), tuple("other", 1L), tuple("too_many_subscriptions", 0L));
     }
 

@@ -27,6 +27,7 @@ public class StompProperty {
     private int maxSubscriptionsByClient = 1000;
     private int maxMessageBlockSize = 1;
     private int maxMessageBlockBytes = 16 * 1024;
+    private AuthProperty auth;
 
     public int getMaxFrameLength() {
         return maxFrameLength;
@@ -82,5 +83,13 @@ public class StompProperty {
 
     public void setMaxMessageBlockBytes(int maxMessageBlockBytes) {
         this.maxMessageBlockBytes = maxMessageBlockBytes;
+    }
+
+    public AuthProperty getAuth() {
+        return auth;
+    }
+
+    public void setAuth(AuthProperty auth) {
+        this.auth = auth == null ? new AuthProperty() : auth;
     }
 }

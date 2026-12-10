@@ -16,6 +16,7 @@
 package org.traffichunter.titan.bootstrap;
 
 import java.util.Locale;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -104,7 +105,8 @@ public record ServerSettings(
             long connectTimeoutMillis,
             int maxSubscriptionsByClient,
             int maxMessageBlockSize,
-            int maxMessageBlockBytes
+            int maxMessageBlockBytes,
+            Map<String, String> users
     ) {
 
         public static final int MESSAGE_BLOCK_SIZE_LIMIT = 64;
@@ -112,7 +114,7 @@ public record ServerSettings(
         public static final int MESSAGE_BLOCK_BYTES_LIMIT = 32 * 1024;
 
         public static StompSettings defaults() {
-            return new StompSettings(1024 * 1024, 1000, 1000, 10_000, 1000, 1, 16 * 1024);
+            return new StompSettings(1024 * 1024, 1000, 1000, 10_000, 1000, 1, 16 * 1024, Map.of());
         }
 
         public StompSettings {
@@ -136,6 +138,7 @@ public record ServerSettings(
                 throw new IllegalArgumentException(
                         "max-message-block-bytes must be between 1 and " + MESSAGE_BLOCK_BYTES_LIMIT);
             }
+            users = Map.copyOf(users);
         }
     }
 
