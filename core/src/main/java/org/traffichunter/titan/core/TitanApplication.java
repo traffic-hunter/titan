@@ -131,22 +131,4 @@ public class TitanApplication implements ApplicationStarter {
             return order;
         }
     }
-
-    public static class CoreApplicationException extends RuntimeException {
-
-        public CoreApplicationException() {
-        }
-
-        public CoreApplicationException(final String message) {
-            super(message);
-        }
-
-        public CoreApplicationException(final String message, final Throwable cause) {
-            super(message, cause);
-        }
-
-        public CoreApplicationException(final Throwable cause) {
-            super(cause);
-        }
-    }
 }

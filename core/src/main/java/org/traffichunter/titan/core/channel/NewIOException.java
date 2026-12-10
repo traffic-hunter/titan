@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yun
  */
-public class NewIOException extends RuntimeException {
+public class NewIOException extends TitanException {
 
     public NewIOException(String message) {
         super(message);

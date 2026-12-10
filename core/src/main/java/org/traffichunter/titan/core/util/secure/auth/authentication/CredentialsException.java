@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.util.secure.auth.authentication;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yun
  */
-public class CredentialsException extends RuntimeException {
+public class CredentialsException extends TitanException {
 
     public CredentialsException(String message) {
         super(message);

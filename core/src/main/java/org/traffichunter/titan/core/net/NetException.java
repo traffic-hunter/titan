@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.net;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yun
  */
-public class NetException extends RuntimeException {
+public class NetException extends TitanException {
 
     public NetException() {
     }

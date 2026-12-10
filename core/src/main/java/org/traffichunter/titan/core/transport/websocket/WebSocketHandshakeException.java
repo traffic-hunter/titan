@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.transport.websocket;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yun
  */
-public class WebSocketHandshakeException extends RuntimeException {
+public class WebSocketHandshakeException extends TitanException {
 
     static final int BAD_REQUEST = 400;
     static final int NOT_FOUND = 404;

@@ -15,12 +15,14 @@
  */
 package org.traffichunter.titan.core.codec;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * Base runtime exception for codec failures.
  *
  * @author yun
  */
-public class CodecException extends RuntimeException {
+public class CodecException extends TitanException {
 
     /**
      * Creates an exception with the failure message.

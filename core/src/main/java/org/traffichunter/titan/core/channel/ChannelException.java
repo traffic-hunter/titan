@@ -1,6 +1,8 @@
 package org.traffichunter.titan.core.channel;
 
-public class ChannelException extends RuntimeException {
+import org.traffichunter.titan.core.util.TitanException;
+
+public class ChannelException extends TitanException {
 
     public ChannelException() {
         super();

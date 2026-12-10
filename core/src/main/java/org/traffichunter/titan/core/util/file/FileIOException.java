@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.util.file;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yun
  */
-public class FileIOException extends RuntimeException {
+public class FileIOException extends TitanException {
 
     public FileIOException(String message) {
         super(message);

@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.codec.stomp;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yungwang-o
  */
-public class StompException extends RuntimeException {
+public class StompException extends TitanException {
 
     public StompException() {
     }
