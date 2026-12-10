@@ -22,7 +22,7 @@ import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.IdGenerator;
-import org.traffichunter.titan.core.util.secure.auth.authentication.AuthenticationImpl;
+import org.traffichunter.titan.core.util.secure.auth.authentication.UsernamePasswordCredentials;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -55,7 +55,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
     }
 
     StompServerHandlerImpl(final StompServerChannel serverConnection, final StompProtocolMetrics metrics) {
-        this.context = new StompServerHandlerContext(serverConnection, new AuthenticationImpl(), metrics);
+        this.context = new StompServerHandlerContext(serverConnection, serverConnection.option().authentication(), metrics);
     }
 
     @Override
@@ -188,6 +188,16 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                             formatString("Server speaks STOMP {}, client accepts {}", sc.version(), accept));
                     error.addHeader(StompHeaders.Elements.VERSION, sc.version());
                     context.sendErrorAndClose(sf, error, sc);
+                    return;
+                }
+
+                // A missing header counts as an empty value, which no configured user has.
+                String login = Optional.ofNullable(sf.getHeader(StompHeaders.Elements.LOGIN)).orElse("");
+                String passcode = Optional.ofNullable(sf.getHeader(StompHeaders.Elements.PASSCODE)).orElse("");
+                if(!context.authentication().authenticate(new UsernamePasswordCredentials(login, passcode))) {
+                    log.warn("Rejected STOMP CONNECT due to failed authentication. session={}, login={}", sc.session(), login);
+                    context.sendErrorAndClose(sf,
+                            StompErrorCode.AUTHENTICATION_FAILED.frame("The login or passcode is wrong."), sc);
                     return;
                 }
 

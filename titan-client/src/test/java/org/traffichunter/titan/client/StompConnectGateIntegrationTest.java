@@ -25,10 +25,12 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
+import org.traffichunter.titan.core.channel.stomp.StompUserAuthentication;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 
@@ -83,6 +85,34 @@ class StompConnectGateIntegrationTest {
 
     @Test
     @Timeout(20)
+    void accept_connect_with_a_configured_user() throws Exception {
+        StompServer server = startServer(authenticatedOption());
+
+        try (Socket socket = connect(server)) {
+            write(socket, "CONNECT\naccept-version:1.2\nhost:localhost\nlogin:app\npasscode:app-secret\n\n\0");
+
+            assertThat(readFrame(socket)).startsWith("CONNECTED");
+        } finally {
+            server.shutdown();
+        }
+    }
+
+    @Test
+    @Timeout(20)
+    void reject_connect_with_a_wrong_passcode() throws Exception {
+        StompServer server = startServer(authenticatedOption());
+
+        try (Socket socket = connect(server)) {
+            write(socket, "CONNECT\naccept-version:1.2\nhost:localhost\nlogin:app\npasscode:wrong\n\n\0");
+
+            assertThat(readUntilClosed(socket)).startsWith("ERROR").contains("message:2004 Authentication failed");
+        } finally {
+            server.shutdown();
+        }
+    }
+
+    @Test
+    @Timeout(20)
     void keep_idle_connection_open_when_connect_timeout_is_disabled() throws Exception {
         StompServer server = startServer(StompServerOption.builder().connectTimeoutMillis(0L).build());
 
@@ -93,6 +123,12 @@ class StompConnectGateIntegrationTest {
         } finally {
             server.shutdown();
         }
+    }
+
+    private static StompServerOption authenticatedOption() {
+        return StompServerOption.builder()
+                .authentication(new StompUserAuthentication(Map.of("app", "app-secret")))
+                .build();
     }
 
     private static StompServer startServer(StompServerOption option) throws Exception {

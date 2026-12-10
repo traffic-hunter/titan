@@ -17,6 +17,7 @@ package org.traffichunter.titan.core.transport.stomp.option;
 
 import org.traffichunter.titan.core.codec.stomp.StompVersion;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
+import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
 
 public record StompServerOption(
         int maxFrameLength,
@@ -27,7 +28,8 @@ public record StompServerOption(
         long connectTimeoutMillis,
         int maxSubscriptionsByClient,
         StompVersion stompVersion,
-        InetServerOption inetServerOption
+        InetServerOption inetServerOption,
+        Authentication authentication
 ) {
 
     public static final int DEFAULT_MAX_FRAME_LENGTH = 1024 * 1024;
@@ -35,6 +37,9 @@ public record StompServerOption(
     public static final long DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000L;
 
     public static final String SUPPORTED_VERSION = "1.2";
+
+    /** Accepts every CONNECT. Used when no authentication is configured. */
+    public static final Authentication NO_AUTHENTICATION = credentials -> true;
 
     public StompServerOption {
         if (maxFrameLength <= 0) {
@@ -65,7 +70,8 @@ public record StompServerOption(
             Long heartbeatY,
             Long connectTimeoutMillis,
             Integer maxSubscriptionsByClient,
-            InetServerOption inetServerOption
+            InetServerOption inetServerOption,
+            Authentication authentication
     ) {
         return new StompServerOption(
                 maxFrameLength == null ? DEFAULT_MAX_FRAME_LENGTH : maxFrameLength,
@@ -76,7 +82,8 @@ public record StompServerOption(
                 connectTimeoutMillis == null ? DEFAULT_CONNECT_TIMEOUT_MILLIS : connectTimeoutMillis,
                 maxSubscriptionsByClient == null ? DEFAULT_MAX_SUBSCRIPTIONS_BY_CLIENT : maxSubscriptionsByClient,
                 StompVersion.STOMP_1_2,
-                inetServerOption == null ? InetServerOption.DEFAULT_INET_SERVER_OPTION : inetServerOption
+                inetServerOption == null ? InetServerOption.DEFAULT_INET_SERVER_OPTION : inetServerOption,
+                authentication == null ? NO_AUTHENTICATION : authentication
         );
     }
 
@@ -94,6 +101,7 @@ public record StompServerOption(
         private Long connectTimeoutMillis;
         private Integer maxSubscriptionsByClient;
         private InetServerOption inetServerOption;
+        private Authentication authentication;
 
         private StompServerOptionBuilder() {
         }
@@ -138,6 +146,11 @@ public record StompServerOption(
             return this;
         }
 
+        public StompServerOptionBuilder authentication(Authentication value) {
+            this.authentication = value;
+            return this;
+        }
+
         public StompServerOption build() {
             return StompServerOption.of(
                     maxFrameLength,
@@ -147,7 +160,8 @@ public record StompServerOption(
                     heartbeatY,
                     connectTimeoutMillis,
                     maxSubscriptionsByClient,
-                    inetServerOption
+                    inetServerOption,
+                    authentication
             );
         }
     }

@@ -18,6 +18,8 @@ package org.traffichunter.titan.bootstrap.environment;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -25,6 +27,7 @@ import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.bootstrap.environment.property.RootYamlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.TitanSubProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.AuthProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.FlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.HeapFlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorOtelProperty;
@@ -165,8 +168,29 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
                 property.getConnectTimeoutMillis(),
                 property.getMaxSubscriptionsByClient(),
                 property.getMaxMessageBlockSize(),
-                property.getMaxMessageBlockBytes()
+                property.getMaxMessageBlockBytes(),
+                mapUsers(property.getAuth())
         );
+    }
+
+    private static Map<String, String> mapUsers(final @Nullable AuthProperty property) {
+        if (property == null) {
+            return Map.of();
+        }
+        if (property.getUsers().isEmpty()) {
+            throw new IllegalArgumentException("stomp.auth.users must list at least one user");
+        }
+        Map<String, String> users = new LinkedHashMap<>();
+        for (AuthProperty.User user : property.getUsers()) {
+            if (user.getLogin() == null || user.getLogin().isBlank()
+                    || user.getPasscode() == null || user.getPasscode().isBlank()) {
+                throw new IllegalArgumentException("stomp.auth.users needs a login and a passcode for every user");
+            }
+            if (users.put(user.getLogin(), user.getPasscode()) != null) {
+                throw new IllegalArgumentException("stomp.auth.users lists login " + user.getLogin() + " twice");
+            }
+        }
+        return users;
     }
 
     private static Settings.MonitorSettings mapMonitor(final MonitorProperty property) {

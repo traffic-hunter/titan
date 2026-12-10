@@ -26,7 +26,6 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
-import org.traffichunter.titan.core.util.secure.auth.authentication.AuthenticationImpl;
 
 public final class StompServerHandlerContext {
 
@@ -38,7 +37,7 @@ public final class StompServerHandlerContext {
     private final StompProtocolMetrics metrics;
 
     public StompServerHandlerContext(StompServerChannel serverConnection) {
-        this(serverConnection, new AuthenticationImpl());
+        this(serverConnection, serverConnection.option().authentication());
     }
 
     public StompServerHandlerContext(

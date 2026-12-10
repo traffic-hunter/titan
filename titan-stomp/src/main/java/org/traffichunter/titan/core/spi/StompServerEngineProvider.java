@@ -23,6 +23,7 @@ import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.core.channel.ChannelInBoundHandler;
 import org.traffichunter.titan.core.channel.ChannelOutBoundHandler;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
+import org.traffichunter.titan.core.channel.stomp.StompUserAuthentication;
 import org.traffichunter.titan.core.net.TlsContextFactory;
 import org.traffichunter.titan.core.transport.InetServer;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
@@ -122,13 +123,16 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
             final ServerSettings.StompSettings stomp,
             final InetServerOption inetOption
     ) {
-        return StompServerOption.builder()
+        StompServerOption.StompServerOptionBuilder builder = StompServerOption.builder()
                 .maxFrameLength(stomp.maxFrameLength())
                 .heartbeatX(stomp.heartbeatSendMillis())
                 .heartbeatY(stomp.heartbeatReceiveMillis())
                 .connectTimeoutMillis(stomp.connectTimeoutMillis())
                 .maxSubscriptionsByClient(stomp.maxSubscriptionsByClient())
-                .inetServerOption(inetOption)
-                .build();
+                .inetServerOption(inetOption);
+        if (!stomp.users().isEmpty()) {
+            builder.authentication(new StompUserAuthentication(stomp.users()));
+        }
+        return builder.build();
     }
 }

@@ -39,6 +39,7 @@ public enum StompErrorCode {
     ALREADY_CONNECTED(2001, "Already connected"),
     UNSUPPORTED_VERSION(2002, "Unsupported version"),
     CONNECT_TIMEOUT(2003, "CONNECT timeout"),
+    AUTHENTICATION_FAILED(2004, "Authentication failed"),
 
     FRAME_TOO_LARGE(2100, "Frame too large"),
     INVALID_FRAME(2101, "Invalid frame"),

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.ServerSettings.Transport;
@@ -41,6 +42,12 @@ class ConfigurationInitializerTest {
                       max-subscriptions-by-client: 10
                       max-message-block-size: 8
                       max-message-block-bytes: 4096
+                      auth:
+                        users:
+                          - login: app
+                            passcode: app-secret
+                          - login: worker
+                            passcode: worker-secret
                 """);
 
         ServerSettings server = settings.server();
@@ -55,7 +62,8 @@ class ConfigurationInitializerTest {
                 .isEqualTo(new ServerSettings.TlsSettings(
                         true, "/etc/titan/server.p12", "JKS", "store-secret", "key-secret", "need"));
         assertThat(server.stomp())
-                .isEqualTo(new ServerSettings.StompSettings(2048, 0, 5000, 3000, 10, 8, 4096));
+                .isEqualTo(new ServerSettings.StompSettings(2048, 0, 5000, 3000, 10, 8, 4096,
+                        Map.of("app", "app-secret", "worker", "worker-secret")));
     }
 
     @Test
@@ -120,6 +128,52 @@ class ConfigurationInitializerTest {
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("worker must be zero or greater");
+    }
+
+    @Test
+    void load_rejects_auth_without_users() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    stomp:
+                      auth:
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("stomp.auth.users must list at least one user");
+    }
+
+    @Test
+    void load_rejects_auth_user_without_passcode() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    stomp:
+                      auth:
+                        users:
+                          - login: app
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("stomp.auth.users needs a login and a passcode for every user");
+    }
+
+    @Test
+    void load_rejects_auth_login_listed_twice() {
+        assertThatThrownBy(() -> load("""
+                titan:
+                  port: 61613
+                  tcp:
+                    stomp:
+                      auth:
+                        users:
+                          - login: app
+                            passcode: first
+                          - login: app
+                            passcode: second
+                """))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("stomp.auth.users lists login app twice");
     }
 
     @Test

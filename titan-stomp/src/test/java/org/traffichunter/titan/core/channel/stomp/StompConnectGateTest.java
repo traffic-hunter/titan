@@ -17,14 +17,17 @@ package org.traffichunter.titan.core.channel.stomp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.traffichunter.titan.core.codec.stomp.StompCommand;
@@ -33,6 +36,8 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
+import org.traffichunter.titan.core.transport.stomp.option.StompSessionOption;
+import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
 import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 
@@ -40,6 +45,8 @@ import org.traffichunter.titan.core.util.concurrent.Promise;
  * @author yun
  */
 class StompConnectGateTest {
+
+    private static final Authentication USERS = new StompUserAuthentication(Map.of("app", "app-secret"));
 
     private final StompServerSubscriptions subscriptions = new StompServerSubscriptions();
     private final StompProtocolMetrics metrics = new StompProtocolMetrics();
@@ -99,6 +106,31 @@ class StompConnectGateTest {
         verify(client).close();
     }
 
+    @Test
+    void accept_connect_with_a_configured_login_and_passcode() {
+        when(client.version()).thenReturn("1.2");
+        when(client.option()).thenReturn(StompSessionOption.builder().build());
+
+        handler(USERS).handle(connect("app", "app-secret"), client);
+
+        ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
+        verify(client).send(sent.capture());
+        assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.CONNECTED);
+        verify(client, never()).close();
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"app,wrong", "nobody,app-secret", "app,NULL", "NULL,app-secret", "NULL,NULL"}, nullValues = "NULL")
+    void reject_connect_that_fails_authentication(String login, String passcode) {
+        when(client.version()).thenReturn("1.2");
+
+        handler(USERS).handle(connect(login, passcode), client);
+
+        assertThat(sentFrame().getHeader(Elements.MESSAGE)).isEqualTo("2004 Authentication failed");
+        verify(client, never()).setHeartbeat(anyLong(), anyLong(), any());
+        verify(client).close();
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void answer_an_invalid_frame_with_invalid_frame_error(boolean connected) {
@@ -139,8 +171,12 @@ class StompConnectGateTest {
     }
 
     private StompServerHandlerImpl handler() {
+        return handler(StompServerOption.NO_AUTHENTICATION);
+    }
+
+    private StompServerHandlerImpl handler(Authentication authentication) {
         StompServerChannel server = mock(StompServerChannel.class);
-        when(server.option()).thenReturn(StompServerOption.builder().build());
+        when(server.option()).thenReturn(StompServerOption.builder().authentication(authentication).build());
         when(server.subscriptions()).thenReturn(subscriptions);
         return new StompServerHandlerImpl(server, metrics);
     }
@@ -150,6 +186,18 @@ class StompConnectGateTest {
         verify(client).send(sent.capture());
         assertThat(sent.getValue().getCommand()).isEqualTo(StompCommand.ERROR);
         return sent.getValue();
+    }
+
+    private static StompFrame connect(String login, String passcode) {
+        StompFrame connect = frame(StompCommand.CONNECT);
+        connect.addHeader(Elements.ACCEPT_VERSION, "1.2");
+        if (login != null) {
+            connect.addHeader(Elements.LOGIN, login);
+        }
+        if (passcode != null) {
+            connect.addHeader(Elements.PASSCODE, passcode);
+        }
+        return connect;
     }
 
     private static StompFrame frame(StompCommand command) {
