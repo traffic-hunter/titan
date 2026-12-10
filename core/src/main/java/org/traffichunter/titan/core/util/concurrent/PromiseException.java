@@ -15,12 +15,14 @@
  */
 package org.traffichunter.titan.core.util.concurrent;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * Runtime exception used for promise state and composition failures.
  *
  * @author yungwang-o
  */
-public class PromiseException extends RuntimeException {
+public class PromiseException extends TitanException {
 
     public PromiseException() {
         super();

@@ -15,10 +15,12 @@
  */
 package org.traffichunter.titan.core.transport;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * @author yungwang-o
  */
-public class TransportException extends RuntimeException {
+public class TransportException extends TitanException {
 
     public TransportException() {
     }

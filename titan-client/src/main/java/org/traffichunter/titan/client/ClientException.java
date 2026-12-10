@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.client;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * Reports lifecycle, configuration, or transport failures exposed by the client facade.
  *
@@ -23,7 +25,7 @@ package org.traffichunter.titan.client;
  *
  * @author yun
  */
-public class ClientException extends RuntimeException {
+public class ClientException extends TitanException {
 
     /**
      * Creates a client exception with a diagnostic message.

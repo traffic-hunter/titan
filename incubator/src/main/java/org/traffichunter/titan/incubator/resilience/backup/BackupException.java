@@ -15,12 +15,14 @@
  */
 package org.traffichunter.titan.incubator.resilience.backup;
 
+import org.traffichunter.titan.core.util.TitanException;
+
 /**
  * Base unchecked exception for Titan backup and AOF failures.
  *
  * @author yun
  */
-public class BackupException extends RuntimeException {
+public class BackupException extends TitanException {
 
     /**
      * Creates a backup exception with a detail message.
