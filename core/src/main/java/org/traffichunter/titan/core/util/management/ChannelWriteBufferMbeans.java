@@ -16,10 +16,8 @@
 package org.traffichunter.titan.core.util.management;
 
 import java.lang.management.ManagementFactory;
-import javax.management.JMException;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.StandardMBean;
 
 /**
  * Registers the process-wide channel write buffer metrics MBean.
@@ -32,19 +30,11 @@ public final class ChannelWriteBufferMbeans {
     public static final String TYPE = "ChannelWriteBuffer";
 
     public static ObjectName objectName(String group) {
-        try {
-            return new ObjectName(DOMAIN + ":type=" + TYPE + ",group=" + ObjectName.quote(group));
-        } catch (JMException e) {
-            throw new IllegalStateException("Invalid channel write buffer MBean name", e);
-        }
+        return Mbeans.objectName(DOMAIN + ":type=" + TYPE + ",group=" + ObjectName.quote(group));
     }
 
     public static ObjectName objectNamePattern() {
-        try {
-            return new ObjectName(DOMAIN + ":type=" + TYPE + ",*");
-        } catch (JMException e) {
-            throw new IllegalStateException("Invalid channel write buffer MBean pattern", e);
-        }
+        return Mbeans.objectName(DOMAIN + ":type=" + TYPE + ",*");
     }
 
     public static ObjectName register(String group, ChannelWriteBufferMbean metrics) {
@@ -53,14 +43,8 @@ public final class ChannelWriteBufferMbeans {
 
     public static ObjectName register(MBeanServer server, String group, ChannelWriteBufferMbean metrics) {
         ObjectName name = objectName(group);
-        try {
-            if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(metrics, ChannelWriteBufferMbean.class), name);
-            }
-            return name;
-        } catch (JMException e) {
-            throw new IllegalStateException("Failed to register channel write buffer MBean", e);
-        }
+        Mbeans.register(server, name, metrics, ChannelWriteBufferMbean.class);
+        return name;
     }
 
     public static void unregister(ObjectName name) {
@@ -68,13 +52,7 @@ public final class ChannelWriteBufferMbeans {
     }
 
     public static void unregister(MBeanServer server, ObjectName name) {
-        try {
-            if (server.isRegistered(name)) {
-                server.unregisterMBean(name);
-            }
-        } catch (JMException e) {
-            throw new IllegalStateException("Failed to unregister channel write buffer MBean", e);
-        }
+        Mbeans.unregister(server, name);
     }
 
     private ChannelWriteBufferMbeans() {
