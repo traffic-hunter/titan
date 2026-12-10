@@ -15,11 +15,8 @@
  */
 package org.traffichunter.titan.core.channel.stomp;
 
-import java.lang.management.ManagementFactory;
-import javax.management.JMException;
-import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.StandardMBean;
+import org.traffichunter.titan.core.util.management.Mbeans;
 
 /**
  * Registers the process-wide STOMP protocol metrics with JMX.
@@ -34,22 +31,10 @@ public final class StompProtocolMetricsMbeans {
     }
 
     public static ObjectName objectName() {
-        try {
-            return new ObjectName(OBJECT_NAME);
-        } catch (JMException e) {
-            throw new IllegalStateException("Invalid STOMP protocol metrics MBean name", e);
-        }
+        return Mbeans.objectName(OBJECT_NAME);
     }
 
     static void register(StompProtocolMetricsMbean metrics) {
-        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-        ObjectName name = objectName();
-        try {
-            if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(metrics, StompProtocolMetricsMbean.class), name);
-            }
-        } catch (JMException e) {
-            throw new IllegalStateException("Failed to register STOMP protocol metrics MBean", e);
-        }
+        Mbeans.register(objectName(), metrics, StompProtocolMetricsMbean.class);
     }
 }

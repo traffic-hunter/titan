@@ -85,7 +85,7 @@ public final class DispatcherQueueMbeans {
                 return;
             }
             forget(server, names, name);
-            doUnregister(server, name);
+            Mbeans.unregister(server, name);
         }
     }
 
@@ -110,7 +110,7 @@ public final class DispatcherQueueMbeans {
             if (names != null) {
                 forget(server, names, name);
             }
-            doUnregister(server, name);
+            Mbeans.unregister(server, name);
         }
     }
 
@@ -122,16 +122,6 @@ public final class DispatcherQueueMbeans {
         names.remove(name);
         if (names.isEmpty()) {
             REGISTERED.remove(server);
-        }
-    }
-
-    private static void doUnregister(MBeanServer server, ObjectName name) {
-        try {
-            if (server.isRegistered(name)) {
-                server.unregisterMBean(name);
-            }
-        } catch (JMException e) {
-            throw new IllegalStateException("Failed to unregister dispatcher queue MBean: " + name, e);
         }
     }
 

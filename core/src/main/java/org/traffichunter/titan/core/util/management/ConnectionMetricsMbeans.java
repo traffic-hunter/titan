@@ -15,11 +15,7 @@
  */
 package org.traffichunter.titan.core.util.management;
 
-import java.lang.management.ManagementFactory;
-import javax.management.JMException;
-import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.StandardMBean;
 
 /**
  * Registers the process-wide connection metrics with JMX.
@@ -34,22 +30,10 @@ public final class ConnectionMetricsMbeans {
     }
 
     public static ObjectName objectName() {
-        try {
-            return new ObjectName(OBJECT_NAME);
-        } catch (JMException e) {
-            throw new IllegalStateException("Invalid connection metrics MBean name", e);
-        }
+        return Mbeans.objectName(OBJECT_NAME);
     }
 
     public static void register(ConnectionMetricsMbean metrics) {
-        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-        ObjectName name = objectName();
-        try {
-            if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(metrics, ConnectionMetricsMbean.class), name);
-            }
-        } catch (JMException e) {
-            throw new IllegalStateException("Failed to register connection metrics MBean", e);
-        }
+        Mbeans.register(objectName(), metrics, ConnectionMetricsMbean.class);
     }
 }

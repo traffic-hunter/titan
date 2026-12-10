@@ -15,10 +15,8 @@
  */
 package org.traffichunter.titan.dispatch;
 
-import java.lang.management.ManagementFactory;
-import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.StandardMBean;
+import org.traffichunter.titan.core.util.management.Mbeans;
 
 /**
  * Registers process-wide dispatch metrics with JMX.
@@ -33,22 +31,10 @@ public final class DispatchMetricsMbeans {
     }
 
     public static ObjectName objectName() {
-        try {
-            return new ObjectName(OBJECT_NAME);
-        } catch (Exception e) {
-            throw new IllegalStateException("Invalid dispatch MBean name", e);
-        }
+        return Mbeans.objectName(OBJECT_NAME);
     }
 
     static void register(DispatchMetricsMbean metrics) {
-        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-        ObjectName name = objectName();
-        try {
-            if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(metrics, DispatchMetricsMbean.class), name);
-            }
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to register dispatch MBean", e);
-        }
+        Mbeans.register(objectName(), metrics, DispatchMetricsMbean.class);
     }
 }

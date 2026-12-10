@@ -15,10 +15,8 @@
  */
 package org.traffichunter.titan.dispatch;
 
-import java.lang.management.ManagementFactory;
-import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.StandardMBean;
+import org.traffichunter.titan.core.util.management.Mbeans;
 
 /**
  * Registers process-wide slow-consumer metrics with JMX.
@@ -33,22 +31,10 @@ public final class SlowConsumerMetricsMbeans {
     }
 
     public static ObjectName objectName() {
-        try {
-            return new ObjectName(OBJECT_NAME);
-        } catch (Exception e) {
-            throw new IllegalStateException("Invalid slow consumer MBean name", e);
-        }
+        return Mbeans.objectName(OBJECT_NAME);
     }
 
     static void register(SlowConsumerMetricsMbean metrics) {
-        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-        ObjectName name = objectName();
-        try {
-            if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(metrics, SlowConsumerMetricsMbean.class), name);
-            }
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to register slow consumer MBean", e);
-        }
+        Mbeans.register(objectName(), metrics, SlowConsumerMetricsMbean.class);
     }
 }
