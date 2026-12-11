@@ -29,6 +29,8 @@ import java.util.concurrent.ScheduledExecutorService;
  */
 public final class RetryExecutors {
 
+    private RetryExecutors() { }
+
     public static EventLoopRetryExecutor eventLoopRetryExecutor(RetryPolicy retryPolicy, RetryListener retryListener) {
         return new EventLoopRetryExecutor(retryPolicy, retryListener);
     }
@@ -71,6 +73,4 @@ public final class RetryExecutors {
     public static RetryExecutor noopRetryExecutor() {
         return new NoopRetryExecutor();
     }
-
-    private RetryExecutors() { }
 }

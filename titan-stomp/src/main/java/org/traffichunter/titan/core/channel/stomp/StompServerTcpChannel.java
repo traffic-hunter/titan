@@ -48,13 +48,6 @@ public class StompServerTcpChannel implements StompServerChannel {
 
     private final AtomicReference<State> state = new AtomicReference<>(State.INIT);
 
-    enum State {
-        INIT,
-        RUNNING,
-        CLOSING,
-        CLOSED
-    }
-
     StompServerTcpChannel(
             ChannelHandShakeEventListener channelHandShakeEventListener,
             StompServerOption option
@@ -263,6 +256,13 @@ public class StompServerTcpChannel implements StompServerChannel {
 
     private NetChannel asNetChannel(StompClientChannel connection) {
         return connection.channel();
+    }
+
+    enum State {
+        INIT,
+        RUNNING,
+        CLOSING,
+        CLOSED
     }
 
 }

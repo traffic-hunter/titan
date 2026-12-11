@@ -26,6 +26,8 @@ import org.traffichunter.titan.bootstrap.Banner.Mode;
  */
 public final class Configurations {
 
+    private Configurations() {}
+
     public static Banner.Mode banner(final Property property) {
         String mode = System.getProperty(property.value);
         if (mode == null || mode.isBlank()) {
@@ -105,6 +107,4 @@ public final class Configurations {
             this.value = value;
         }
     }
-
-    private Configurations() {}
 }

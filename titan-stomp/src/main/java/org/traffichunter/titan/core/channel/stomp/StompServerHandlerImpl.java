@@ -165,7 +165,33 @@ public final class StompServerHandlerImpl implements StompServerHandler {
         return this;
     }
 
+    private static boolean validateConnect(
+            StompFrame frame,
+            StompClientChannel connection,
+            StompServerHandlerContext context
+    ) {
+        StompCommand command = frame.getCommand();
+        if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
+            if (connection.isConnected()) {
+                log.warn("Rejected STOMP CONNECT on a connected session. session={}", connection.session());
+                context.sendErrorAndClose(frame, StompErrorCode.ALREADY_CONNECTED.frame("CONNECT was already accepted on this connection."), connection);
+                return true;
+            }
+        } else if (!connection.isConnected()) {
+            // A heart-beat EOL before CONNECT carries nothing to reject.
+            if (command == StompCommand.PING) {
+                return true;
+            }
+            log.warn("Rejected STOMP frame before CONNECT. session={}, command={}", connection.session(), command);
+            context.sendErrorAndClose(frame, StompErrorCode.NOT_CONNECTED.frame("CONNECT must be the first frame."), connection);
+            return true;
+        }
+        return false;
+    }
+
     private static final class DefaultStompServerHandlers {
+
+        private DefaultStompServerHandlers() { }
 
         static final class DefaultConnectHandler implements StompServerCommandHandler {
             @Override
@@ -625,31 +651,5 @@ public final class StompServerHandlerImpl implements StompServerHandler {
             public void handle(StompServerEvent event, StompServerHandlerContext context) {
             }
         }
-
-        private DefaultStompServerHandlers() { }
-    }
-
-    private static boolean validateConnect(
-            StompFrame frame,
-            StompClientChannel connection,
-            StompServerHandlerContext context
-    ) {
-        StompCommand command = frame.getCommand();
-        if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
-            if (connection.isConnected()) {
-                log.warn("Rejected STOMP CONNECT on a connected session. session={}", connection.session());
-                context.sendErrorAndClose(frame, StompErrorCode.ALREADY_CONNECTED.frame("CONNECT was already accepted on this connection."), connection);
-                return true;
-            }
-        } else if (!connection.isConnected()) {
-            // A heart-beat EOL before CONNECT carries nothing to reject.
-            if (command == StompCommand.PING) {
-                return true;
-            }
-            log.warn("Rejected STOMP frame before CONNECT. session={}, command={}", connection.session(), command);
-            context.sendErrorAndClose(frame, StompErrorCode.NOT_CONNECTED.frame("CONNECT must be the first frame."), connection);
-            return true;
-        }
-        return false;
     }
 }

@@ -27,9 +27,11 @@ import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
  */
 public final class Transactions {
 
+    private static final Transactions INSTANCE = new Transactions();
+
     private final List<Transaction> transactions = new ArrayList<>();
 
-    private static final Transactions INSTANCE = new Transactions();
+    private Transactions() {}
 
     public static Transactions getInstance() {
         return INSTANCE;
@@ -75,6 +77,4 @@ public final class Transactions {
     public synchronized int size() {
         return transactions.size();
     }
-
-    private Transactions() {}
 }

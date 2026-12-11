@@ -48,15 +48,15 @@ public abstract class AbstractChannel implements Channel {
 
     private static final Logger log = LoggerFactory.getLogger(AbstractChannel.class);
 
+    private static final AtomicReferenceFieldUpdater<AbstractChannel, ChannelState> STATE_UPDATER =
+            AtomicReferenceFieldUpdater.newUpdater(AbstractChannel.class, ChannelState.class, "state");
+
     private final SelectableChannel sc;
     private final ChannelHandShakeEventListener initializer;
     private final ChannelHandlerChain chain;
     private volatile Instant lastActiveAt = Instant.now();
     private final String channelId = IdGenerator.randomId16("channel");
     private final String sessionId = IdGenerator.randomId16("session");
-
-    private static final AtomicReferenceFieldUpdater<AbstractChannel, ChannelState> STATE_UPDATER =
-            AtomicReferenceFieldUpdater.newUpdater(AbstractChannel.class, ChannelState.class, "state");
     private volatile ChannelState state = ChannelState.INIT;
 
     private volatile IOEventLoop eventLoop;
@@ -73,23 +73,6 @@ public abstract class AbstractChannel implements Channel {
         } catch (IOException e) {
             close();
             throw new ChannelException("Failed to configure channel blocking", e);
-        }
-    }
-
-    protected enum ChannelState {
-        INIT(1),
-        ACTIVE(2),
-        CLOSED(3),
-        ;
-
-        private final int value;
-
-        ChannelState(int value) {
-            this.value = value;
-        }
-
-        public int getValue() {
-            return value;
         }
     }
 
@@ -238,5 +221,22 @@ public abstract class AbstractChannel implements Channel {
 
     protected final ChannelState getState() {
         return state;
+    }
+
+    protected enum ChannelState {
+        INIT(1),
+        ACTIVE(2),
+        CLOSED(3),
+        ;
+
+        private final int value;
+
+        ChannelState(int value) {
+            this.value = value;
+        }
+
+        public int getValue() {
+            return value;
+        }
     }
 }

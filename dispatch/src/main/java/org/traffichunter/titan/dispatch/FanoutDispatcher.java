@@ -52,12 +52,12 @@ import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
  */
 public final class FanoutDispatcher implements Dispatcher, DispatcherQueueListener {
 
+    private static final Logger log = LoggerFactory.getLogger(FanoutDispatcher.class);
+
     private static final long EXPORT_TIMEOUT_SECONDS = 5;
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 60;
     static final int DEFAULT_MAX_MESSAGE_BLOCK_SIZE = 1;
     static final int DEFAULT_MAX_MESSAGE_BLOCK_BYTES = 16_384;
-
-    private static final Logger log = LoggerFactory.getLogger(FanoutDispatcher.class);
 
     private final Map<DispatcherQueue, Future<?>> consumers = new ConcurrentHashMap<>();
     private final ExecutorService executor;

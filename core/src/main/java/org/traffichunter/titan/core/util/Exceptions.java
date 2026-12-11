@@ -22,6 +22,8 @@ import java.util.concurrent.CompletionException;
  */
 public class Exceptions {
 
+    private Exceptions() { }
+
     public static Throwable unwrapCompletionException(Throwable error) {
         Throwable failure = error;
         while (failure instanceof CompletionException) {
@@ -34,6 +36,4 @@ public class Exceptions {
 
         return failure;
     }
-
-    private Exceptions() { }
 }

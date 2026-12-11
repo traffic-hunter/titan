@@ -27,13 +27,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ChannelWriteException extends ChannelException {
 
-    public enum Reason {
-        /** Refused or discarded before any byte reached the socket. */
-        NOT_SENT,
-        /** Some bytes may have reached the socket before the channel closed. Do not resend. */
-        UNKNOWN
-    }
-
     private final Reason reason;
 
     public ChannelWriteException(Reason reason, String message) {
@@ -47,5 +40,12 @@ public final class ChannelWriteException extends ChannelException {
 
     public Reason reason() {
         return reason;
+    }
+
+    public enum Reason {
+        /** Refused or discarded before any byte reached the socket. */
+        NOT_SENT,
+        /** Some bytes may have reached the socket before the channel closed. Do not resend. */
+        UNKNOWN
     }
 }

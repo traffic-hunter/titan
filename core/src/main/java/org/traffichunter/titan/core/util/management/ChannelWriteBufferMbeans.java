@@ -29,6 +29,9 @@ public final class ChannelWriteBufferMbeans {
     public static final String DOMAIN = "org.traffichunter.titan";
     public static final String TYPE = "ChannelWriteBuffer";
 
+    private ChannelWriteBufferMbeans() {
+    }
+
     public static ObjectName objectName(String group) {
         return Mbeans.objectName(DOMAIN + ":type=" + TYPE + ",group=" + ObjectName.quote(group));
     }
@@ -53,8 +56,5 @@ public final class ChannelWriteBufferMbeans {
 
     public static void unregister(MBeanServer server, ObjectName name) {
         Mbeans.unregister(server, name);
-    }
-
-    private ChannelWriteBufferMbeans() {
     }
 }

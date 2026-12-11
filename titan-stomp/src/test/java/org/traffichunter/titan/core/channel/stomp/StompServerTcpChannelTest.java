@@ -34,6 +34,8 @@ import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
  */
 class StompServerTcpChannelTest {
 
+    private final Map<String, Consumer<Object>> connectListeners = new HashMap<>();
+
     @Test
     void close_closes_every_registered_client_connection() {
         NetServerChannel serverChannel = mock(NetServerChannel.class);
@@ -98,8 +100,6 @@ class StompServerTcpChannelTest {
         assertThat(metrics.getSessions()).isZero();
         assertThat(metrics.getConnections()).isZero();
     }
-
-    private final Map<String, Consumer<Object>> connectListeners = new HashMap<>();
 
     @SuppressWarnings("unchecked")
     private StompClientChannel connection(String session) {

@@ -72,6 +72,11 @@ public final class MetadataCodec {
     }
 
     /**
+     * Utility class.
+     */
+    private MetadataCodec() { }
+
+    /**
      * Encodes metadata into a newly allocated Titan buffer.
      *
      * <p>The returned buffer is owned by the caller and must be released by the caller.</p>
@@ -204,9 +209,4 @@ public final class MetadataCodec {
     private static int combineSize(int... numberByte) {
         return Arrays.stream(numberByte).sum();
     }
-
-    /**
-     * Utility class.
-     */
-    private MetadataCodec() { }
 }
