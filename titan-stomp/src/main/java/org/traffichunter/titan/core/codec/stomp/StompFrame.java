@@ -145,7 +145,7 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
 
     @Override
     public Buffer toBuffer() {
-        if(command == StompCommand.PING) {
+        if (command == StompCommand.PING) {
             return Buffer.heap().alloc(StompDelimiter.LF.getString());
         }
 
@@ -185,11 +185,11 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         sb.append(StompDelimiter.CR.getCharacter()).append(StompDelimiter.LF.getCharacter());
 
         Set<Entry<Elements, String>> entries = headers.entrySet();
-        for(Entry<Elements, String> entry : entries) {
+        for (Entry<Elements, String> entry : entries) {
             sb.append(entry.getKey().getName().toLowerCase());
             sb.append(StompDelimiter.COLON.getCharacter());
 
-            if(entry.getKey() == Elements.PASSCODE) {
+            if (entry.getKey() == Elements.PASSCODE) {
                 sb.append("*****");
             } else {
                 sb.append(entry.getValue());
@@ -244,7 +244,7 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         }
 
         public static long computePingClientToServer(final HeartBeat client, final HeartBeat server) {
-            if(client.x == 0 || server.y == 0) {
+            if (client.x == 0 || server.y == 0) {
                 return 0;
             }
 
@@ -252,7 +252,7 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         }
 
         public static long computePongServerToClient(final HeartBeat client, final HeartBeat server) {
-            if(client.y == 0 || server.x == 0) {
+            if (client.y == 0 || server.x == 0) {
                 return 0;
             }
 
@@ -290,7 +290,7 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
     public static StompFrame doParse(final String stomp, final StompHeaders headers) {
 
         int lastIdx = stomp.lastIndexOf(StompDelimiter.NUL.getCharacter());
-        if(lastIdx == -1) {
+        if (lastIdx == -1) {
             return StompFrame.ERR_STOMP_FRAME;
         }
 
@@ -298,21 +298,21 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
 
         String[] splitFrameData = frameData.split("\r\n");
 
-        if(splitFrameData.length == 0) {
+        if (splitFrameData.length == 0) {
             return StompFrame.ERR_STOMP_FRAME;
         }
 
         StompCommand command = StompCommand.valueOf(splitFrameData[0].toUpperCase());
 
-        for(int i = 1; i < splitFrameData.length; i++) {
+        for (int i = 1; i < splitFrameData.length; i++) {
             String splitFrameDatum = splitFrameData[i];
 
-            if(splitFrameDatum.isEmpty()) {
+            if (splitFrameDatum.isEmpty()) {
                 break;
             }
 
             int idx = splitFrameDatum.indexOf(":");
-            if(idx < 0) {
+            if (idx < 0) {
                 return StompFrame.ERR_STOMP_FRAME;
             }
 

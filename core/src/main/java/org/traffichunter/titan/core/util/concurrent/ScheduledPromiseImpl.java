@@ -76,16 +76,16 @@ public class ScheduledPromiseImpl<C> extends PromiseImpl<C> implements Scheduled
 
     @Override
     public void run() {
-        if(!eventLoop.inEventLoop()) {
+        if (!eventLoop.inEventLoop()) {
             return;
         }
 
-        if(!isPeriodic()) {
+        if (!isPeriodic()) {
             super.run();
             return;
         }
 
-        if(isCancelled() || eventLoop.isShuttingDown()) {
+        if (isCancelled() || eventLoop.isShuttingDown()) {
             return;
         }
 
@@ -98,11 +98,11 @@ public class ScheduledPromiseImpl<C> extends PromiseImpl<C> implements Scheduled
             return;
         }
 
-        if(isCancelled() || eventLoop.isShuttingDown() || isDone()) {
+        if (isCancelled() || eventLoop.isShuttingDown() || isDone()) {
             return;
         }
 
-        if(periodNanos > 0) {
+        if (periodNanos > 0) {
             deadlineNanos += periodNanos;
         } else {
             deadlineNanos = ScheduledPromise.calculateDeadlineNanos(-periodNanos);
@@ -148,7 +148,7 @@ public class ScheduledPromiseImpl<C> extends PromiseImpl<C> implements Scheduled
     @Override
     public boolean cancel(boolean mayInterruptIfRunning) {
         final boolean canceled = super.cancel(mayInterruptIfRunning);
-        if(canceled) {
+        if (canceled) {
             singleThreadEventLoop().removeScheduledTask(this);
         }
 

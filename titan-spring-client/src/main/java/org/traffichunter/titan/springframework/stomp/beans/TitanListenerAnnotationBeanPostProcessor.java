@@ -57,9 +57,9 @@ public class TitanListenerAnnotationBeanPostProcessor implements BeanPostProcess
 
     @Override
     public @Nullable Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
-        for(Method method : bean.getClass().getMethods()) {
+        for (Method method : bean.getClass().getMethods()) {
             TitanListener titanListener = AnnotatedElementUtils.findMergedAnnotation(method, TitanListener.class);
-            if(titanListener == null) {
+            if (titanListener == null) {
                 continue;
             }
 

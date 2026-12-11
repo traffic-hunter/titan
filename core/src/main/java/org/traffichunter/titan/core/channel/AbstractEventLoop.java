@@ -86,11 +86,11 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
 
     @Override
     public void start() {
-        if(!(status == EventLoopStatus.NOT_STARTED)) {
+        if (!(status == EventLoopStatus.NOT_STARTED)) {
             return;
         }
 
-        if(!STATUS_UPDATER.compareAndSet(this, EventLoopStatus.NOT_STARTED, EventLoopStatus.STARTED)) {
+        if (!STATUS_UPDATER.compareAndSet(this, EventLoopStatus.NOT_STARTED, EventLoopStatus.STARTED)) {
             return;
         }
 
@@ -99,7 +99,7 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
             run();
             successStart = true;
         } finally {
-            if(!successStart) {
+            if (!successStart) {
                 STATUS_UPDATER.compareAndSet(this, EventLoopStatus.STARTED, EventLoopStatus.NOT_STARTED);
             }
         }

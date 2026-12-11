@@ -83,7 +83,7 @@ public final class BufferAccumulator implements Clearable {
      * @return number of bytes in the accumulator
      */
     public int size() {
-        if(accumulator == null) {
+        if (accumulator == null) {
             return -1;
         }
 
@@ -96,7 +96,7 @@ public final class BufferAccumulator implements Clearable {
      * @return true if accumulator has data
      */
     public boolean hasData() {
-        if(accumulator == null) {
+        if (accumulator == null) {
             throw new IllegalStateException("Accumulator is empty");
         }
         return accumulator.hasRemaining();
@@ -120,7 +120,7 @@ public final class BufferAccumulator implements Clearable {
      * @throws IllegalArgumentException if length exceeds available bytes
      */
     public Buffer read(int length) {
-        if(accumulator == null) {
+        if (accumulator == null) {
             throw new IllegalStateException("Accumulator is empty");
         }
         if (length > accumulator.length()) {
@@ -138,7 +138,7 @@ public final class BufferAccumulator implements Clearable {
      * @return a buffer containing all accumulated data
      */
     public Buffer readAll() {
-        if(accumulator == null) {
+        if (accumulator == null) {
             throw new IllegalStateException("Accumulator is empty");
         }
         Buffer result = accumulator.retainSlice();

@@ -61,7 +61,7 @@ public final class Assert {
     }
 
     public static void check(final boolean expression, final Supplier<? extends Throwable> throwable) {
-        if(!expression) {
+        if (!expression) {
             throwAsUnchecked(throwable.get());
         }
     }

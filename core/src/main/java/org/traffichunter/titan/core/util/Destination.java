@@ -26,7 +26,7 @@ public record Destination(String path) {
             Pattern.compile("^/([a-zA-Z0-9_-]+)(/([a-zA-Z0-9_-]+))*(/\\*)?$");
 
     public Destination {
-        if(!matchKey(path)) {
+        if (!matchKey(path)) {
             throw new IllegalArgumentException("Invalid routing key: " + path);
         }
     }

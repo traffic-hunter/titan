@@ -43,7 +43,7 @@ public final class Transactions {
     }
 
     public synchronized boolean registerTransaction(final StompClientChannel sc, final String txId) {
-        if(getTransaction(sc, txId) != null) {
+        if (getTransaction(sc, txId) != null) {
             return false;
         }
 

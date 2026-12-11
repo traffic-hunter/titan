@@ -36,7 +36,6 @@ import org.traffichunter.titan.dispatch.DispatcherQueue;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.transport.InetClient;
 import org.traffichunter.titan.core.transport.InetServer;
-import org.traffichunter.titan.core.transport.option.InetClientOption;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
 import org.traffichunter.titan.core.util.IdGenerator;
 import org.traffichunter.titan.core.util.Destination;
@@ -87,7 +86,7 @@ public class ClientToServerTest {
         assertThat(channel.isActive()).isTrue();
 
         client.send(Buffer.heap().alloc("hello\n".getBytes(StandardCharsets.UTF_8))).addListener(future -> {
-            if(future.isSuccess()) {
+            if (future.isSuccess()) {
                 log.info("Send successfully");
             }
         });
@@ -115,7 +114,7 @@ public class ClientToServerTest {
             es.execute(() -> {
                 try {
                     client.send(Buffer.heap().alloc("hello\n".getBytes(StandardCharsets.UTF_8))).addListener(future -> {
-                        if(future.isSuccess()) {
+                        if (future.isSuccess()) {
                             log.info("Send successfully");
                         }
                     });

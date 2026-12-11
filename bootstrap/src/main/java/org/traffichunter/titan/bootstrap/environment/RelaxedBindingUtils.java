@@ -38,8 +38,8 @@ final class RelaxedBindingUtils extends PropertyUtils {
 
         String[] split = kebab.split("-");
 
-        for(int i = 0; i < split.length; i++) {
-            if(i == 0) {
+        for (int i = 0; i < split.length; i++) {
+            if (i == 0) {
                 sb.append(split[i]);
                 continue;
             }

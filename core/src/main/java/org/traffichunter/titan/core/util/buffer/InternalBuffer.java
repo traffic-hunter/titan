@@ -55,7 +55,7 @@ final class InternalBuffer implements Buffer {
 
     @Override
     public void release() {
-        if(buf.refCnt() == 0) {
+        if (buf.refCnt() == 0) {
             throw new IllegalStateException("Buffer has been released!");
         }
 
@@ -518,7 +518,7 @@ final class InternalBuffer implements Buffer {
 
     @Override
     public int hashCode() {
-        if(buf == null) {
+        if (buf == null) {
             return 0;
         }
 

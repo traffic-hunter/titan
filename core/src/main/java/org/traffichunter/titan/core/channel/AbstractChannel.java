@@ -100,16 +100,16 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public ChannelPromise register(@NonNull IOEventLoop eventLoop, @NonNull ChannelPromise promise) {
-        if(isClosed()) {
+        if (isClosed()) {
             return promise.fail(new IllegalStateException("Channel is closed"));
         }
-        if(isRegistered()) {
+        if (isRegistered()) {
             return promise.fail(new IllegalStateException("Channel is already registered"));
         }
 
         this.eventLoop = eventLoop;
 
-        if(eventLoop.inEventLoop()) {
+        if (eventLoop.inEventLoop()) {
             registered = true;
             promise.success();
         } else {
@@ -124,7 +124,7 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public IOEventLoop eventLoop() {
-        if(this.eventLoop == null) {
+        if (this.eventLoop == null) {
             throw new IllegalStateException("Event loop is not set");
         }
 
@@ -179,7 +179,7 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public void close() {
-        if(isClosed()) {
+        if (isClosed()) {
             return;
         }
 
@@ -217,7 +217,7 @@ public abstract class AbstractChannel implements Channel {
     }
 
     void accept(Channel channel) {
-        if(!setState(ChannelState.INIT, ChannelState.ACTIVE)) {
+        if (!setState(ChannelState.INIT, ChannelState.ACTIVE)) {
             return;
         }
 

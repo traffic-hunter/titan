@@ -42,11 +42,11 @@ public class UsernamePasswordCredentials implements Credentials {
 
     @Override
     public void apply() {
-        if(username.isBlank()) {
+        if (username.isBlank()) {
             throw new CredentialsException("Username cannot be blank");
         }
 
-        if(password.isBlank()) {
+        if (password.isBlank()) {
             throw new CredentialsException("Password cannot be blank");
         }
     }
