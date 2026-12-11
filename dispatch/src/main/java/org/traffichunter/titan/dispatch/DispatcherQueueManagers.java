@@ -18,6 +18,9 @@ public final class DispatcherQueueManagers {
 
     private static final Map<String, DispatcherQueueManager> MANAGERS = new ConcurrentHashMap<>();
 
+    private DispatcherQueueManagers() {
+    }
+
     /**
      * Registers or replaces the queue manager for a managed server name.
      */
@@ -58,8 +61,5 @@ public final class DispatcherQueueManagers {
      */
     public static List<String> names() {
         return MANAGERS.keySet().stream().sorted().toList();
-    }
-
-    private DispatcherQueueManagers() {
     }
 }

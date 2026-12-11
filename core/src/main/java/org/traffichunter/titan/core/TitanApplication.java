@@ -54,24 +54,13 @@ public class TitanApplication implements ApplicationStarter {
 
     private static final GlobalShutdownHook SHUTDOWN_HOOK = GlobalShutdownHook.INSTANCE;
 
-    private final AtomicReference<Status> lifeCycle = new AtomicReference<>(Status.INITIALIZING);
-
     static {
         if (!SHUTDOWN_HOOK.isEnabled()) {
             SHUTDOWN_HOOK.enableShutdownHook();
         }
     }
 
-    enum Status {
-        INITIALIZING,
-        RESTORING,
-        RUNNING,
-        STOPPING,
-        STOPPED,
-        FAILED,
-        ;
-
-    }
+    private final AtomicReference<Status> lifeCycle = new AtomicReference<>(Status.INITIALIZING);
 
     @Override
     public void start(final Settings settings) {
@@ -122,6 +111,17 @@ public class TitanApplication implements ApplicationStarter {
         } catch (Exception e) {
             log.warn("Failed to close a Titan resource cleanly", e);
         }
+    }
+
+    enum Status {
+        INITIALIZING,
+        RESTORING,
+        RUNNING,
+        STOPPING,
+        STOPPED,
+        FAILED,
+        ;
+
     }
 
     private record OrderedCloseable(int order, AutoCloseable resource) implements Ordered {

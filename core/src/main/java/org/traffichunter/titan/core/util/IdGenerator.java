@@ -31,6 +31,8 @@ public final class IdGenerator {
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".toCharArray();
     private static final int RANDOM_ID_LENGTH = 16;
 
+    private IdGenerator() { }
+
     public static String uuid() {
         return UUID.randomUUID().toString();
     }
@@ -73,6 +75,4 @@ public final class IdGenerator {
     public static String timestamp() {
         return Long.toString(System.currentTimeMillis());
     }
-
-    private IdGenerator() { }
 }

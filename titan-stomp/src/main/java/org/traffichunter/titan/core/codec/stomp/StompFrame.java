@@ -204,62 +204,6 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         return sb.toString();
     }
 
-    public record HeartBeat(long x, long y) {
-
-        public static final HeartBeat DEFAULT = new HeartBeat(1_000, 1_000);
-
-        public static final HeartBeat ZERO = new HeartBeat(0, 0);
-
-        public static HeartBeat create(final long x, final long y) {
-            return new HeartBeat(x, y);
-        }
-
-        public static HeartBeat create(final Pair<Long, Long> heartbeat) {
-            return new HeartBeat(heartbeat.first(), heartbeat.second());
-        }
-
-        /**
-         * Header is null (x: 0, y: 0)
-         */
-        public static HeartBeat doParse(@Nullable final String header) {
-            if (header == null) {
-                return new HeartBeat(0, 0);
-            }
-
-            final String[] token = header.split(StompDelimiter.COMMA.getString());
-            if (token.length != 2) {
-                throw new StompFrameException("Invalid heartbeat: " + header);
-            }
-
-            return new HeartBeat(Long.parseLong(token[0].trim()), Long.parseLong(token[1].trim()));
-        }
-
-        public String value() {
-            return x + "," + y;
-        }
-
-        @Override
-        public String toString() {
-            return "x=" + x + ", y=" + y;
-        }
-
-        public static long computePingClientToServer(final HeartBeat client, final HeartBeat server) {
-            if (client.x == 0 || server.y == 0) {
-                return 0;
-            }
-
-            return Math.max(client.x, server.y);
-        }
-
-        public static long computePongServerToClient(final HeartBeat client, final HeartBeat server) {
-            if (client.y == 0 || server.x == 0) {
-                return 0;
-            }
-
-            return Math.max(client.y, server.x);
-        }
-    }
-
     public static StompFrame errorFrame(final String message, final String body) {
         return errorFrame(StompHeaders.create(), message, body);
     }
@@ -332,12 +276,6 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         return StompFrame.create(headers, command, body);
     }
 
-    public interface AckMode {
-        String AUTO = "auto";
-        String CLIENT = "client";
-        String CLIENT_INDIVIDUAL = "client-individual";
-    }
-
     private void logging(boolean isLogging, StringBuilder sb) {
         String bodyText = new String(body, StandardCharsets.UTF_8);
         if (isLogging && bodyText.length() >= 100) {
@@ -346,6 +284,68 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
             sb.append(pre).append(".............").append(post);
         } else {
             sb.append(bodyText);
+        }
+    }
+
+    public interface AckMode {
+        String AUTO = "auto";
+        String CLIENT = "client";
+        String CLIENT_INDIVIDUAL = "client-individual";
+    }
+
+    public record HeartBeat(long x, long y) {
+
+        public static final HeartBeat DEFAULT = new HeartBeat(1_000, 1_000);
+
+        public static final HeartBeat ZERO = new HeartBeat(0, 0);
+
+        public static HeartBeat create(final long x, final long y) {
+            return new HeartBeat(x, y);
+        }
+
+        public static HeartBeat create(final Pair<Long, Long> heartbeat) {
+            return new HeartBeat(heartbeat.first(), heartbeat.second());
+        }
+
+        /**
+         * Header is null (x: 0, y: 0)
+         */
+        public static HeartBeat doParse(@Nullable final String header) {
+            if (header == null) {
+                return new HeartBeat(0, 0);
+            }
+
+            final String[] token = header.split(StompDelimiter.COMMA.getString());
+            if (token.length != 2) {
+                throw new StompFrameException("Invalid heartbeat: " + header);
+            }
+
+            return new HeartBeat(Long.parseLong(token[0].trim()), Long.parseLong(token[1].trim()));
+        }
+
+        public String value() {
+            return x + "," + y;
+        }
+
+        @Override
+        public String toString() {
+            return "x=" + x + ", y=" + y;
+        }
+
+        public static long computePingClientToServer(final HeartBeat client, final HeartBeat server) {
+            if (client.x == 0 || server.y == 0) {
+                return 0;
+            }
+
+            return Math.max(client.x, server.y);
+        }
+
+        public static long computePongServerToClient(final HeartBeat client, final HeartBeat server) {
+            if (client.y == 0 || server.x == 0) {
+                return 0;
+            }
+
+            return Math.max(client.y, server.x);
         }
     }
 

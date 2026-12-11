@@ -37,32 +37,6 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  */
 final class MeasurementLedger {
 
-    /** What a producer learned about one attempt. Exactly one of these settles an identifier. */
-    enum Outcome {
-        /** No send call was made for this identifier. */
-        NOT_ATTEMPTED,
-        /** The local write was submitted. Says nothing about the broker. */
-        WRITE_SUBMITTED,
-        /** The broker answered with a RECEIPT for this identifier. */
-        ACCEPTED,
-        /** The broker answered that it did not take the message. */
-        REJECTED,
-        /** The client refused before any byte reached the transport. */
-        LOCAL_NOT_SENT,
-        /** Neither acceptance nor a confirmed non-delivery. */
-        UNKNOWN
-    }
-
-    /** What one observed MESSAGE was worth. */
-    enum Reception {
-        /** First sighting of this identifier. */
-        FIRST,
-        /** The identifier had already been received. */
-        DUPLICATE,
-        /** The report was already frozen, or the identifier is out of range. */
-        IGNORED
-    }
-
     private static final Outcome[] OUTCOMES = Outcome.values();
 
     private final int requested;
@@ -290,5 +264,31 @@ final class MeasurementLedger {
         System.arraycopy(values, 0, samples, 0, length);
         Arrays.sort(samples);
         return samples;
+    }
+
+    /** What a producer learned about one attempt. Exactly one of these settles an identifier. */
+    enum Outcome {
+        /** No send call was made for this identifier. */
+        NOT_ATTEMPTED,
+        /** The local write was submitted. Says nothing about the broker. */
+        WRITE_SUBMITTED,
+        /** The broker answered with a RECEIPT for this identifier. */
+        ACCEPTED,
+        /** The broker answered that it did not take the message. */
+        REJECTED,
+        /** The client refused before any byte reached the transport. */
+        LOCAL_NOT_SENT,
+        /** Neither acceptance nor a confirmed non-delivery. */
+        UNKNOWN
+    }
+
+    /** What one observed MESSAGE was worth. */
+    enum Reception {
+        /** First sighting of this identifier. */
+        FIRST,
+        /** The identifier had already been received. */
+        DUPLICATE,
+        /** The report was already frozen, or the identifier is out of range. */
+        IGNORED
     }
 }

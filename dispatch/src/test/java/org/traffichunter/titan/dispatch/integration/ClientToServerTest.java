@@ -44,11 +44,11 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ClientToServerTest {
 
+    private static final Logger log = LoggerFactory.getLogger(ClientToServerTest.class);
+
     private final DispatcherQueue rq = DispatcherQueue.create(Destination.create("/route/test"), 1001);
     private InetServer server;
     private int port;
-
-    private static final Logger log = LoggerFactory.getLogger(ClientToServerTest.class);
 
     @BeforeEach
     void setUp() throws Exception {

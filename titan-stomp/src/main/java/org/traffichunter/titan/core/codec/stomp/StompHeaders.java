@@ -209,6 +209,17 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
         return new StompHeaders(new HashMap<>(), "stomp", "1.2");
     }
 
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("StompHeaders{ ");
+        for (Entry<Elements, String> entry : map.entrySet()) {
+            sb.append(entry.getKey()).append(" : ").append(entry.getValue()).append(", ");
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
     public enum Elements {
         ACCEPT_VERSION("accept-version"),
         HOST("host"),
@@ -260,16 +271,5 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
 
             return Collections.unmodifiableMap(map);
         }
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("StompHeaders{ ");
-        for (Entry<Elements, String> entry : map.entrySet()) {
-            sb.append(entry.getKey()).append(" : ").append(entry.getValue()).append(", ");
-        }
-        sb.append("}");
-        return sb.toString();
     }
 }

@@ -33,6 +33,9 @@ public final class DispatcherQueueMbeans {
     private static final Map<MBeanServer, Map<ObjectName, DispatcherQueueMbean>> REGISTERED =
             new WeakHashMap<>();
 
+    private DispatcherQueueMbeans() {
+    }
+
     /** Name of a queue in the default group. */
     public static ObjectName objectName(String destination) {
         return objectName(DispatcherQueueMbean.DEFAULT_GROUP, destination);
@@ -123,8 +126,5 @@ public final class DispatcherQueueMbeans {
         if (names.isEmpty()) {
             REGISTERED.remove(server);
         }
-    }
-
-    private DispatcherQueueMbeans() {
     }
 }

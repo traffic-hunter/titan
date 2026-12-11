@@ -61,13 +61,6 @@ public class InetServer extends AbstractTransport<NetServerChannel> {
 
     private InetServerOption option = InetServerOption.DEFAULT_INET_SERVER_OPTION;
 
-    private enum State {
-        INIT,
-        STARTED,
-        LISTENING,
-        SHUTDOWN
-    }
-
     private InetServer(
             EventLoopGroups groups,
             ChannelRegistry<NetChannel> childChannels,
@@ -322,6 +315,13 @@ public class InetServer extends AbstractTransport<NetServerChannel> {
         option.serverSocketOptions().forEach((k, v) ->
                 channel.setOption((SocketOption<Object>) k, v)
         );
+    }
+
+    private enum State {
+        INIT,
+        STARTED,
+        LISTENING,
+        SHUTDOWN
     }
 
     private static final class ServerChannelAcceptor implements ChannelHandShakeEventListener {

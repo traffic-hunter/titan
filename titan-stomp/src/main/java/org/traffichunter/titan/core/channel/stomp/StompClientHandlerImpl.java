@@ -90,6 +90,8 @@ public final class StompClientHandlerImpl implements StompClientHandler {
 
     private static final class DefaultStompClientHandlers {
 
+        private DefaultStompClientHandlers() {}
+
         static final class DefaultConnectedHandler implements StompClientCommandHandler {
             @Override
             public void handle(StompClientEvent event, StompClientHandlerContext context) {
@@ -149,7 +151,5 @@ public final class StompClientHandlerImpl implements StompClientHandler {
             public void handle(StompClientEvent event, StompClientHandlerContext context) {
             }
         }
-
-        private DefaultStompClientHandlers() {}
     }
 }

@@ -479,10 +479,6 @@ class DispatchChainHandlerChainTest {
         }
     }
 
-    private interface DispatcherFactory {
-        FanoutDispatcher create(DispatchExporter exporter, PathFinder pathFinder);
-    }
-
     /** Sizes of the blocks a consumer exports when 19 messages pile up behind a first export. */
     private static List<Integer> backlogBlockSizes(DispatcherFactory factory) throws Exception {
         Destination destination = Destination.create("/queue/block-sizes");
@@ -588,5 +584,9 @@ class DispatchChainHandlerChainTest {
                 .producerId("test")
                 .body("test".getBytes(java.nio.charset.StandardCharsets.UTF_8))
                 .build();
+    }
+
+    private interface DispatcherFactory {
+        FanoutDispatcher create(DispatchExporter exporter, PathFinder pathFinder);
     }
 }

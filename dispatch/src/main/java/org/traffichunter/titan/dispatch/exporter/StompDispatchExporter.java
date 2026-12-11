@@ -64,10 +64,10 @@ import java.time.Duration;
  */
 public class StompDispatchExporter implements DispatchExporter {
 
+    private static final Logger log = LoggerFactory.getLogger(StompDispatchExporter.class);
+
     /** An attempt that has waited longer than this for its event loop skips the send. */
     private static final Duration EXPORT_TIMEOUT = Duration.ofSeconds(5);
-
-    private static final Logger log = LoggerFactory.getLogger(StompDispatchExporter.class);
 
     private final StompServerChannel serverConnection;
     private final SlowConsumerMetrics slowConsumerMetrics;
