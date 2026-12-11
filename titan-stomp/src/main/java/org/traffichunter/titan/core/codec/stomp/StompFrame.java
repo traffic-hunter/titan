@@ -30,7 +30,7 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.core.util.MediaType;
 import org.traffichunter.titan.core.util.Pair;
 import org.traffichunter.titan.core.util.buffer.Buffer;
-import org.traffichunter.titan.core.util.Frame;
+import org.traffichunter.titan.core.codec.frame.Frame;
 
 /**
  * STOMP command, headers, and body for Titan's native transport.
@@ -41,7 +41,7 @@ import org.traffichunter.titan.core.util.Frame;
  *
  * @author yungwang-o
  */
-public final class StompFrame implements Frame<Elements, String>, StompFrames {
+public final class StompFrame implements Frame, StompFrames {
 
     private static final Logger log = LoggerFactory.getLogger(StompFrame.class);
 
@@ -133,7 +133,6 @@ public final class StompFrame implements Frame<Elements, String>, StompFrames {
         return Buffer.heap().alloc(body);
     }
 
-    @Override
     public void addHeader(final Elements key, final String value) {
         headers.put(key, value);
     }

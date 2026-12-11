@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.traffichunter.titan.core.codec.frame.Frame;
 import org.traffichunter.titan.core.util.Protocol;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
@@ -27,7 +28,7 @@ public record WebSocketFrame(
         WebSocketFrameHeader header,
         Buffer payload,
         Protocol subProtocol
-) {
+) implements Frame {
 
     public WebSocketFrame(WebSocketFrameHeader header, Buffer payload) {
         this(header, payload, Protocol.STOMP);
@@ -43,7 +44,8 @@ public record WebSocketFrame(
      * <p>The returned buffer owns independent storage. This method does not consume or release
      * the frame payload.</p>
      */
-    public Buffer encode() {
+    @Override
+    public Buffer toBuffer() {
         long payloadLength = header.getPayloadLength();
         if (payloadLength != payload.length()) {
             throw new WebSocketFrameException("Frame payload length mismatch: header=" + payloadLength + ", actual=" + payload.length());
