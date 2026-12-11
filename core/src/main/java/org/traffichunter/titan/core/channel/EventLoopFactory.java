@@ -29,6 +29,8 @@ public final class EventLoopFactory {
 
     private static final Logger log = LoggerFactory.getLogger(EventLoopFactory.class);
 
+    private EventLoopFactory() {}
+
     public static ChannelPrimaryIOEventLoop createPrimaryIOEventLoop() {
         return new ChannelPrimaryIOEventLoop();
     }
@@ -40,6 +42,4 @@ public final class EventLoopFactory {
     private static String nameEventLoop(int eventLoopNameCount) {
         return EventLoopConstants.SECONDARY_EVENT_LOOP_THREAD_NAME + "-" + eventLoopNameCount;
     }
-
-    private EventLoopFactory() {}
 }

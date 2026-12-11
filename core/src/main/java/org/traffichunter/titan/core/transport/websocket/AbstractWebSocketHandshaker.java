@@ -57,6 +57,7 @@ abstract class AbstractWebSocketHandshaker {
     abstract static class HttpUpgradeHandler extends ChannelDecoder {
 
         private static final Logger log = LoggerFactory.getLogger(HttpUpgradeHandler.class);
+
         private static final byte LF = '\n';
         private static final byte CR = '\r';
 

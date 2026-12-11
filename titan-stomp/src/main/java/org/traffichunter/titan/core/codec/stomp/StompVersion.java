@@ -41,7 +41,7 @@ public enum StompVersion {
     }
 
     public void validate(final String version) {
-        if(!this.version.equals(version)) {
+        if (!this.version.equals(version)) {
             throw new StompException("Version " + version + " does not match expected version " + this.version);
         }
     }

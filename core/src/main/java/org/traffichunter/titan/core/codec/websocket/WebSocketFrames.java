@@ -27,6 +27,9 @@ import java.nio.charset.StandardCharsets;
  */
 public final class WebSocketFrames {
 
+    private WebSocketFrames() {
+    }
+
     public static WebSocketFrame ping(
             Buffer payload,
             WebSocketSide side,
@@ -121,8 +124,5 @@ public final class WebSocketFrames {
         if (payload.length() > 125) {
             throw new WebSocketFrameException("Control frame payload must be at most 125 bytes");
         }
-    }
-
-    private WebSocketFrames() {
     }
 }

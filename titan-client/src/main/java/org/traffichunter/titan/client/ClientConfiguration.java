@@ -66,10 +66,6 @@ record ClientConfiguration(
     );
     static final ClientConfiguration DEFAULT = builder().build();
 
-    static Builder builder() {
-        return new Builder();
-    }
-
     /** Validates connection values after the record components have been initialized. */
     ClientConfiguration {
         if (host.isBlank()) {
@@ -87,6 +83,10 @@ record ClientConfiguration(
         if (webSocketPath != null) {
             webSocketPath = normalizeWebSocketPath(webSocketPath);
         }
+    }
+
+    static Builder builder() {
+        return new Builder();
     }
 
     private static String normalizeWebSocketPath(String path) {

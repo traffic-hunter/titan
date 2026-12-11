@@ -61,7 +61,7 @@ public class ChannelSecondaryIOEventLoop extends SingleThreadIOEventLoop {
             try {
                 if (key.isConnectable()) {
                     chain.processChannelConnecting(channel);
-                    if(channel.internal().finishConnect()) {
+                    if (channel.internal().finishConnect()) {
                         chain.processChannelAfterConnected(channel);
 
                         this.ioSelector()

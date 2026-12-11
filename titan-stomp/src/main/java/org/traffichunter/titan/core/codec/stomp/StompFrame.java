@@ -144,7 +144,7 @@ public final class StompFrame implements Frame, StompFrames {
 
     @Override
     public Buffer toBuffer() {
-        if(command == StompCommand.PING) {
+        if (command == StompCommand.PING) {
             return Buffer.heap().alloc(StompDelimiter.LF.getString());
         }
 
@@ -184,11 +184,11 @@ public final class StompFrame implements Frame, StompFrames {
         sb.append(StompDelimiter.CR.getCharacter()).append(StompDelimiter.LF.getCharacter());
 
         Set<Entry<Elements, String>> entries = headers.entrySet();
-        for(Entry<Elements, String> entry : entries) {
+        for (Entry<Elements, String> entry : entries) {
             sb.append(entry.getKey().getName().toLowerCase());
             sb.append(StompDelimiter.COLON.getCharacter());
 
-            if(entry.getKey() == Elements.PASSCODE) {
+            if (entry.getKey() == Elements.PASSCODE) {
                 sb.append("*****");
             } else {
                 sb.append(entry.getValue());
@@ -201,6 +201,95 @@ public final class StompFrame implements Frame, StompFrames {
 
         sb.append(StompDelimiter.NUL.getCharacter());
         return sb.toString();
+    }
+
+    public static StompFrame errorFrame(final String message, final String body) {
+        return errorFrame(StompHeaders.create(), message, body);
+    }
+
+    public static StompFrame errorFrame(final StompHeaders headers, final String message, final String body) {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        StompFrame errorFrame = new StompFrame(headers, StompCommand.ERROR, bytes);
+        errorFrame.addHeader(Elements.MESSAGE, message);
+        errorFrame.addHeader(Elements.CONTENT_LENGTH, String.valueOf(bytes.length));
+        errorFrame.addHeader(Elements.CONTENT_TYPE, MediaType.TEXT_PLAIN);
+
+        return errorFrame;
+    }
+
+    public static Buffer errorFrame(final String message) {
+        return Buffer.heap().alloc(message);
+    }
+
+    public static String formatString(final String message, final Object... obj) {
+        return MessageFormatter.basicArrayFormat(message, obj);
+    }
+
+    /**
+     * @deprecated Only the unused {@code StompFrameDispatchHandler} calls this, and it reads frames
+     * differently from {@link StompChannelDecoder}, which parses every frame on a connection.
+     */
+    @Deprecated(since = "0.9.3", forRemoval = true)
+    public static StompFrame doParse(final String stomp, final StompHeaders headers) {
+
+        int lastIdx = stomp.lastIndexOf(StompDelimiter.NUL.getCharacter());
+        if (lastIdx == -1) {
+            return StompFrame.ERR_STOMP_FRAME;
+        }
+
+        String frameData = stomp.substring(0, lastIdx);
+
+        String[] splitFrameData = frameData.split("\r\n");
+
+        if (splitFrameData.length == 0) {
+            return StompFrame.ERR_STOMP_FRAME;
+        }
+
+        StompCommand command = StompCommand.valueOf(splitFrameData[0].toUpperCase());
+
+        for (int i = 1; i < splitFrameData.length; i++) {
+            String splitFrameDatum = splitFrameData[i];
+
+            if (splitFrameDatum.isEmpty()) {
+                break;
+            }
+
+            int idx = splitFrameDatum.indexOf(":");
+            if (idx < 0) {
+                return StompFrame.ERR_STOMP_FRAME;
+            }
+
+            String key;
+            String value;
+            try {
+                key = StompHeaders.decode(splitFrameDatum.substring(0, idx), command);
+                value = StompHeaders.decode(splitFrameDatum.substring(idx + 1), command);
+            } catch (StompFrameException error) {
+                return StompFrame.ERR_STOMP_FRAME;
+            }
+
+            headers.put(Elements.convertToElements(key), value);
+        }
+
+        final byte[] body = splitFrameData[splitFrameData.length - 1].getBytes(StandardCharsets.UTF_8);
+        return StompFrame.create(headers, command, body);
+    }
+
+    private void logging(boolean isLogging, StringBuilder sb) {
+        String bodyText = new String(body, StandardCharsets.UTF_8);
+        if (isLogging && bodyText.length() >= 100) {
+            String pre = bodyText.substring(0, 30);
+            String post = bodyText.substring(bodyText.length() - 30);
+            sb.append(pre).append(".............").append(post);
+        } else {
+            sb.append(bodyText);
+        }
+    }
+
+    public interface AckMode {
+        String AUTO = "auto";
+        String CLIENT = "client";
+        String CLIENT_INDIVIDUAL = "client-individual";
     }
 
     public record HeartBeat(long x, long y) {
@@ -243,7 +332,7 @@ public final class StompFrame implements Frame, StompFrames {
         }
 
         public static long computePingClientToServer(final HeartBeat client, final HeartBeat server) {
-            if(client.x == 0 || server.y == 0) {
+            if (client.x == 0 || server.y == 0) {
                 return 0;
             }
 
@@ -251,100 +340,11 @@ public final class StompFrame implements Frame, StompFrames {
         }
 
         public static long computePongServerToClient(final HeartBeat client, final HeartBeat server) {
-            if(client.y == 0 || server.x == 0) {
+            if (client.y == 0 || server.x == 0) {
                 return 0;
             }
 
             return Math.max(client.y, server.x);
-        }
-    }
-
-    public static StompFrame errorFrame(final String message, final String body) {
-        return errorFrame(StompHeaders.create(), message, body);
-    }
-
-    public static StompFrame errorFrame(final StompHeaders headers, final String message, final String body) {
-        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-        StompFrame errorFrame = new StompFrame(headers, StompCommand.ERROR, bytes);
-        errorFrame.addHeader(Elements.MESSAGE, message);
-        errorFrame.addHeader(Elements.CONTENT_LENGTH, String.valueOf(bytes.length));
-        errorFrame.addHeader(Elements.CONTENT_TYPE, MediaType.TEXT_PLAIN);
-
-        return errorFrame;
-    }
-
-    public static Buffer errorFrame(final String message) {
-        return Buffer.heap().alloc(message);
-    }
-
-    public static String formatString(final String message, final Object... obj) {
-        return MessageFormatter.basicArrayFormat(message, obj);
-    }
-
-    /**
-     * @deprecated Only the unused {@code StompFrameDispatchHandler} calls this, and it reads frames
-     * differently from {@link StompChannelDecoder}, which parses every frame on a connection.
-     */
-    @Deprecated(since = "0.9.3", forRemoval = true)
-    public static StompFrame doParse(final String stomp, final StompHeaders headers) {
-
-        int lastIdx = stomp.lastIndexOf(StompDelimiter.NUL.getCharacter());
-        if(lastIdx == -1) {
-            return StompFrame.ERR_STOMP_FRAME;
-        }
-
-        String frameData = stomp.substring(0, lastIdx);
-
-        String[] splitFrameData = frameData.split("\r\n");
-
-        if(splitFrameData.length == 0) {
-            return StompFrame.ERR_STOMP_FRAME;
-        }
-
-        StompCommand command = StompCommand.valueOf(splitFrameData[0].toUpperCase());
-
-        for(int i = 1; i < splitFrameData.length; i++) {
-            String splitFrameDatum = splitFrameData[i];
-
-            if(splitFrameDatum.isEmpty()) {
-                break;
-            }
-
-            int idx = splitFrameDatum.indexOf(":");
-            if(idx < 0) {
-                return StompFrame.ERR_STOMP_FRAME;
-            }
-
-            String key;
-            String value;
-            try {
-                key = StompHeaders.decode(splitFrameDatum.substring(0, idx), command);
-                value = StompHeaders.decode(splitFrameDatum.substring(idx + 1), command);
-            } catch (StompFrameException error) {
-                return StompFrame.ERR_STOMP_FRAME;
-            }
-
-            headers.put(Elements.convertToElements(key), value);
-        }
-
-        final byte[] body = splitFrameData[splitFrameData.length - 1].getBytes(StandardCharsets.UTF_8);
-        return StompFrame.create(headers, command, body);
-    }
-
-    public interface AckMode {
-        String AUTO = "auto";
-        String CLIENT = "client";
-        String CLIENT_INDIVIDUAL = "client-individual";
-    }
-
-    private void logging(boolean isLogging, StringBuilder sb) {
-        String bodyText = new String(body, StandardCharsets.UTF_8);
-        if (isLogging && bodyText.length() >= 100) {
-            String pre = bodyText.substring(0, 30);
-            String post = bodyText.substring(bodyText.length() - 30);
-            sb.append(pre).append(".............").append(post);
-        } else {
-            sb.append(bodyText);
         }
     }
 

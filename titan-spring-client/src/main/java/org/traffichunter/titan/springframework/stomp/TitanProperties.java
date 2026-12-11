@@ -229,6 +229,26 @@ public final class TitanProperties {
         return ssl;
     }
 
+    public StompSessionOption toStompSessionOption() {
+        return StompSessionOption.builder()
+                .version(StompVersion.STOMP_1_2)
+                .login(getLogin())
+                .passcode(getPasscode())
+                .virtualHost(getVirtualHost())
+                .heartbeatX(getHeartbeatX())
+                .heartbeatY(getHeartbeatY())
+                .maxFrameLength(getMaxFrameLength())
+                .autoComputeContentLength(isAutoComputeContentLength())
+                .useStompFrame(isUseStompFrame())
+                .bypassHostHeader(isBypassHostHeader())
+                .build();
+    }
+
+    public enum Transport {
+        TCP,
+        WEBSOCKET,
+    }
+
     /**
      * References TLS material managed by Spring Boot's SSL bundle infrastructure.
      */
@@ -253,25 +273,5 @@ public final class TitanProperties {
         public void setVerifyHostname(boolean verifyHostname) {
             this.verifyHostname = verifyHostname;
         }
-    }
-
-    public enum Transport {
-        TCP,
-        WEBSOCKET,
-    }
-
-    public StompSessionOption toStompSessionOption() {
-        return StompSessionOption.builder()
-                .version(StompVersion.STOMP_1_2)
-                .login(getLogin())
-                .passcode(getPasscode())
-                .virtualHost(getVirtualHost())
-                .heartbeatX(getHeartbeatX())
-                .heartbeatY(getHeartbeatY())
-                .maxFrameLength(getMaxFrameLength())
-                .autoComputeContentLength(isAutoComputeContentLength())
-                .useStompFrame(isUseStompFrame())
-                .bypassHostHeader(isBypassHostHeader())
-                .build();
     }
 }

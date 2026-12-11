@@ -16,7 +16,6 @@
 package org.traffichunter.titan.core.channel;
 
 import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.core.channel.IOEventLoop;
 import org.traffichunter.titan.core.channel.NetChannel.Internal;
 import org.mockito.ArgumentCaptor;
 import org.traffichunter.titan.core.channel.websocket.WebSocketChannel;

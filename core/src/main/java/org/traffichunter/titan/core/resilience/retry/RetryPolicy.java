@@ -27,6 +27,11 @@ import java.time.Duration;
  */
 public interface RetryPolicy {
 
+    /**
+     * Sentinel value for policies that never stop by attempt count.
+     */
+    int UNLIMITED_ATTEMPTS = -1;
+
     static void validateMaxAttempts(int maxAttempts) {
         if (maxAttempts == RetryPolicy.UNLIMITED_ATTEMPTS || maxAttempts > 0) {
             return;
@@ -39,11 +44,6 @@ public interface RetryPolicy {
             throw new IllegalArgumentException("delay must be positive");
         }
     }
-
-    /**
-     * Sentinel value for policies that never stop by attempt count.
-     */
-    int UNLIMITED_ATTEMPTS = -1;
 
     /**
      * Creates a policy that uses the same delay for every attempt.

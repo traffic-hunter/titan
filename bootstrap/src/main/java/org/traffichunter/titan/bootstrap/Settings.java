@@ -48,10 +48,6 @@ public record Settings(
             OtelSettings otel
     ) {
 
-        public static MonitorSettings disabled() {
-            return new MonitorSettings(false, "127.0.0.1", 7777, "", 8);
-        }
-
         public MonitorSettings(
                 boolean enabled,
                 @Nullable String host,
@@ -76,6 +72,10 @@ public record Settings(
             this.token = token == null ? "" : token;
             this.threadPoolSize = threadPoolSize <= 0 ? 8 : threadPoolSize;
             this.otel = otel == null ? OtelSettings.disabled() : otel;
+        }
+
+        public static MonitorSettings disabled() {
+            return new MonitorSettings(false, "127.0.0.1", 7777, "", 8);
         }
     }
 
@@ -102,19 +102,19 @@ public record Settings(
             QueueFlowControlSettings queue
     ) {
 
-        public static FlowControlSettings disabled() {
-            return new FlowControlSettings(
-                    HeapFlowControlSettings.defaults(),
-                    QueueFlowControlSettings.defaults()
-            );
-        }
-
         public FlowControlSettings(
                 @Nullable HeapFlowControlSettings heap,
                 @Nullable QueueFlowControlSettings queue
         ) {
             this.heap = heap == null ? HeapFlowControlSettings.defaults() : heap;
             this.queue = queue == null ? QueueFlowControlSettings.defaults() : queue;
+        }
+
+        public static FlowControlSettings disabled() {
+            return new FlowControlSettings(
+                    HeapFlowControlSettings.defaults(),
+                    QueueFlowControlSettings.defaults()
+            );
         }
     }
 
@@ -128,14 +128,6 @@ public record Settings(
         private static final long DEFAULT_MAX_PENDING_BYTES = 64L * 1024 * 1024;
         private static final long DEFAULT_RESUME_PENDING_BYTES = 48L * 1024 * 1024;
 
-        public static QueueFlowControlSettings defaults() {
-            return new QueueFlowControlSettings(
-                    false,
-                    DEFAULT_MAX_PENDING_BYTES,
-                    DEFAULT_RESUME_PENDING_BYTES
-            );
-        }
-
         public QueueFlowControlSettings {
             if (maxPendingBytes <= 0) {
                 throw new IllegalArgumentException("Queue max pending bytes must be greater than zero");
@@ -145,6 +137,14 @@ public record Settings(
                         "Queue resume pending bytes must be at least zero and lower than max pending bytes"
                 );
             }
+        }
+
+        public static QueueFlowControlSettings defaults() {
+            return new QueueFlowControlSettings(
+                    false,
+                    DEFAULT_MAX_PENDING_BYTES,
+                    DEFAULT_RESUME_PENDING_BYTES
+            );
         }
     }
 
@@ -158,14 +158,6 @@ public record Settings(
         private static final double DEFAULT_HIGH_WATERMARK = 0.90;
         private static final double DEFAULT_LOW_WATERMARK = 0.70;
 
-        public static HeapFlowControlSettings defaults() {
-            return new HeapFlowControlSettings(
-                    false,
-                    DEFAULT_HIGH_WATERMARK,
-                    DEFAULT_LOW_WATERMARK
-            );
-        }
-
         public HeapFlowControlSettings {
             if (highWatermark <= 0.0 || highWatermark > 1.0) {
                 throw new IllegalArgumentException("Heap high watermark must be greater than 0 and at most 1");
@@ -173,6 +165,14 @@ public record Settings(
             if (lowWatermark < 0.0 || lowWatermark >= highWatermark) {
                 throw new IllegalArgumentException("Heap low watermark must be at least 0 and lower than high watermark");
             }
+        }
+
+        public static HeapFlowControlSettings defaults() {
+            return new HeapFlowControlSettings(
+                    false,
+                    DEFAULT_HIGH_WATERMARK,
+                    DEFAULT_LOW_WATERMARK
+            );
         }
     }
 }

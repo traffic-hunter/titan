@@ -30,6 +30,8 @@ import java.util.concurrent.Callable;
  */
 final class ChannelIO {
 
+    private ChannelIO() { }
+
     static ChannelPromise disconnect(NetChannel channel) {
         return execute(channel, channel::close);
     }
@@ -176,6 +178,4 @@ final class ChannelIO {
         }
         return result;
     }
-
-    private ChannelIO() { }
 }

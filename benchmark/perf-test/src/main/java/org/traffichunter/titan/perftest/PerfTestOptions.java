@@ -47,71 +47,6 @@ record PerfTestOptions(
 
     private static final String DEFAULT_WEBSOCKET_PATH = "/stomp";
 
-    /** How the runner reaches the broker. */
-    enum Transport {
-        TCP,
-        WEBSOCKET;
-
-        static Transport parse(String value) {
-            return switch (value.toLowerCase(Locale.ROOT).trim()) {
-                case "tcp" -> TCP;
-                case "websocket", "ws" -> WEBSOCKET;
-                default -> throw new IllegalArgumentException("Invalid transport: " + value);
-            };
-        }
-
-        String label() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
-    /**
-     * What a completed send tells the runner.
-     *
-     * <p>{@link #RECEIPT} waits for the broker's RECEIPT, so a completed send means the message was
-     * accepted. {@link #WRITE} returns once the local write was submitted, which says nothing about
-     * the broker and is kept only to compare publish rates.</p>
-     */
-    enum SendMode {
-        RECEIPT,
-        WRITE;
-
-        static SendMode parse(String value) {
-            return switch (value.toLowerCase(Locale.ROOT).trim()) {
-                case "receipt" -> RECEIPT;
-                case "write" -> WRITE;
-                default -> throw new IllegalArgumentException("Invalid send mode: " + value);
-            };
-        }
-
-        String label() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
-    /**
-     * The server path this run is aimed at.
-     *
-     * <p>The runner cannot tell the two apart over STOMP. The label is carried into the report so a
-     * result is never read as evidence about the path the fixture was not running.</p>
-     */
-    enum DispatchPath {
-        DISPATCH,
-        DIRECT;
-
-        static DispatchPath parse(String value) {
-            return switch (value.toLowerCase(Locale.ROOT).trim()) {
-                case "dispatch" -> DISPATCH;
-                case "direct" -> DIRECT;
-                default -> throw new IllegalArgumentException("Invalid path label: " + value);
-            };
-        }
-
-        String label() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
     static PerfTestOptions parse(String[] arguments) {
         String host = null;
         int port = 0;
@@ -227,6 +162,71 @@ record PerfTestOptions(
             return parsed;
         } catch (NumberFormatException error) {
             throw new IllegalArgumentException("Invalid " + name + ": " + value, error);
+        }
+    }
+
+    /** How the runner reaches the broker. */
+    enum Transport {
+        TCP,
+        WEBSOCKET;
+
+        static Transport parse(String value) {
+            return switch (value.toLowerCase(Locale.ROOT).trim()) {
+                case "tcp" -> TCP;
+                case "websocket", "ws" -> WEBSOCKET;
+                default -> throw new IllegalArgumentException("Invalid transport: " + value);
+            };
+        }
+
+        String label() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * What a completed send tells the runner.
+     *
+     * <p>{@link #RECEIPT} waits for the broker's RECEIPT, so a completed send means the message was
+     * accepted. {@link #WRITE} returns once the local write was submitted, which says nothing about
+     * the broker and is kept only to compare publish rates.</p>
+     */
+    enum SendMode {
+        RECEIPT,
+        WRITE;
+
+        static SendMode parse(String value) {
+            return switch (value.toLowerCase(Locale.ROOT).trim()) {
+                case "receipt" -> RECEIPT;
+                case "write" -> WRITE;
+                default -> throw new IllegalArgumentException("Invalid send mode: " + value);
+            };
+        }
+
+        String label() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * The server path this run is aimed at.
+     *
+     * <p>The runner cannot tell the two apart over STOMP. The label is carried into the report so a
+     * result is never read as evidence about the path the fixture was not running.</p>
+     */
+    enum DispatchPath {
+        DISPATCH,
+        DIRECT;
+
+        static DispatchPath parse(String value) {
+            return switch (value.toLowerCase(Locale.ROOT).trim()) {
+                case "dispatch" -> DISPATCH;
+                case "direct" -> DIRECT;
+                default -> throw new IllegalArgumentException("Invalid path label: " + value);
+            };
+        }
+
+        String label() {
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 }

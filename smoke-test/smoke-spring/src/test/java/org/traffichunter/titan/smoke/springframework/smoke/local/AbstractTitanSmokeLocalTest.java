@@ -188,10 +188,6 @@ public abstract class AbstractTitanSmokeLocalTest {
         return new Subscribed(subscriptionId.get(), received);
     }
 
-    /** A live subscription: what the client called it, and what it has delivered. */
-    private record Subscribed(String id, BlockingQueue<String> received) {
-    }
-
     private void sendEventually(String destination, String payload) {
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
@@ -225,5 +221,9 @@ public abstract class AbstractTitanSmokeLocalTest {
 
     private static String body(StompFrames frame) {
         return new String(frame.body(), StandardCharsets.UTF_8);
+    }
+
+    /** A live subscription: what the client called it, and what it has delivered. */
+    private record Subscribed(String id, BlockingQueue<String> received) {
     }
 }

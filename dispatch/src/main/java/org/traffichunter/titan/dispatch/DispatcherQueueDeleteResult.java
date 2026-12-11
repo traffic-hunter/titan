@@ -25,6 +25,13 @@ public record DispatcherQueueDeleteResult(
     }
 
     /**
+     * Returns whether the deletion request removed a queue.
+     */
+    public boolean isDeleted() {
+        return status == Status.DELETED;
+    }
+
+    /**
      * Outcome of a delete. Management APIs map it to their own responses.
      */
     public enum Status {
@@ -40,12 +47,5 @@ public record DispatcherQueueDeleteResult(
          * The queue still contains messages and force deletion was not allowed.
          */
         NOT_EMPTY
-    }
-
-    /**
-     * Returns whether the deletion request removed a queue.
-     */
-    public boolean isDeleted() {
-        return status == Status.DELETED;
     }
 }

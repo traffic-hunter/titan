@@ -52,7 +52,7 @@ public final class Transaction {
     }
 
     public synchronized void addFrame(final StompFrame frame) {
-        if(frames.size() > DEFAULT_TX_SIZE) {
+        if (frames.size() > DEFAULT_TX_SIZE) {
             return;
         }
 

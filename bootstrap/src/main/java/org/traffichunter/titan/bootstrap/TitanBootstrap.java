@@ -17,7 +17,6 @@ package org.traffichunter.titan.bootstrap;
 
 import java.lang.reflect.Constructor;
 import java.time.Duration;
-import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Configurations.Property;
@@ -54,7 +53,7 @@ public final class TitanBootstrap {
     private void run() {
 
         final boolean isStarted = BOOT_STATE.start();
-        if(!isStarted) {
+        if (!isStarted) {
             log.error("Failed to start titan");
             return;
         }
@@ -83,26 +82,6 @@ public final class TitanBootstrap {
         new TitanBootstrap(env).run();
     }
 
-    private static class StartUp extends StopWatch {
-
-        public StartUp() {
-            super();
-        }
-
-        @Override
-        public Duration getUpTime() {
-            return Duration.between(getStartTime(), getEndTime());
-        }
-
-        public long toMillis() {
-            return getUpTime().toMillis();
-        }
-
-        public long toSeconds() {
-            return getUpTime().toSeconds();
-        }
-    }
-
     /**
      * Loads the core application without creating a compile-time dependency
      * from bootstrap back into the core runtime module.
@@ -126,6 +105,26 @@ public final class TitanBootstrap {
     public interface ApplicationStarter {
 
         void start(Settings settings);
+    }
+
+    private static class StartUp extends StopWatch {
+
+        public StartUp() {
+            super();
+        }
+
+        @Override
+        public Duration getUpTime() {
+            return Duration.between(getStartTime(), getEndTime());
+        }
+
+        public long toMillis() {
+            return getUpTime().toMillis();
+        }
+
+        public long toSeconds() {
+            return getUpTime().toSeconds();
+        }
     }
 
     static class BootstrapException extends RuntimeException {

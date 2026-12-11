@@ -35,6 +35,8 @@ public final class Json {
 
     private static final JsonMapper mapper = new JsonMapper();
 
+    private Json() {}
+
     /**
      * Serializes an object to a JSON string.
      */
@@ -94,6 +96,4 @@ public final class Json {
             return null;
         }
     }
-
-    private Json() {}
 }

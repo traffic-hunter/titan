@@ -77,7 +77,7 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
 
     /** Escapes one header name or value for the wire. */
     public static String encode(@Nullable final String value, final StompCommand command) {
-        if(value == null) {
+        if (value == null) {
             return "";
         }
 
@@ -96,7 +96,7 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
         }
 
         StringBuilder sb = new StringBuilder(value.length());
-        for(int i = 0; i < value.length(); i++) {
+        for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             switch (c) {
                 case ESCAPE -> sb.append(ESCAPE).append(ESCAPE);
@@ -129,16 +129,16 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
         }
 
         StringBuilder sb = new StringBuilder(value.length());
-        for(int i = 0; i < value.length();) {
+        for (int i = 0; i < value.length();) {
             char c = value.charAt(i);
 
-            if(c != ESCAPE) {
+            if (c != ESCAPE) {
                 sb.append(c);
                 i++;
                 continue;
             }
 
-            if(i + 1 >= value.length()) {
+            if (i + 1 >= value.length()) {
                 throw new StompFrameException("Illegal trailing escape in header: " + value);
             }
 
@@ -209,6 +209,17 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
         return new StompHeaders(new HashMap<>(), "stomp", "1.2");
     }
 
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("StompHeaders{ ");
+        for (Entry<Elements, String> entry : map.entrySet()) {
+            sb.append(entry.getKey()).append(" : ").append(entry.getValue()).append(", ");
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
     public enum Elements {
         ACCEPT_VERSION("accept-version"),
         HOST("host"),
@@ -260,16 +271,5 @@ public final class StompHeaders extends Headers<StompHeaders.Elements, String, S
 
             return Collections.unmodifiableMap(map);
         }
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("StompHeaders{ ");
-        for(Entry<Elements, String> entry : map.entrySet()) {
-            sb.append(entry.getKey()).append(" : ").append(entry.getValue()).append(", ");
-        }
-        sb.append("}");
-        return sb.toString();
     }
 }

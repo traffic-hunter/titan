@@ -32,6 +32,8 @@ public final class TitanSpringMessageAdapter {
 
     public static final String HDR_STOMP_FRAME = "titan.stomp.frame";
 
+    private TitanSpringMessageAdapter() { }
+
     public static Message<byte[]> from(StompFrames frame) {
         MessageBuilder<byte[]> builder = MessageBuilder.withPayload(frame.body());
 
@@ -41,6 +43,4 @@ public final class TitanSpringMessageAdapter {
         builder.setHeader(HDR_STOMP_FRAME, frame);
         return builder.build();
     }
-
-    private TitanSpringMessageAdapter() { }
 }

@@ -70,7 +70,7 @@ public class LineFrameChannelDecoder extends ChannelDecoder {
     private @Nullable Buffer decode0(Buffer buffer) {
         final int eol = findEol(buffer);
         int length = eol - buffer.byteBuf().readerIndex();
-        if(!reSync) {
+        if (!reSync) {
             if (eol < 0) {
                 length = buffer.length();
                 if (length > maxLength) {
@@ -98,7 +98,7 @@ public class LineFrameChannelDecoder extends ChannelDecoder {
 
             return frame;
         } else {
-            if(eol < 0) {
+            if (eol < 0) {
                 buffer.byteBuf().readerIndex(buffer.byteBuf().writerIndex());
                 return null;
             }
@@ -119,8 +119,8 @@ public class LineFrameChannelDecoder extends ChannelDecoder {
         final int readIdx = buffer.byteBuf().readerIndex();
 
         int idx = buffer.indexOf(readIdx, readIdx + totalLength, LF);
-        if(idx >= 0) {
-            if(idx > 0 && buffer.getByte(idx - 1) == CR) {
+        if (idx >= 0) {
+            if (idx > 0 && buffer.getByte(idx - 1) == CR) {
                 idx--;
             }
             return idx;

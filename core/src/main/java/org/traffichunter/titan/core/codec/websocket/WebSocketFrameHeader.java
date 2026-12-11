@@ -119,36 +119,6 @@ public class WebSocketFrameHeader {
         return masked;
     }
 
-    public enum OpCode {
-        CONTINUATION(0),
-        TEXT(1),
-        BINARY(2),
-        CLOSE(8),
-        PING(9),
-        PONG(10),
-        ;
-
-        private final int code;
-
-        OpCode(int code) {
-            this.code = code;
-        }
-
-        public static OpCode of(int code) {
-            for (OpCode opCode : values()) {
-                if (opCode.code == code) {
-                    return opCode;
-                }
-            }
-
-            throw new WebSocketFrameException("Unknown opcode: " + code);
-        }
-
-        public int code() {
-            return code;
-        }
-    }
-
     public boolean isPayloadEmpty() {
         return payloadLength == 0;
     }
@@ -189,6 +159,36 @@ public class WebSocketFrameHeader {
     private static byte maskByte(int maskingKey, int index) {
         int shift = 24 - ((index % 4) * 8);
         return (byte) ((maskingKey >> shift) & 0xFF);
+    }
+
+    public enum OpCode {
+        CONTINUATION(0),
+        TEXT(1),
+        BINARY(2),
+        CLOSE(8),
+        PING(9),
+        PONG(10),
+        ;
+
+        private final int code;
+
+        OpCode(int code) {
+            this.code = code;
+        }
+
+        public static OpCode of(int code) {
+            for (OpCode opCode : values()) {
+                if (opCode.code == code) {
+                    return opCode;
+                }
+            }
+
+            throw new WebSocketFrameException("Unknown opcode: " + code);
+        }
+
+        public int code() {
+            return code;
+        }
     }
 
     public static class Builder {

@@ -125,9 +125,9 @@ public record EventLoopGroups(
      * @throws java.util.NoSuchElementException if a server channel is registered with a client-only group
      */
     public void register(Channel channel) {
-        if(channel instanceof NetChannel netChannel) {
+        if (channel instanceof NetChannel netChannel) {
             secondaryGroup.register(netChannel);
-        } else if(channel instanceof NetServerChannel serverChannel) {
+        } else if (channel instanceof NetServerChannel serverChannel) {
             primaryGroup.register(serverChannel);
         }
     }
