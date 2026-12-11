@@ -92,7 +92,7 @@ public final class WebSocketChannel implements NetChannel {
     }
 
     public ChannelPromise writeAndFlush(WebSocketFrame frame) {
-        Buffer encoded = frame.encode();
+        Buffer encoded = frame.toBuffer();
         IOEventLoop eventLoop = eventLoop();
         if (!eventLoop.inEventLoop()) {
             ChannelPromise result = ChannelPromise.newPromise(eventLoop, delegate);

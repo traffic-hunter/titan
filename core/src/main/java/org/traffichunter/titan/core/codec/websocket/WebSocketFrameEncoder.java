@@ -48,7 +48,7 @@ public class WebSocketFrameEncoder extends ChannelEncoder {
     protected @Nullable Buffer encode(NetChannel channel, Buffer buffer) {
         try {
             WebSocketFrame websocketFrame = parser.parse(buffer);
-            return websocketFrame.encode();
+            return websocketFrame.toBuffer();
         } catch (WebSocketFrameException e) {
             log.warn("Rejected invalid websocket frame. reason={}", e.getMessage());
             channel.close();

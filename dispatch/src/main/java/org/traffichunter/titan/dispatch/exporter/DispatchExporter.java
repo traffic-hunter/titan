@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.buffer.Buffer;
-import org.traffichunter.titan.core.util.Frame;
+import org.traffichunter.titan.core.codec.frame.Frame;
 
 /**
  * Writes a fanout payload to subscribed clients using their protocol.
@@ -47,7 +47,7 @@ public interface DispatchExporter {
 
     String name();
 
-    default CompletionStage<@Nullable Void> export(String group, Destination destination, Frame<?, ?> payload) {
+    default CompletionStage<@Nullable Void> export(String group, Destination destination, Frame payload) {
         return exportOwned(group, destination, payload.toBuffer());
     }
 

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.traffichunter.titan.core.codec.frame.Frame;
 import org.traffichunter.titan.core.util.Protocol;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
@@ -23,11 +24,11 @@ import static org.traffichunter.titan.core.codec.websocket.WebSocketFrameHeader.
 /**
  * @author yun
  */
-public record WebSocketFrame(
-        WebSocketFrameHeader header,
-        Buffer payload,
-        Protocol subProtocol
-) {
+public class WebSocketFrame implements Frame {
+
+    private final WebSocketFrameHeader header;
+    private final Buffer payload;
+    private final Protocol subProtocol;
 
     public WebSocketFrame(WebSocketFrameHeader header, Buffer payload) {
         this(header, payload, Protocol.STOMP);
@@ -37,13 +38,32 @@ public record WebSocketFrame(
         this(header, payload, Protocol.subProtocol(subProtocol));
     }
 
+    public WebSocketFrame(WebSocketFrameHeader header, Buffer payload, Protocol subProtocol) {
+        this.header = header;
+        this.payload = payload;
+        this.subProtocol = subProtocol;
+    }
+
+    public WebSocketFrameHeader header() {
+        return header;
+    }
+
+    public Buffer payload() {
+        return payload;
+    }
+
+    public Protocol subProtocol() {
+        return subProtocol;
+    }
+
     /**
      * Encodes this frame into the RFC 6455 wire representation.
      *
      * <p>The returned buffer owns independent storage. This method does not consume or release
      * the frame payload.</p>
      */
-    public Buffer encode() {
+    @Override
+    public Buffer toBuffer() {
         long payloadLength = header.getPayloadLength();
         if (payloadLength != payload.length()) {
             throw new WebSocketFrameException("Frame payload length mismatch: header=" + payloadLength + ", actual=" + payload.length());
@@ -92,5 +112,14 @@ public record WebSocketFrame(
 
     public boolean isDataFrame() {
         return isDataFrame(header.getOpCode());
+    }
+
+    @Override
+    public String toString() {
+        return "WebSocketFrame{opCode=" + header.getOpCode()
+                + ", fin=" + header.isFin()
+                + ", masked=" + header.isMasked()
+                + ", payloadLength=" + header.getPayloadLength()
+                + ", subProtocol=" + subProtocol + "}";
     }
 }

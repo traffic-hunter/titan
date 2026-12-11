@@ -36,7 +36,7 @@ class WebSocketFrameTest {
                 .build();
         WebSocketFrame frame = new WebSocketFrame(header, payload);
 
-        Buffer encoded = frame.encode();
+        Buffer encoded = frame.toBuffer();
 
         assertThat(encoded.getBytes()).containsExactly((byte) 0x81, 0x02, 'O', 'K');
         assertThat(payload.toString()).isEqualTo("OK");
@@ -55,7 +55,7 @@ class WebSocketFrameTest {
                 .build();
         WebSocketFrame frame = new WebSocketFrame(header, payload);
 
-        Buffer encoded = frame.encode();
+        Buffer encoded = frame.toBuffer();
 
         assertThat(encoded.getBytes()).containsExactly(
                 (byte) 0x81,
@@ -82,7 +82,7 @@ class WebSocketFrameTest {
                 .build();
         WebSocketFrame frame = new WebSocketFrame(header, payload);
 
-        assertThatThrownBy(frame::encode)
+        assertThatThrownBy(frame::toBuffer)
                 .isInstanceOf(WebSocketFrameException.class)
                 .hasMessageContaining("payload length mismatch");
 

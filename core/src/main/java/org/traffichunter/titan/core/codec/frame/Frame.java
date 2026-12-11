@@ -13,19 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.util;
+package org.traffichunter.titan.core.codec.frame;
 
-import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
 /**
+ * A protocol frame that can be written to the wire.
+ *
  * @author yungwang-o
  */
-public interface Frame<K, V> {
+public interface Frame {
 
-    void addHeader(K key, V value);
-
-    @Nullable V getHeader(K key);
-
+    /**
+     * Encodes this frame into a new buffer owned by the caller.
+     */
     Buffer toBuffer();
 }
