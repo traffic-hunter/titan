@@ -19,7 +19,6 @@ import org.traffichunter.titan.core.util.concurrent.ThreadSafe;
 
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**

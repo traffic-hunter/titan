@@ -47,11 +47,11 @@ public class ChannelPrimaryIOEventLoop extends SingleThreadIOEventLoop {
             SelectionKey key = iter.next();
             iter.remove();
 
-            if(!key.isValid()) {
+            if (!key.isValid()) {
                 continue;
             }
 
-            if(key.isAcceptable()) {
+            if (key.isAcceptable()) {
                 try {
                     NetServerChannel serverChannel = (NetServerChannel) key.attachment();
                     NetChannel channel;
@@ -59,7 +59,7 @@ public class ChannelPrimaryIOEventLoop extends SingleThreadIOEventLoop {
                         // The server acceptor initializes the child and assigns its secondary I/O loop.
                         ((AbstractChannel) channel).accept(channel);
 
-                        if(log.isDebugEnabled()) {
+                        if (log.isDebugEnabled()) {
                             log.debug("Accepted connection from {}", channel.remoteAddress());
                         }
                     }

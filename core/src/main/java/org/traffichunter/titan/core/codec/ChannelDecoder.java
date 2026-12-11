@@ -47,7 +47,7 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
             isExpanding = true;
             return newBuffer;
         } finally {
-            if(!isExpanding) {
+            if (!isExpanding) {
                 newBuffer.release();
             }
             mergeBuffer.release();
@@ -59,7 +59,7 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
 
     @Override
     public void sparkChannelRead(NetChannel channel, Buffer buffer, ChannelInBoundHandlerChain chain) {
-        if(mergeBuffer == null) {
+        if (mergeBuffer == null) {
             mergeBuffer = buffer;
         } else {
             mergeBuffer = MERGE_BUFFER.merge(mergeBuffer, buffer);

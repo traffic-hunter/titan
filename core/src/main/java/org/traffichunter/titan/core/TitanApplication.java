@@ -57,7 +57,7 @@ public class TitanApplication implements ApplicationStarter {
     private final AtomicReference<Status> lifeCycle = new AtomicReference<>(Status.INITIALIZING);
 
     static {
-        if(!SHUTDOWN_HOOK.isEnabled()) {
+        if (!SHUTDOWN_HOOK.isEnabled()) {
             SHUTDOWN_HOOK.enableShutdownHook();
         }
     }

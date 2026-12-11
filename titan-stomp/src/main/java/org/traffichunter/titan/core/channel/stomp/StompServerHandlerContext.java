@@ -72,7 +72,7 @@ public final class StompServerHandlerContext {
 
     public void receipt(StompFrame frame, StompClientChannel connection) {
         String receipt = frame.getHeader(Elements.RECEIPT);
-        if(receipt != null) {
+        if (receipt != null) {
             StompFrame receiptFrame = create(StompHeaders.create(), StompCommand.RECEIPT);
             receiptFrame.addHeader(Elements.RECEIPT_ID, receipt);
 

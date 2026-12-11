@@ -68,7 +68,7 @@ public class PromiseImpl<C> implements Promise<C> {
 
     @Override
     public void run() {
-        if(!executor.inEventLoop()) {
+        if (!executor.inEventLoop()) {
             return;
         }
 
@@ -89,7 +89,7 @@ public class PromiseImpl<C> implements Promise<C> {
         synchronized (this) {
             listeners.add(listener);
         }
-        if(isDone()) {
+        if (isDone()) {
             notifyListeners();
         }
         return this;
@@ -179,9 +179,9 @@ public class PromiseImpl<C> implements Promise<C> {
     @Override
     public Promise<C> onFailure(Consumer<? super Throwable> failure) {
         addListener(promise -> {
-            if(promise.isFailed()) {
+            if (promise.isFailed()) {
                 Throwable error = promise.error();
-                if(error != null) {
+                if (error != null) {
                     failure.accept(error);
                 }
             }
@@ -203,10 +203,10 @@ public class PromiseImpl<C> implements Promise<C> {
     @Override
     public boolean cancel(final boolean mayInterruptIfRunning) {
         synchronized (this) {
-            if(isCancelled) {
+            if (isCancelled) {
                 return true;
             }
-            if(isDone()) {
+            if (isDone()) {
                 return false;
             }
 
@@ -214,7 +214,7 @@ public class PromiseImpl<C> implements Promise<C> {
             error = new CancellationException("Cancelled result");
             isCompleted = true;
 
-            if(waiter > 0) {
+            if (waiter > 0) {
                 notifyAll();
             }
         }
@@ -241,10 +241,10 @@ public class PromiseImpl<C> implements Promise<C> {
     @Override
     public @Nullable C get() throws InterruptedException, ExecutionException {
         await();
-        if(error == null) {
+        if (error == null) {
             return result;
         }
-        if(error instanceof CancellationException) {
+        if (error instanceof CancellationException) {
             throw (CancellationException) error;
         }
 
@@ -255,13 +255,13 @@ public class PromiseImpl<C> implements Promise<C> {
     public @Nullable C get(final long timeout, final TimeUnit unit)
             throws InterruptedException, ExecutionException, TimeoutException {
 
-        if(!await(timeout, unit).isDone()) {
+        if (!await(timeout, unit).isDone()) {
             throw new TimeoutException("Timed out waiting for " + timeout + " " + unit);
         }
-        if(error == null) {
+        if (error == null) {
             return result;
         }
-        if(error instanceof CancellationException) {
+        if (error instanceof CancellationException) {
             throw (CancellationException) error;
         }
 
@@ -275,10 +275,10 @@ public class PromiseImpl<C> implements Promise<C> {
 
     @Override
     public Promise<C> await() throws InterruptedException {
-        if(isDone()) {
+        if (isDone()) {
             return this;
         }
-        if(Thread.interrupted()) {
+        if (Thread.interrupted()) {
             throw new InterruptedException();
         }
 
@@ -300,10 +300,10 @@ public class PromiseImpl<C> implements Promise<C> {
     public Promise<C> await(final long timeout, final TimeUnit timeUnit) throws InterruptedException {
         Assert.check(timeout >= 0, () -> new PromiseException("Timeout more than or equals 0"));
 
-        if(isDone()) {
+        if (isDone()) {
             return this;
         }
-        if(Thread.interrupted()) {
+        if (Thread.interrupted()) {
             throw new InterruptedException("Interrupted while waiting for");
         }
 
@@ -342,7 +342,7 @@ public class PromiseImpl<C> implements Promise<C> {
     @Override
     public boolean tryComplete(@Nullable final C result, @Nullable final Throwable error) {
         synchronized (this) {
-            if(isDone()) {
+            if (isDone()) {
                 return false;
             }
 
@@ -350,7 +350,7 @@ public class PromiseImpl<C> implements Promise<C> {
             this.error = error;
             this.isCompleted = true;
 
-            if(waiter > 0) {
+            if (waiter > 0) {
                 notifyAll();
             }
         }
@@ -366,7 +366,7 @@ public class PromiseImpl<C> implements Promise<C> {
             }
         }
 
-        if(!executor.inEventLoop()) {
+        if (!executor.inEventLoop()) {
             try {
                 executor.execute(this::notifyListeners);
             } catch (RejectedExecutionException error) {
@@ -378,14 +378,14 @@ public class PromiseImpl<C> implements Promise<C> {
         List<AsyncListener<C>> listeners;
 
         synchronized (this) {
-            if(this.listeners.isEmpty()) {
+            if (this.listeners.isEmpty()) {
                 return;
             }
             listeners = this.listeners;
             this.listeners = new ArrayList<>();
         }
         while (true) {
-            for(AsyncListener<C> listener : listeners) {
+            for (AsyncListener<C> listener : listeners) {
                 try {
                     listener.onComplete(this);
                 } catch (Exception e) {

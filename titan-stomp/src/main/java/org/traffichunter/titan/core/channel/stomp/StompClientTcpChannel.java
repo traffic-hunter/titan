@@ -307,7 +307,7 @@ public class StompClientTcpChannel implements StompClientChannel {
 
         subscriptions.register(stompSubscription);
 
-        if(!headers.containsKey(Elements.ID)) {
+        if (!headers.containsKey(Elements.ID)) {
             headers.put(Elements.ID, id);
         }
         headers.put(Elements.DESTINATION, destination);
@@ -394,7 +394,7 @@ public class StompClientTcpChannel implements StompClientChannel {
 
     @Override
     public void connected() {
-        if(netChannel.isConnected() && !stompConnected) {
+        if (netChannel.isConnected() && !stompConnected) {
             stompConnected = true;
         }
 

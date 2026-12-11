@@ -17,7 +17,6 @@ package org.traffichunter.titan.bootstrap;
 
 import java.lang.reflect.Constructor;
 import java.time.Duration;
-import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Configurations.Property;
@@ -54,7 +53,7 @@ public final class TitanBootstrap {
     private void run() {
 
         final boolean isStarted = BOOT_STATE.start();
-        if(!isStarted) {
+        if (!isStarted) {
             log.error("Failed to start titan");
             return;
         }

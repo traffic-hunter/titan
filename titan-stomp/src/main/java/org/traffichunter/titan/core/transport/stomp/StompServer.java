@@ -31,7 +31,6 @@ import org.traffichunter.titan.core.codec.websocket.WebSocketSide;
 import org.traffichunter.titan.core.codec.stomp.StompChannelDecoder;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompException;
-import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 import org.traffichunter.titan.core.util.concurrent.ScheduledPromise;
@@ -77,7 +76,7 @@ public final class StompServer {
             StompServerOption option
     ) {
         this.option = option;
-        if(inetServer == null) {
+        if (inetServer == null) {
             inetServer = InetServer.open(groups);
         }
         this.inetServer = inetServer;
@@ -149,7 +148,7 @@ public final class StompServer {
 
     @CanIgnoreReturnValue
     public StompServer start() {
-        if(isShutdown()) {
+        if (isShutdown()) {
             throw new StompException("Server has been shut down");
         }
 

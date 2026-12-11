@@ -239,7 +239,7 @@ class MessageDispatcherQueue implements DispatcherQueue {
 
     @Override
     public void remove(Message message) {
-        if(!queue.remove(message)) {
+        if (!queue.remove(message)) {
             throw new IllegalStateException("Message not found");
         }
         metadata.release(message.getSize());

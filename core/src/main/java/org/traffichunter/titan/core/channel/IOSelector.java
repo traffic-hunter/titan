@@ -128,7 +128,7 @@ public final class IOSelector {
 
     @CanIgnoreReturnValue
     public IOSelector unregisterOps(Channel channel, int ops) throws IOException {
-        if(channel instanceof AbstractChannel abstractChannel) {
+        if (channel instanceof AbstractChannel abstractChannel) {
             unregisterOps(abstractChannel.selectableChannel(), ops);
         }
         return this;
@@ -136,7 +136,7 @@ public final class IOSelector {
 
     @CanIgnoreReturnValue
     public IOSelector registerOps(Channel channel, int ops, Object attachment) throws IOException {
-        if(channel instanceof AbstractChannel abstractChannel) {
+        if (channel instanceof AbstractChannel abstractChannel) {
             registerOps(abstractChannel.selectableChannel(), ops, attachment);
         }
 
@@ -147,9 +147,9 @@ public final class IOSelector {
     IOSelector registerOps(SelectableChannel channel, int ops, Object attachment) throws IOException {
         SelectionKey key = channel.keyFor(selector);
 
-        if(key == null) {
+        if (key == null) {
             channel.register(selector, ops, attachment);
-        } else if(key.isValid()) {
+        } else if (key.isValid()) {
             key.interestOpsOr(ops);
         }
         return this;
@@ -158,7 +158,7 @@ public final class IOSelector {
     @CanIgnoreReturnValue
     IOSelector unregisterOps(SelectableChannel channel, int ops) {
         SelectionKey key = channel.keyFor(selector);
-        if(key == null || !key.isValid()) {
+        if (key == null || !key.isValid()) {
             return this;
         }
 
