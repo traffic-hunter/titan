@@ -8,6 +8,8 @@ build/
 ### IntelliJ IDEA ###
 **/.idea/**
 !/.idea/icon.svg
+!/.idea/codeStyles/
+!/.idea/codeStyles/**
 *.iws
 *.iml
 *.ipr
