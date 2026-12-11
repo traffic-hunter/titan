@@ -24,11 +24,11 @@ import static org.traffichunter.titan.core.codec.websocket.WebSocketFrameHeader.
 /**
  * @author yun
  */
-public record WebSocketFrame(
-        WebSocketFrameHeader header,
-        Buffer payload,
-        Protocol subProtocol
-) implements Frame {
+public class WebSocketFrame implements Frame {
+
+    private final WebSocketFrameHeader header;
+    private final Buffer payload;
+    private final Protocol subProtocol;
 
     public WebSocketFrame(WebSocketFrameHeader header, Buffer payload) {
         this(header, payload, Protocol.STOMP);
@@ -36,6 +36,24 @@ public record WebSocketFrame(
 
     public WebSocketFrame(WebSocketFrameHeader header, Buffer payload, String subProtocol) {
         this(header, payload, Protocol.subProtocol(subProtocol));
+    }
+
+    public WebSocketFrame(WebSocketFrameHeader header, Buffer payload, Protocol subProtocol) {
+        this.header = header;
+        this.payload = payload;
+        this.subProtocol = subProtocol;
+    }
+
+    public WebSocketFrameHeader header() {
+        return header;
+    }
+
+    public Buffer payload() {
+        return payload;
+    }
+
+    public Protocol subProtocol() {
+        return subProtocol;
     }
 
     /**
@@ -94,5 +112,14 @@ public record WebSocketFrame(
 
     public boolean isDataFrame() {
         return isDataFrame(header.getOpCode());
+    }
+
+    @Override
+    public String toString() {
+        return "WebSocketFrame{opCode=" + header.getOpCode()
+                + ", fin=" + header.isFin()
+                + ", masked=" + header.isMasked()
+                + ", payloadLength=" + header.getPayloadLength()
+                + ", subProtocol=" + subProtocol + "}";
     }
 }
