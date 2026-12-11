@@ -16,8 +16,10 @@
 package org.traffichunter.titan.core.util.management;
 
 import java.lang.management.ManagementFactory;
+import javax.management.DynamicMBean;
 import javax.management.JMException;
 import javax.management.MBeanServer;
+import javax.management.NotCompliantMBeanException;
 import javax.management.ObjectName;
 import javax.management.StandardMBean;
 
@@ -47,8 +49,22 @@ public final class Mbeans {
     /** Registers unless the name is already taken. */
     public static <T> void register(MBeanServer server, ObjectName name, T mbean, Class<T> type) {
         try {
+            register(server, name, new StandardMBean(mbean, type));
+        } catch (NotCompliantMBeanException e) {
+            throw new IllegalStateException("Failed to register MBean: " + name, e);
+        }
+    }
+
+    /** Registers on the platform MBean server unless the name is already taken. */
+    public static void register(ObjectName name, DynamicMBean mbean) {
+        register(ManagementFactory.getPlatformMBeanServer(), name, mbean);
+    }
+
+    /** Registers unless the name is already taken. */
+    public static void register(MBeanServer server, ObjectName name, DynamicMBean mbean) {
+        try {
             if (!server.isRegistered(name)) {
-                server.registerMBean(new StandardMBean(mbean, type), name);
+                server.registerMBean(mbean, name);
             }
         } catch (JMException e) {
             throw new IllegalStateException("Failed to register MBean: " + name, e);
