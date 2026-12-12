@@ -45,14 +45,41 @@ public final class Meters {
         return GLOBAL;
     }
 
+    /**
+     * Registers a count that only grows, such as messages received.
+     *
+     * <p>Call this once per meter, when the class that records is created, and keep the returned
+     * counter. Meters may share a name when their {@code attributes} differ; they must then be
+     * the same kind and unit.</p>
+     *
+     * @param name dotted metric name, such as {@code titan.message.refused}
+     * @param unit UCUM unit, such as {@code {message}} or {@code By}
+     * @param description one sentence shown over JMX and in the OpenTelemetry export
+     * @param attributes fixed attributes that tell meters of one name apart, such as
+     *                   {@code reason=full}; empty when the name has a single meter
+     * @throws IllegalArgumentException if the name with these attributes is already registered,
+     *                                  or the name is registered as another kind or unit
+     */
     public Counter counter(String name, String unit, String description, Map<String, String> attributes) {
         return register(new Counter(name, unit, description, attributes));
     }
 
+    /**
+     * Registers a count that grows and shrinks, such as open sessions.
+     *
+     * <p>The parameters and failures are those of {@link #counter}.</p>
+     */
     public UpDownCounter upDownCounter(String name, String unit, String description, Map<String, String> attributes) {
         return register(new UpDownCounter(name, unit, description, attributes));
     }
 
+    /**
+     * Registers a value its owner already keeps, such as the tasks waiting in an event loop.
+     *
+     * <p>{@code value} is called on the reading thread each time the meter is collected, so it
+     * must be cheap and safe to call from any thread. The other parameters and failures are
+     * those of {@link #counter}.</p>
+     */
     public Gauge gauge(
             String name,
             String unit,
