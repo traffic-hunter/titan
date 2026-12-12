@@ -19,8 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
-import org.traffichunter.titan.core.util.meter.Counter;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Counter;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 /**
  * Counts the STOMP ERROR frames sent by every server in the process, by error code.

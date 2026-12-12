@@ -36,7 +36,7 @@ import org.traffichunter.titan.core.transport.stomp.StompServer;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.buffer.Buffer;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 class DispatchChainHandlerChainTest {

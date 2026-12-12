@@ -22,7 +22,7 @@ import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.message.DispatchResult;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.MeterCollector;

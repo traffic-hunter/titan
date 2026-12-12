@@ -16,8 +16,8 @@
 package org.traffichunter.titan.dispatch;
 
 import java.util.Map;
-import org.traffichunter.titan.core.util.meter.Counter;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Counter;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 /**
  * Process-wide counter for messages skipped because a consumer cannot accept more writes.

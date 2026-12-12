@@ -18,7 +18,7 @@ package org.traffichunter.titan.core.channel;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.NetServerChannel;
 import org.traffichunter.titan.core.util.concurrent.Promise;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 
 /**

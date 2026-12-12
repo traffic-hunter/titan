@@ -1,4 +1,4 @@
-package org.traffichunter.titan.core.util.meter;
+package org.traffichunter.titan.core.util.management.meter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

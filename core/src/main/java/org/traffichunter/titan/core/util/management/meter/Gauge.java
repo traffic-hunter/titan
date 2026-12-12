@@ -13,42 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.util.meter;
+package org.traffichunter.titan.core.util.management.meter;
 
 import java.util.Map;
-import java.util.concurrent.atomic.LongAdder;
+import java.util.function.LongSupplier;
 
 /**
- * A count that grows and shrinks, such as open sessions.
+ * A value read from its owner each time it is collected.
  *
  * @author yun
  */
-public final class UpDownCounter extends Meter {
+public final class Gauge extends Meter {
 
-    private final LongAdder count = new LongAdder();
+    private final LongSupplier value;
 
-    UpDownCounter(String name, String unit, String description, Map<String, String> attributes) {
+    Gauge(String name, String unit, String description, Map<String, String> attributes, LongSupplier value) {
         super(name, unit, description, attributes);
-    }
-
-    public void increment() {
-        count.increment();
-    }
-
-    public void decrement() {
-        count.decrement();
-    }
-
-    public void add(long amount) {
-        count.add(amount);
-    }
-
-    public void subtract(long amount) {
-        count.add(-amount);
+        this.value = value;
     }
 
     @Override
     public long value() {
-        return count.sum();
+        return value.getAsLong();
     }
 }

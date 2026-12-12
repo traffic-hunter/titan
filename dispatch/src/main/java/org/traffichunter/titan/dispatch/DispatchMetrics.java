@@ -17,8 +17,8 @@ package org.traffichunter.titan.dispatch;
 
 import java.util.Map;
 import org.traffichunter.titan.core.message.DispatchResult;
-import org.traffichunter.titan.core.util.meter.Counter;
-import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.Counter;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 /**
  * Process-wide counters for messages moving from the gateway through the fanout consumers.
