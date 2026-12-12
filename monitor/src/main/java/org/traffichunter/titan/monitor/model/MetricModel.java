@@ -29,7 +29,5 @@ public sealed interface MetricModel permits
         ThreadMetricModel,
         ChannelWriteMetricModel,
         MeterValues,
-        QueueMetricModel,
-        ConnectionMetricModel,
-        StompMetricModel {
+        QueueMetricModel {
 }

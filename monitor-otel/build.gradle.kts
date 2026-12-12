@@ -16,4 +16,5 @@ dependencies {
     // Tests build collectors from the classes that record; the exporter itself only needs monitor.
     testImplementation(project(":core"))
     testImplementation(project(":dispatch"))
+    testImplementation(project(":titan-stomp"))
 }

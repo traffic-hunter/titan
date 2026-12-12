@@ -12,11 +12,11 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.MeterCollector;
 import org.traffichunter.titan.monitor.MetricsExporter;
-import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 
 class OtelMetricsExporterTest {
 
@@ -38,14 +38,14 @@ class OtelMetricsExporterTest {
             exchange.close();
         });
         receiver.start();
+        Meters meters = new Meters();
+        new SlowConsumerMetrics(meters);
+        new StompConnectionMetrics(meters);
 
         AutoCloseable sdk = new OtelMetricsExporter(Map.of(
                 "otel.exporter.otlp.endpoint", "http://127.0.0.1:" + receiver.getAddress().getPort(),
                 "otel.metric.export.interval", "100"
-        )).start(List.of(
-                skipped(0),
-                new JmxConnectionCollector(() -> ConnectionMetricModel.EMPTY)
-        ));
+        )).start(List.of(new MeterCollector(meters)));
         try {
             assertThat(requests.poll(10, TimeUnit.SECONDS))
                     .startsWith("POST /v1/metrics ")
@@ -54,11 +54,5 @@ class OtelMetricsExporterTest {
             sdk.close();
             receiver.stop(0);
         }
-    }
-
-    private static MeterCollector skipped(long count) {
-        Meters meters = new Meters();
-        meters.counter("titan.delivery.skipped", "{message}", "Skipped", Map.of()).add(count);
-        return new MeterCollector(meters);
     }
 }

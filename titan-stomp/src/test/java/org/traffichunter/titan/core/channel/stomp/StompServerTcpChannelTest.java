@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.NetServerChannel;
 import org.traffichunter.titan.core.util.concurrent.Promise;
+import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
 
 /**
@@ -57,7 +58,8 @@ class StompServerTcpChannelTest {
 
     @Test
     void metrics_count_each_connection_and_session_once() {
-        StompConnectionMetrics metrics = new StompConnectionMetrics();
+        Meters meters = new Meters();
+        StompConnectionMetrics metrics = new StompConnectionMetrics(meters);
         StompServerTcpChannel channel = new StompServerTcpChannel(
                 mock(NetServerChannel.class),
                 StompServerOption.builder().build(),
@@ -68,22 +70,23 @@ class StompServerTcpChannelTest {
         channel.register(first);
         channel.register(second);
         connected("first");
-        assertThat(metrics.getConnections()).isEqualTo(2);
-        assertThat(metrics.getSessions()).isEqualTo(1);
+        assertThat(value(meters, "titan.connection.count")).isEqualTo(2);
+        assertThat(value(meters, "titan.session.count")).isEqualTo(1);
 
         channel.cleanUp(first);
         channel.cleanUp(first);
-        assertThat(metrics.getClosedConnections()).isEqualTo(1);
-        assertThat(metrics.getSessions()).isZero();
+        assertThat(value(meters, "titan.connection.closed")).isEqualTo(1);
+        assertThat(value(meters, "titan.session.count")).isZero();
 
         channel.close();
-        assertThat(metrics.getAcceptedConnections()).isEqualTo(2);
-        assertThat(metrics.getConnections()).isZero();
+        assertThat(value(meters, "titan.connection.accepted")).isEqualTo(2);
+        assertThat(value(meters, "titan.connection.count")).isZero();
     }
 
     @Test
     void session_is_not_counted_when_connected_arrives_after_cleanup() {
-        StompConnectionMetrics metrics = new StompConnectionMetrics();
+        Meters meters = new Meters();
+        StompConnectionMetrics metrics = new StompConnectionMetrics(meters);
         StompServerTcpChannel channel = new StompServerTcpChannel(
                 mock(NetServerChannel.class),
                 StompServerOption.builder().build(),
@@ -95,8 +98,8 @@ class StompServerTcpChannelTest {
         channel.cleanUp(connection);
         connected("late");
 
-        assertThat(metrics.getSessions()).isZero();
-        assertThat(metrics.getConnections()).isZero();
+        assertThat(value(meters, "titan.session.count")).isZero();
+        assertThat(value(meters, "titan.connection.count")).isZero();
     }
 
     private final Map<String, Consumer<Object>> connectListeners = new HashMap<>();
@@ -116,5 +119,13 @@ class StompServerTcpChannelTest {
 
     private void connected(String session) {
         connectListeners.get(session).accept(null);
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

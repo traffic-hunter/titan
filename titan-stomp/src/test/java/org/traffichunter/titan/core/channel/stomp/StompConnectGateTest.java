@@ -40,6 +40,7 @@ import org.traffichunter.titan.core.transport.stomp.option.StompSessionOption;
 import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
 import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
 import org.traffichunter.titan.core.util.concurrent.Promise;
+import org.traffichunter.titan.core.util.meter.Meters;
 
 /**
  * @author yun
@@ -49,7 +50,8 @@ class StompConnectGateTest {
     private static final Authentication USERS = new StompUserAuthentication(Map.of("app", "app-secret"));
 
     private final StompServerSubscriptions subscriptions = new StompServerSubscriptions();
-    private final StompProtocolMetrics metrics = new StompProtocolMetrics();
+    private final Meters meters = new Meters();
+    private final StompProtocolMetrics metrics = new StompProtocolMetrics(meters);
     private StompClientChannel client;
 
     @BeforeEach
@@ -163,11 +165,10 @@ class StompConnectGateTest {
         when(client.isConnected()).thenReturn(true);
         handler.handle(frame(StompCommand.SEND), client);
 
-        assertThat(metrics.getErrorsSent())
-                .containsEntry("not_connected", 1L)
-                .containsEntry("invalid_frame", 2L)
-                .containsEntry(StompProtocolMetrics.OTHER, 1L)
-                .containsEntry("too_many_subscriptions", 0L);
+        assertThat(errorsSent("not_connected")).isOne();
+        assertThat(errorsSent("invalid_frame")).isEqualTo(2);
+        assertThat(errorsSent(StompProtocolMetrics.OTHER)).isOne();
+        assertThat(errorsSent("too_many_subscriptions")).isZero();
     }
 
     private StompServerHandlerImpl handler() {
@@ -202,5 +203,13 @@ class StompConnectGateTest {
 
     private static StompFrame frame(StompCommand command) {
         return StompFrame.create(StompHeaders.create(), command);
+    }
+
+    private long errorsSent(String reason) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals("titan.stomp.error.sent{reason=" + reason + "}"))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

@@ -11,11 +11,11 @@ import java.util.Map;
  *                   without a Titan error code
  * @author yun
  */
-public record StompMetricModel(Map<String, Long> errorsSent) implements MetricModel {
+public record StompSnapshot(Map<String, Long> errorsSent) {
 
-    public static final StompMetricModel EMPTY = new StompMetricModel(Map.of());
+    public static final StompSnapshot EMPTY = new StompSnapshot(Map.of());
 
-    public StompMetricModel {
+    public StompSnapshot {
         errorsSent = Collections.unmodifiableMap(new LinkedHashMap<>(errorsSent));
     }
 

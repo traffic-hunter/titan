@@ -76,6 +76,7 @@ class MeterCollectorTest {
 
         assertThat(collector.collect().value("titan.delivery.skipped")).isEqualTo(before + 1);
         assertThat(collector.metrics()).extracting(MetricDefinition::name)
-                .contains("titan.message.received", "titan.message.refused", "titan.export.failed");
+                .contains("titan.message.received", "titan.message.refused", "titan.export.failed",
+                        "titan.connection.count", "titan.session.count", "titan.stomp.error.sent");
     }
 }

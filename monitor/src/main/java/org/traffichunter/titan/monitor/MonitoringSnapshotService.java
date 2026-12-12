@@ -3,10 +3,14 @@ package org.traffichunter.titan.monitor;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.monitor.model.ChannelWriteMetricModel;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
-import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
+import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 import org.traffichunter.titan.monitor.model.CpuMetricModel;
 import org.traffichunter.titan.monitor.model.DispatchSnapshot;
 import org.traffichunter.titan.monitor.model.HeapMetricModel;
@@ -15,7 +19,7 @@ import org.traffichunter.titan.monitor.model.MeterValues;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 import org.traffichunter.titan.monitor.model.QueueMetricModel;
 import org.traffichunter.titan.monitor.model.ServerSnapshot;
-import org.traffichunter.titan.monitor.model.StompMetricModel;
+import org.traffichunter.titan.monitor.model.StompSnapshot;
 import org.traffichunter.titan.monitor.model.ThreadMetricModel;
 
 /**
@@ -54,8 +58,6 @@ public final class MonitoringSnapshotService {
         ChannelWriteMetricModel channelWrites = ChannelWriteMetricModel.EMPTY;
         MeterValues meters = null;
         QueueMetricModel queues = QueueMetricModel.EMPTY;
-        ConnectionMetricModel connections = ConnectionMetricModel.EMPTY;
-        StompMetricModel stomp = StompMetricModel.EMPTY;
         for (MetricCollector<?> collector : collectors) {
             switch (collector.collect()) {
                 case CpuMetricModel model -> cpu = model;
@@ -64,8 +66,6 @@ public final class MonitoringSnapshotService {
                 case ChannelWriteMetricModel model -> channelWrites = model;
                 case MeterValues model -> meters = model;
                 case QueueMetricModel model -> queues = model;
-                case ConnectionMetricModel model -> connections = model;
-                case StompMetricModel model -> stomp = model;
             }
         }
 
@@ -84,10 +84,33 @@ public final class MonitoringSnapshotService {
                         meters == null ? 0 : meters.value("titan.delivery.skipped")
                 ),
                 queues.queues(),
-                connections,
+                meters == null ? ConnectionSnapshot.EMPTY : connections(meters),
                 meters == null ? DispatchSnapshot.EMPTY : dispatch(meters),
-                stomp
+                meters == null ? StompSnapshot.EMPTY : stomp(meters)
         );
+    }
+
+    private static ConnectionSnapshot connections(MeterValues meters) {
+        return new ConnectionSnapshot(
+                meters.value("titan.connection.count"),
+                meters.value("titan.connection.accepted"),
+                meters.value("titan.connection.closed"),
+                meters.value("titan.session.count"),
+                meters.value("titan.subscription.count")
+        );
+    }
+
+    private static StompSnapshot stomp(MeterValues meters) {
+        Map<String, Long> errorsSent = new LinkedHashMap<>();
+        for (StompErrorCode code : StompErrorCode.values()) {
+            errorsSent.put(StompProtocolMetrics.key(code), errorSent(meters, StompProtocolMetrics.key(code)));
+        }
+        errorsSent.put(StompProtocolMetrics.OTHER, errorSent(meters, StompProtocolMetrics.OTHER));
+        return new StompSnapshot(errorsSent);
+    }
+
+    private static long errorSent(MeterValues meters, String reason) {
+        return meters.value("titan.stomp.error.sent{reason=" + reason + "}");
     }
 
     private static DispatchSnapshot dispatch(MeterValues meters) {

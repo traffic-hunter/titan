@@ -9,6 +9,7 @@ import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
+import org.traffichunter.titan.core.util.meter.Meters;
 
 /**
  * @author yun
@@ -114,7 +115,8 @@ class StompServerSubscriptionsTest {
 
     @Test
     void metrics_count_every_subscription_once() {
-        StompConnectionMetrics metrics = new StompConnectionMetrics();
+        Meters meters = new Meters();
+        StompConnectionMetrics metrics = new StompConnectionMetrics(meters);
         StompServerSubscriptions subscriptions = new StompServerSubscriptions(metrics);
         StompServerSubscription price = subscription(null, "session-1", "sub-1");
         subscriptions.register(price);
@@ -122,15 +124,15 @@ class StompServerSubscriptionsTest {
         subscriptions.register(subscription(null, news, "session-1", "sub-3"));
         subscriptions.register(subscription(null, "session-2", "sub-1"));
         subscriptions.register(subscription(null, news, "session-1", "sub-1"));
-        assertThat(metrics.getSubscriptions()).isEqualTo(4);
+        assertThat(value(meters, "titan.subscription.count")).isEqualTo(4);
 
         subscriptions.unregister(price.getConnection(), "sub-1");
         subscriptions.unregister(price.getConnection(), "sub-1");
-        assertThat(metrics.getSubscriptions()).isEqualTo(3);
+        assertThat(value(meters, "titan.subscription.count")).isEqualTo(3);
 
         subscriptions.unregisterAll(price.getConnection());
         subscriptions.unregisterAll(price.getConnection());
-        assertThat(metrics.getSubscriptions()).isEqualTo(1);
+        assertThat(value(meters, "titan.subscription.count")).isEqualTo(1);
     }
 
     @Test
@@ -154,5 +156,13 @@ class StompServerSubscriptionsTest {
                 .ackMode(StompFrame.AckMode.AUTO)
                 .connection(connection)
                 .build();
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

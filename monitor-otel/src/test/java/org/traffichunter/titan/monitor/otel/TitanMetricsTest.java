@@ -19,18 +19,18 @@ import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
-import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
+import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
+import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
+import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.MeterCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
-import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
-import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.MeterValues;
 
 class TitanMetricsTest {
@@ -47,16 +47,23 @@ class TitanMetricsTest {
 
     @Test
     void records_process_wide_totals_from_monitor_collectors() {
+        Meters meters = new Meters();
+        new SlowConsumerMetrics(meters).recordSkippedMessages(7);
+        StompConnectionMetrics connections = new StompConnectionMetrics(meters);
+        times(10, connections::connectionAccepted);
+        times(6, connections::connectionClosed);
+        times(3, connections::sessionOpened);
+        connections.subscriptionsAdded(8);
+
         TitanMetrics.register(
                 meterProvider.get(TitanMetrics.SCOPE),
                 List.of(
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(3, 4096, 1)),
-                        skipped(7),
+                        new MeterCollector(meters),
                         new JmxDispatcherQueueCollector(() -> List.of(
                                 new QueueResource("/queue/a", 2, 100, 1024, 512, false),
                                 new QueueResource("orders", "/queue/b", 5, 300, 1024, 512, true)
-                        )),
-                        new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8))
+                        ))
                 )
         );
 
@@ -86,8 +93,7 @@ class TitanMetricsTest {
                         skipped(7),
                         new JmxDispatcherQueueCollector(() -> {
                             throw new IllegalStateException("queue MBean unavailable");
-                        }),
-                        new JmxConnectionCollector(() -> ConnectionMetricModel.EMPTY)
+                        })
                 )
         );
 
@@ -152,10 +158,12 @@ class TitanMetricsTest {
 
     @Test
     void records_stomp_errors_with_their_code_as_reason() {
-        TitanMetrics.register(
-                meterProvider.get(TitanMetrics.SCOPE),
-                List.of(new JmxStompCollector(() -> new StompMetricModel(Map.of("invalid_frame", 3L, "other", 1L))))
-        );
+        Meters meters = new Meters();
+        StompProtocolMetrics stomp = new StompProtocolMetrics(meters);
+        times(3, () -> stomp.errorSent(StompErrorCode.INVALID_FRAME));
+        stomp.errorSent(null);
+
+        TitanMetrics.register(meterProvider.get(TitanMetrics.SCOPE), List.of(new MeterCollector(meters)));
 
         MetricData metric = reader.collectAllMetrics().iterator().next();
         assertThat(metric.getName()).isEqualTo("titan.stomp.error.sent");
