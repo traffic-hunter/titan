@@ -402,7 +402,7 @@ class DispatchExporterTest {
 
         verify(connection, never()).send(any(StompFrame.class));
         verify(connection, never()).send(org.mockito.ArgumentMatchers.<StompFrame>anyList());
-        assertThat(skippedMessages(meters)).isEqualTo(3);
+        assertThat(value(meters, "titan.delivery.skipped")).isEqualTo(3);
         assertThat(completion).isDone();
     }
 
@@ -415,11 +415,12 @@ class DispatchExporterTest {
         subscriptions.register(subscription(null, destination, "sub-1", writableConnection(loop, "session-1")));
         subscriptions.register(subscription(null, destination, "sub-2", writableConnection(loop, "session-2")));
 
-        DispatchMetrics metrics = new DispatchMetrics();
-        new StompDispatchExporter(serverConnection, new SlowConsumerMetrics(new Meters()), metrics, Duration.ofSeconds(5))
+        Meters meters = new Meters();
+        DispatchMetrics metrics = new DispatchMetrics(meters);
+        new StompDispatchExporter(serverConnection, new SlowConsumerMetrics(meters), metrics, Duration.ofSeconds(5))
                 .export(DestinationGroups.DEFAULT, destination, List.of(message("a"), message("b"), message("c")));
 
-        assertThat(metrics.getDeliveryAttempts()).isEqualTo(6);
+        assertThat(value(meters, "titan.delivery.attempted")).isEqualTo(6);
     }
 
     @Test
@@ -484,7 +485,7 @@ class DispatchExporterTest {
                 exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()));
 
         verify(connection, never()).send(any(StompFrame.class));
-        assertThat(skippedMessages(meters)).isOne();
+        assertThat(value(meters, "titan.delivery.skipped")).isOne();
         assertThat(completion.toCompletableFuture()).isDone();
     }
 
@@ -615,9 +616,9 @@ class DispatchExporterTest {
                 .build();
     }
 
-    private static long skippedMessages(Meters meters) {
+    private static long value(Meters meters, String id) {
         return meters.meters().stream()
-                .filter(meter -> meter.name().equals("titan.delivery.skipped"))
+                .filter(meter -> meter.id().equals(id))
                 .findFirst()
                 .orElseThrow()
                 .value();

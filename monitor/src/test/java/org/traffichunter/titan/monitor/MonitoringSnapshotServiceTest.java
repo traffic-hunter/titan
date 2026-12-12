@@ -22,18 +22,16 @@ import org.traffichunter.titan.core.util.management.ConnectionMetricsMbean;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbeans;
 import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
-import org.traffichunter.titan.dispatch.DispatchMetricsMbean;
-import org.traffichunter.titan.dispatch.DispatchMetricsMbeans;
+import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.jmx.JmxThreadMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
-import org.traffichunter.titan.monitor.model.DispatchMetricModel;
+import org.traffichunter.titan.monitor.model.DispatchSnapshot;
 import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 
@@ -41,6 +39,13 @@ class MonitoringSnapshotServiceTest {
 
     @Test
     void snapshot_contains_server_jvm_and_queue_sections() {
+        Meters meters = new Meters();
+        new SlowConsumerMetrics(meters).recordSkippedMessages(3);
+        DispatchMetrics dispatch = new DispatchMetrics(meters);
+        dispatch.recordReceived();
+        dispatch.recordFlowControlRefused();
+        dispatch.recordFlowControlRefused();
+        dispatch.recordDeliveryAttempts(38);
         Instant startedAt = Instant.parse("2026-06-06T00:00:00Z");
         MonitoringSnapshotService service = new MonitoringSnapshotService(
                 Clock.fixed(startedAt.plusSeconds(5), ZoneOffset.UTC),
@@ -51,10 +56,9 @@ class MonitoringSnapshotServiceTest {
                         new JmxHeapMbeanCollector(),
                         new JmxThreadMbeanCollector(),
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)),
-                        skipped(3),
+                        new MeterCollector(meters),
                         new JmxDispatcherQueueCollector(),
                         new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8)),
-                        new JmxDispatchCollector(() -> new DispatchMetricModel(20, 1, 0, 0, 0, 2, 19, 0, 38, 0, 0)),
                         new JmxStompCollector(() -> new StompMetricModel(Map.of("too_many_subscriptions", 4L)))
                 )
         );
@@ -71,7 +75,7 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.connections()).isEqualTo(new ConnectionMetricModel(4, 10, 6, 3, 8));
         assertThat(json).contains("\"server\"", "\"jvm\"", "\"channelWrites\"", "\"skippedMessages\":3", "\"queues\"",
                 "\"connections\":{\"connections\":4", "\"sessions\":3", "\"subscriptions\":8",
-                "\"dispatch\":{\"received\":20", "\"refusedFlowControl\":2", "\"deliveryAttempts\":38",
+                "\"dispatch\":{\"received\":1", "\"refusedFlowControl\":2", "\"deliveryAttempts\":38",
                 "\"stomp\":{\"errorsSent\":{\"too_many_subscriptions\":4}}");
     }
 
@@ -92,7 +96,7 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.jvm().cpu()).isNull();
         assertThat(snapshot.queues()).isEmpty();
         assertThat(snapshot.connections()).isEqualTo(ConnectionMetricModel.EMPTY);
-        assertThat(snapshot.dispatch()).isEqualTo(DispatchMetricModel.EMPTY);
+        assertThat(snapshot.dispatch()).isEqualTo(DispatchSnapshot.EMPTY);
         assertThat(snapshot.stomp()).isEqualTo(StompMetricModel.EMPTY);
     }
 
@@ -133,12 +137,10 @@ class MonitoringSnapshotServiceTest {
     }
 
     @Test
-    void dispatch_collector_reads_the_dispatch_mbean() throws Exception {
-        MBeanServer server = MBeanServerFactory.newMBeanServer();
-        JmxDispatchCollector collector = new JmxDispatchCollector(server);
-        assertThat(collector.collect()).isEqualTo(DispatchMetricModel.EMPTY);
-
-        DispatchMetrics metrics = new DispatchMetrics();
+    void dispatch_section_is_read_from_the_dispatch_meters() {
+        Meters meters = new Meters();
+        new SlowConsumerMetrics(meters);
+        DispatchMetrics metrics = new DispatchMetrics(meters);
         metrics.recordReceived();
         metrics.recordRefused(DispatchResult.FULL);
         metrics.recordRefused(DispatchResult.PAUSED);
@@ -150,14 +152,17 @@ class MonitoringSnapshotServiceTest {
         metrics.recordDeliveryAttempts(30);
         metrics.recordExportTimeout();
         metrics.recordExportError();
-        server.registerMBean(new StandardMBean(metrics, DispatchMetricsMbean.class), DispatchMetricsMbeans.objectName());
+        Instant startedAt = Instant.parse("2026-06-06T00:00:00Z");
+        MonitoringSnapshotService service = new MonitoringSnapshotService(
+                Clock.fixed(startedAt, ZoneOffset.UTC), startedAt, "0.9.3", List.of(new MeterCollector(meters)));
 
-        assertThat(collector.collect()).isEqualTo(new DispatchMetricModel(1, 1, 1, 1, 1, 1, 3, 2, 30, 1, 1));
+        assertThat(service.snapshot().dispatch()).isEqualTo(new DispatchSnapshot(1, 1, 1, 1, 1, 1, 3, 2, 30, 1, 1));
     }
 
-    private static MeterCollector skipped(long count) {
+    private static MeterCollector skipped(int count) {
         Meters meters = new Meters();
-        meters.counter("titan.delivery.skipped", "{message}", "Skipped", Map.of()).add(count);
+        new SlowConsumerMetrics(meters).recordSkippedMessages(count);
+        new DispatchMetrics(meters);
         return new MeterCollector(meters);
     }
 }

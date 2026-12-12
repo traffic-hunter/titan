@@ -31,6 +31,5 @@ public sealed interface MetricModel permits
         MeterValues,
         QueueMetricModel,
         ConnectionMetricModel,
-        DispatchMetricModel,
         StompMetricModel {
 }

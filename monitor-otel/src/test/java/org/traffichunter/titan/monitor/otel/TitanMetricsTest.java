@@ -20,16 +20,16 @@ import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
 import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
-import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.monitor.MeterCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
-import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.MeterValues;
 
@@ -111,10 +111,21 @@ class TitanMetricsTest {
 
     @Test
     void records_dispatch_counts_with_a_reason_for_refusals_and_export_failures() {
-        TitanMetrics.register(
-                meterProvider.get(TitanMetrics.SCOPE),
-                List.of(new JmxDispatchCollector(() -> new DispatchMetricModel(20, 1, 2, 3, 4, 5, 19, 1, 38, 6, 7)))
-        );
+        Meters meters = new Meters();
+        DispatchMetrics dispatch = new DispatchMetrics(meters);
+        times(20, dispatch::recordReceived);
+        times(1, () -> dispatch.recordRefused(DispatchResult.FULL));
+        times(2, () -> dispatch.recordRefused(DispatchResult.PAUSED));
+        times(3, () -> dispatch.recordRefused(DispatchResult.TOO_LARGE));
+        times(4, () -> dispatch.recordRefused(DispatchResult.CLOSED));
+        times(5, dispatch::recordFlowControlRefused);
+        dispatch.recordDispatched(19);
+        dispatch.recordDropped(1);
+        dispatch.recordDeliveryAttempts(38);
+        times(6, dispatch::recordExportTimeout);
+        times(7, dispatch::recordExportError);
+
+        TitanMetrics.register(meterProvider.get(TitanMetrics.SCOPE), List.of(new MeterCollector(meters)));
 
         Map<String, MetricData> metrics = reader.collectAllMetrics().stream()
                 .collect(Collectors.toMap(MetricData::getName, metric -> metric));
@@ -230,6 +241,12 @@ class TitanMetricsTest {
                 MetricData::getName,
                 metric -> metric.getLongSumData().getPoints().iterator().next().getValue()
         ));
+    }
+
+    private static void times(int count, Runnable action) {
+        for (int i = 0; i < count; i++) {
+            action.run();
+        }
     }
 
     private static MeterCollector skipped(long count) {

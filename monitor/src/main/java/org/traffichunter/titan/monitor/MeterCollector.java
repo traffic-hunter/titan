@@ -23,6 +23,7 @@ import org.traffichunter.titan.core.util.meter.Gauge;
 import org.traffichunter.titan.core.util.meter.Meter;
 import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.core.util.meter.UpDownCounter;
+import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.model.MeterValues;
 
@@ -76,6 +77,7 @@ public final class MeterCollector implements MetricCollector<MeterValues> {
     private static Meters loadedGlobal() {
         // A class registers its meters when it loads. Load them before the meters are listed.
         SlowConsumerMetrics.global();
+        DispatchMetrics.global();
         return Meters.global();
     }
 }

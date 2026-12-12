@@ -8,7 +8,7 @@ import org.traffichunter.titan.monitor.model.ChannelWriteMetricModel;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.CpuMetricModel;
-import org.traffichunter.titan.monitor.model.DispatchMetricModel;
+import org.traffichunter.titan.monitor.model.DispatchSnapshot;
 import org.traffichunter.titan.monitor.model.HeapMetricModel;
 import org.traffichunter.titan.monitor.model.JvmSnapshot;
 import org.traffichunter.titan.monitor.model.MeterValues;
@@ -55,7 +55,6 @@ public final class MonitoringSnapshotService {
         MeterValues meters = null;
         QueueMetricModel queues = QueueMetricModel.EMPTY;
         ConnectionMetricModel connections = ConnectionMetricModel.EMPTY;
-        DispatchMetricModel dispatch = DispatchMetricModel.EMPTY;
         StompMetricModel stomp = StompMetricModel.EMPTY;
         for (MetricCollector<?> collector : collectors) {
             switch (collector.collect()) {
@@ -66,7 +65,6 @@ public final class MonitoringSnapshotService {
                 case MeterValues model -> meters = model;
                 case QueueMetricModel model -> queues = model;
                 case ConnectionMetricModel model -> connections = model;
-                case DispatchMetricModel model -> dispatch = model;
                 case StompMetricModel model -> stomp = model;
             }
         }
@@ -87,8 +85,24 @@ public final class MonitoringSnapshotService {
                 ),
                 queues.queues(),
                 connections,
-                dispatch,
+                meters == null ? DispatchSnapshot.EMPTY : dispatch(meters),
                 stomp
+        );
+    }
+
+    private static DispatchSnapshot dispatch(MeterValues meters) {
+        return new DispatchSnapshot(
+                meters.value("titan.message.received"),
+                meters.value("titan.message.refused{reason=full}"),
+                meters.value("titan.message.refused{reason=paused}"),
+                meters.value("titan.message.refused{reason=too_large}"),
+                meters.value("titan.message.refused{reason=closed}"),
+                meters.value("titan.message.refused{reason=flow_control}"),
+                meters.value("titan.message.dispatched"),
+                meters.value("titan.message.dropped"),
+                meters.value("titan.delivery.attempted"),
+                meters.value("titan.export.failed{reason=timeout}"),
+                meters.value("titan.export.failed{reason=error}")
         );
     }
 }

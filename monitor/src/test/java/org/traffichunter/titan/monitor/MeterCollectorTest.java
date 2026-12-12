@@ -75,5 +75,7 @@ class MeterCollectorTest {
         SlowConsumerMetrics.global().recordSkippedMessage();
 
         assertThat(collector.collect().value("titan.delivery.skipped")).isEqualTo(before + 1);
+        assertThat(collector.metrics()).extracting(MetricDefinition::name)
+                .contains("titan.message.received", "titan.message.refused", "titan.export.failed");
     }
 }
