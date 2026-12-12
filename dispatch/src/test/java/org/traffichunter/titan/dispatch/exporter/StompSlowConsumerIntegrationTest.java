@@ -44,8 +44,6 @@ import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.util.meter.Meters;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResourceDetector;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 
 /**
@@ -120,7 +118,7 @@ class StompSlowConsumerIntegrationTest {
         StompDispatchExporter exporter = new StompDispatchExporter(serverChannel, metrics);
 
         byte[] payload = new byte[8 * 1024];
-        for (int pressureCycle = 0; pressureCycle < 20 && skippedMessages(meters) == 0; pressureCycle++) {
+        for (int pressureCycle = 0; pressureCycle < 20 && value(meters, "titan.delivery.skipped") == 0; pressureCycle++) {
             for (int attempt = 0; attempt < 4096 && slowChannel.isWritable(); attempt++) {
                 // Wait for the write to be queued, not written: the slow consumer never drains its socket.
                 slowChannel.eventLoop()
@@ -140,11 +138,10 @@ class StompSlowConsumerIntegrationTest {
 
         assertThat(slowChannel.isClosed()).isFalse();
         assertThat(healthyChannel.isWritable()).isTrue();
-        ChannelWriteBufferResource writeBuffers = new ChannelWriteBufferResourceDetector().detect();
-        assertThat(writeBuffers.pendingBytes()).isPositive();
-        assertThat(writeBuffers.nonWritableBuffers()).isPositive();
+        assertThat(value(Meters.global(), "titan.channel.write.pending.bytes")).isPositive();
+        assertThat(value(Meters.global(), "titan.channel.write.non_writable.count")).isPositive();
 
-        assertThat(skippedMessages(meters)).isOne();
+        assertThat(value(meters, "titan.delivery.skipped")).isOne();
 
         byte[] received = new byte[1024];
         int read = healthyConsumer.getInputStream().read(received);
@@ -153,9 +150,9 @@ class StompSlowConsumerIntegrationTest {
                 .contains("MESSAGE", "destination:/topic/slow-consumer", "message");
     }
 
-    private static long skippedMessages(Meters meters) {
+    private static long value(Meters meters, String id) {
         return meters.meters().stream()
-                .filter(meter -> meter.name().equals("titan.delivery.skipped"))
+                .filter(meter -> meter.id().equals(id))
                 .findFirst()
                 .orElseThrow()
                 .value();

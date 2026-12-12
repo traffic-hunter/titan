@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
-import org.traffichunter.titan.monitor.model.ChannelWriteMetricModel;
 import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 import org.traffichunter.titan.monitor.model.CpuMetricModel;
@@ -25,7 +24,8 @@ import org.traffichunter.titan.monitor.model.ThreadMetricModel;
 /**
  * Builds a monitoring snapshot from a list of collectors.
  *
- * <p>A section whose collector is not in the list is left empty.</p>
+ * <p>A section whose collector is not in the list is left empty. The channel write, connection,
+ * dispatch, and STOMP sections are all read from the one {@link MeterCollector}.</p>
  */
 public final class MonitoringSnapshotService {
 
@@ -55,7 +55,6 @@ public final class MonitoringSnapshotService {
         CpuMetricModel cpu = null;
         HeapMetricModel heap = null;
         ThreadMetricModel thread = null;
-        ChannelWriteMetricModel channelWrites = ChannelWriteMetricModel.EMPTY;
         MeterValues meters = null;
         QueueMetricModel queues = QueueMetricModel.EMPTY;
         for (MetricCollector<?> collector : collectors) {
@@ -63,7 +62,6 @@ public final class MonitoringSnapshotService {
                 case CpuMetricModel model -> cpu = model;
                 case HeapMetricModel model -> heap = model;
                 case ThreadMetricModel model -> thread = model;
-                case ChannelWriteMetricModel model -> channelWrites = model;
                 case MeterValues model -> meters = model;
                 case QueueMetricModel model -> queues = model;
             }
@@ -77,16 +75,20 @@ public final class MonitoringSnapshotService {
                         Duration.between(startedAt, timestamp).toMillis()
                 ),
                 new JvmSnapshot(cpu, heap, thread),
-                new ChannelWriteSnapshot(
-                        channelWrites.activeBuffers(),
-                        channelWrites.pendingBytes(),
-                        channelWrites.nonWritableBuffers(),
-                        meters == null ? 0 : meters.value("titan.delivery.skipped")
-                ),
+                meters == null ? new ChannelWriteSnapshot(0, 0, 0) : channelWrites(meters),
                 queues.queues(),
                 meters == null ? ConnectionSnapshot.EMPTY : connections(meters),
                 meters == null ? DispatchSnapshot.EMPTY : dispatch(meters),
                 meters == null ? StompSnapshot.EMPTY : stomp(meters)
+        );
+    }
+
+    private static ChannelWriteSnapshot channelWrites(MeterValues meters) {
+        return new ChannelWriteSnapshot(
+                Math.toIntExact(meters.value("titan.channel.write.buffer.count")),
+                meters.value("titan.channel.write.pending.bytes"),
+                Math.toIntExact(meters.value("titan.channel.write.non_writable.count")),
+                meters.value("titan.delivery.skipped")
         );
     }
 

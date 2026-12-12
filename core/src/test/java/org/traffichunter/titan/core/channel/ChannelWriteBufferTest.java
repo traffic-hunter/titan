@@ -18,6 +18,7 @@ package org.traffichunter.titan.core.channel;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
+import org.traffichunter.titan.core.util.meter.Meters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,7 +37,8 @@ class ChannelWriteBufferTest {
 
     @Test
     void request_larger_than_integer_range_preserves_accounting_until_fully_consumed() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(64, 32, metrics);
         // Only lengths are simulated; no multi-gigabyte storage is allocated.
         Buffer first = mock(Buffer.class);
@@ -51,22 +53,22 @@ class ChannelWriteBufferTest {
 
             long total = (long) Integer.MAX_VALUE + 16;
             assertThat(writeBuffer.pendingBytes()).isEqualTo(total);
-            assertThat(metrics.getPendingBytes()).isEqualTo(total);
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(total);
             assertThat(writeBuffer.isWritable()).isFalse();
-            assertThat(metrics.getNonWritableBuffers()).isOne();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
 
             writeBuffer.consume(Integer.MAX_VALUE);
 
             assertThat(writeBuffer.pendingBytes()).isEqualTo(16);
-            assertThat(metrics.getPendingBytes()).isEqualTo(16);
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(16);
             assertThat(writeBuffer.isWritable()).isTrue();
-            assertThat(metrics.getNonWritableBuffers()).isZero();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isZero();
             assertThat(request.isDone()).isFalse();
 
             writeBuffer.consume(16);
 
             assertThat(writeBuffer.pendingBytes()).isZero();
-            assertThat(metrics.getPendingBytes()).isZero();
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
             assertThat(writeBuffer.isEmpty()).isTrue();
             assertThat(request.isSuccess()).isTrue();
         } finally {
@@ -87,7 +89,8 @@ class ChannelWriteBufferTest {
         when(second.length()).thenReturn(Integer.MAX_VALUE);
         ChannelPromise firstPromise = promise();
         ChannelPromise secondPromise = promise();
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         try {
             writeBuffer.append(first, firstPromise);
             writeBuffer.append(second, secondPromise);
@@ -95,18 +98,18 @@ class ChannelWriteBufferTest {
 
             long total = 2L * Integer.MAX_VALUE;
             assertThat(writeBuffer.pendingBytes()).isEqualTo(total);
-            assertThat(metrics.getPendingBytes()).isEqualTo(total);
-            assertThat(metrics.getActiveBuffers()).isOne();
-            assertThat(metrics.getNonWritableBuffers()).isOne();
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(total);
+            assertThat(value(meters, "titan.channel.write.buffer.count")).isOne();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
 
             writeBuffer.close();
             writeBuffer.close();
 
             assertThat(writeBuffer.pendingBytes()).isZero();
             assertThat(writeBuffer.isEmpty()).isTrue();
-            assertThat(metrics.getPendingBytes()).isZero();
-            assertThat(metrics.getActiveBuffers()).isZero();
-            assertThat(metrics.getNonWritableBuffers()).isZero();
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
+            assertThat(value(meters, "titan.channel.write.buffer.count")).isZero();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isZero();
             assertThat(reasonOf(firstPromise)).isEqualTo(NOT_SENT);
             assertThat(reasonOf(secondPromise)).isEqualTo(NOT_SENT);
         } finally {
@@ -118,7 +121,8 @@ class ChannelWriteBufferTest {
 
     @Test
     void partial_write_above_integer_range_keeps_remaining_bytes_and_pressure() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(64, 32, metrics);
         Buffer first = mock(Buffer.class);
         when(first.hasRemaining()).thenReturn(true);
@@ -134,17 +138,17 @@ class ChannelWriteBufferTest {
 
             long remaining = (long) Integer.MAX_VALUE + 64 - 17;
             assertThat(writeBuffer.pendingBytes()).isEqualTo(remaining);
-            assertThat(metrics.getPendingBytes()).isEqualTo(remaining);
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(remaining);
             assertThat(writeBuffer.current()).isSameAs(first);
             assertThat(writeBuffer.isWritable()).isFalse();
-            assertThat(metrics.getNonWritableBuffers()).isOne();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
             assertThat(request.isDone()).isFalse();
             verify(first).skipBytes(17);
         } finally {
             writeBuffer.close();
         }
         assertThat(reasonOf(request)).isEqualTo(UNKNOWN);
-        assertThat(metrics.getPendingBytes()).isZero();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
         verify(first).release();
         verify(last).release();
     }
@@ -175,19 +179,21 @@ class ChannelWriteBufferTest {
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4);
         writeBuffer.append(Buffer.heap().alloc(new byte[9]), promise());
 
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         writeBuffer.attachMetrics(metrics);
 
-        assertThat(metrics.getActiveBuffers()).isOne();
-        assertThat(metrics.getPendingBytes()).isEqualTo(9);
-        assertThat(metrics.getNonWritableBuffers()).isOne();
+        assertThat(value(meters, "titan.channel.write.buffer.count")).isOne();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(9);
+        assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
 
         writeBuffer.close();
     }
 
     @Test
     void expose_pending_bytes_and_watermark_state() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4, metrics);
         Buffer first = Buffer.heap().alloc(new byte[5]);
         Buffer second = Buffer.heap().alloc(new byte[4]);
@@ -199,16 +205,17 @@ class ChannelWriteBufferTest {
         assertThat(writeBuffer.highWatermark()).isEqualTo(8);
         assertThat(writeBuffer.lowWatermark()).isEqualTo(4);
         assertThat(writeBuffer.isWritable()).isFalse();
-        assertThat(metrics.getActiveBuffers()).isOne();
-        assertThat(metrics.getPendingBytes()).isEqualTo(9);
-        assertThat(metrics.getNonWritableBuffers()).isOne();
+        assertThat(value(meters, "titan.channel.write.buffer.count")).isOne();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(9);
+        assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
 
         writeBuffer.close();
     }
 
     @Test
     void reduce_pending_bytes_as_socket_write_progresses() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4, metrics);
         Buffer payload = Buffer.heap().alloc(new byte[9]);
         writeBuffer.append(payload, promise());
@@ -220,35 +227,37 @@ class ChannelWriteBufferTest {
         assertThat(writeBuffer.current()).isSameAs(payload);
         assertThat(writeBuffer.pendingBytes()).isEqualTo(3);
         assertThat(writeBuffer.isWritable()).isTrue();
-        assertThat(metrics.getPendingBytes()).isEqualTo(3);
-        assertThat(metrics.getNonWritableBuffers()).isZero();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(3);
+        assertThat(value(meters, "titan.channel.write.non_writable.count")).isZero();
 
         writeBuffer.consume(3);
         assertThat(writeBuffer.current()).isNull();
         assertThat(writeBuffer.isEmpty()).isTrue();
         assertThat(writeBuffer.pendingBytes()).isZero();
-        assertThat(metrics.getPendingBytes()).isZero();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
         assertThat(payload.byteBuf().refCnt()).isZero();
         writeBuffer.close();
     }
 
     @Test
     void close_releases_remaining_metrics_once() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4, metrics);
         writeBuffer.append(Buffer.heap().alloc(new byte[9]), promise());
 
         writeBuffer.close();
         writeBuffer.close();
 
-        assertThat(metrics.getActiveBuffers()).isZero();
-        assertThat(metrics.getPendingBytes()).isZero();
-        assertThat(metrics.getNonWritableBuffers()).isZero();
+        assertThat(value(meters, "titan.channel.write.buffer.count")).isZero();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
+        assertThat(value(meters, "titan.channel.write.non_writable.count")).isZero();
     }
 
     @Test
     void consume_releases_only_the_completed_buffer() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4, metrics);
         Buffer first = Buffer.direct().alloc(new byte[5]);
         Buffer second = Buffer.direct().alloc(new byte[4]);
@@ -263,23 +272,24 @@ class ChannelWriteBufferTest {
             assertThat(second.length()).isEqualTo(4);
             assertThat(second.byteBuf().refCnt()).isOne();
             assertThat(writeBuffer.pendingBytes()).isEqualTo(4);
-            assertThat(metrics.getPendingBytes()).isEqualTo(4);
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(4);
             assertThat(writeBuffer.isWritable()).isFalse();
 
             writeBuffer.consume(1);
             assertThat(writeBuffer.pendingBytes()).isEqualTo(3);
             assertThat(writeBuffer.isWritable()).isTrue();
-            assertThat(metrics.getNonWritableBuffers()).isZero();
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isZero();
         } finally {
             writeBuffer.close();
         }
         assertThat(second.byteBuf().refCnt()).isZero();
-        assertThat(metrics.getPendingBytes()).isZero();
+        assertThat(value(meters, "titan.channel.write.pending.bytes")).isZero();
     }
 
     @Test
     void invalid_consume_does_not_change_buffers_or_metrics() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
+        Meters meters = new Meters();
+        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics(meters);
         ChannelWriteBuffer writeBuffer = new ChannelWriteBuffer(8, 4, metrics);
         Buffer first = Buffer.direct().alloc(new byte[5]);
         Buffer second = Buffer.direct().alloc(new byte[4]);
@@ -296,8 +306,8 @@ class ChannelWriteBufferTest {
             assertThat(first.byteBuf().refCnt()).isOne();
             assertThat(second.length()).isEqualTo(4);
             assertThat(writeBuffer.pendingBytes()).isEqualTo(9);
-            assertThat(metrics.getPendingBytes()).isEqualTo(9);
-            assertThat(metrics.getNonWritableBuffers()).isOne();
+            assertThat(value(meters, "titan.channel.write.pending.bytes")).isEqualTo(9);
+            assertThat(value(meters, "titan.channel.write.non_writable.count")).isOne();
         } finally {
             writeBuffer.close();
         }
@@ -491,5 +501,13 @@ class ChannelWriteBufferTest {
         EventLoop eventLoop = mock(EventLoop.class);
         when(eventLoop.inEventLoop()).thenReturn(true);
         return ChannelPromise.newPromise(eventLoop, mock(Channel.class));
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

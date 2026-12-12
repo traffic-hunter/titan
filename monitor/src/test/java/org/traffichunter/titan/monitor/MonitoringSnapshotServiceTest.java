@@ -6,21 +6,22 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.codec.json.Json;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.message.DispatchResult;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.core.util.meter.UpDownCounter;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
-import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.monitor.jmx.JmxThreadMbeanCollector;
+import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 import org.traffichunter.titan.monitor.model.DispatchSnapshot;
 import org.traffichunter.titan.monitor.model.StompSnapshot;
@@ -31,6 +32,12 @@ class MonitoringSnapshotServiceTest {
     private static final Instant STARTED_AT = Instant.parse("2026-06-06T00:00:00Z");
 
     private final Meters meters = new Meters();
+    private final UpDownCounter writeBuffers =
+            meters.upDownCounter("titan.channel.write.buffer.count", "{buffer}", "", Map.of());
+    private final UpDownCounter pendingWriteBytes =
+            meters.upDownCounter("titan.channel.write.pending.bytes", "By", "", Map.of());
+    private final UpDownCounter nonWritableBuffers =
+            meters.upDownCounter("titan.channel.write.non_writable.count", "{buffer}", "", Map.of());
     private final SlowConsumerMetrics slowConsumers = new SlowConsumerMetrics(meters);
     private final DispatchMetrics dispatch = new DispatchMetrics(meters);
     private final StompConnectionMetrics connections = new StompConnectionMetrics(meters);
@@ -38,6 +45,9 @@ class MonitoringSnapshotServiceTest {
 
     @Test
     void snapshot_contains_server_jvm_and_queue_sections() {
+        writeBuffers.add(2);
+        pendingWriteBytes.add(128);
+        nonWritableBuffers.increment();
         slowConsumers.recordSkippedMessages(3);
         dispatch.recordReceived();
         dispatch.recordFlowControlRefused();
@@ -55,7 +65,6 @@ class MonitoringSnapshotServiceTest {
                         new JmxCpuMbeanCollector(),
                         new JmxHeapMbeanCollector(),
                         new JmxThreadMbeanCollector(),
-                        new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)),
                         new MeterCollector(meters),
                         new JmxDispatcherQueueCollector()
                 )
@@ -67,8 +76,7 @@ class MonitoringSnapshotServiceTest {
         assertThat(snapshot.server().version()).isEqualTo("0.6.1");
         assertThat(snapshot.server().uptimeMillis()).isEqualTo(5000);
         assertThat(snapshot.jvm()).isNotNull();
-        assertThat(snapshot.channelWrites().pendingBytes()).isEqualTo(128);
-        assertThat(snapshot.channelWrites().skippedMessages()).isEqualTo(3);
+        assertThat(snapshot.channelWrites()).isEqualTo(new ChannelWriteSnapshot(2, 128, 1, 3));
         assertThat(snapshot.queues()).isNotNull();
         assertThat(json).contains("\"server\"", "\"jvm\"", "\"channelWrites\"", "\"skippedMessages\":3", "\"queues\"",
                 "\"connections\":{\"connections\":1", "\"sessions\":1", "\"subscriptions\":8",
@@ -82,14 +90,14 @@ class MonitoringSnapshotServiceTest {
                 Clock.fixed(STARTED_AT, ZoneOffset.UTC),
                 STARTED_AT,
                 "0.9.3",
-                List.of(new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)))
+                List.of(new JmxHeapMbeanCollector())
         );
 
         MonitoringSnapshot snapshot = service.snapshot();
 
-        assertThat(snapshot.channelWrites().pendingBytes()).isEqualTo(128);
-        assertThat(snapshot.channelWrites().skippedMessages()).isZero();
+        assertThat(snapshot.jvm().heap()).isNotNull();
         assertThat(snapshot.jvm().cpu()).isNull();
+        assertThat(snapshot.channelWrites()).isEqualTo(new ChannelWriteSnapshot(0, 0, 0, 0));
         assertThat(snapshot.queues()).isEmpty();
         assertThat(snapshot.connections()).isEqualTo(ConnectionSnapshot.EMPTY);
         assertThat(snapshot.dispatch()).isEqualTo(DispatchSnapshot.EMPTY);

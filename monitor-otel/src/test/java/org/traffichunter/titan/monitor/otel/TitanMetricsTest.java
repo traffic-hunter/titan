@@ -16,9 +16,7 @@ import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.QueueResource;
-import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
@@ -58,7 +56,6 @@ class TitanMetricsTest {
         TitanMetrics.register(
                 meterProvider.get(TitanMetrics.SCOPE),
                 List.of(
-                        new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(3, 4096, 1)),
                         new MeterCollector(meters),
                         new JmxDispatcherQueueCollector(() -> List.of(
                                 new QueueResource("/queue/a", 2, 100, 1024, 512, false),
@@ -68,9 +65,6 @@ class TitanMetricsTest {
         );
 
         assertThat(values(reader.collectAllMetrics())).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                Map.entry("titan.channel.write.buffer.count", 3L),
-                Map.entry("titan.channel.write.pending.bytes", 4096L),
-                Map.entry("titan.channel.write.non_writable.count", 1L),
                 Map.entry("titan.delivery.skipped", 7L),
                 Map.entry("titan.queue.count", 2L),
                 Map.entry("titan.queue.paused.count", 1L),
@@ -89,7 +83,6 @@ class TitanMetricsTest {
         TitanMetrics.register(
                 meterProvider.get(TitanMetrics.SCOPE),
                 List.of(
-                        new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(3, 4096, 1)),
                         skipped(7),
                         new JmxDispatcherQueueCollector(() -> {
                             throw new IllegalStateException("queue MBean unavailable");

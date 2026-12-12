@@ -1,5 +1,5 @@
 /**
- * JVM resource detectors and MBean registration for channel and queue metrics.
+ * JVM resource detectors and MBean registration for dispatcher queues.
  */
 @NullMarked
 package org.traffichunter.titan.core.util.management;

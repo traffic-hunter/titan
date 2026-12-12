@@ -16,7 +16,6 @@
 package org.traffichunter.titan.monitor;
 
 import java.util.List;
-import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
@@ -37,7 +36,6 @@ public final class MetricCollectors {
                 new JmxCpuMbeanCollector(),
                 new JmxHeapMbeanCollector(),
                 new JmxThreadMbeanCollector(),
-                new JmxChannelWriteBufferCollector(),
                 new MeterCollector(),
                 new JmxDispatcherQueueCollector()
         );

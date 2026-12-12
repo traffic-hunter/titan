@@ -18,6 +18,7 @@ package org.traffichunter.titan.monitor;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.traffichunter.titan.core.channel.AggregateChannelWriteBufferMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.util.meter.Counter;
@@ -77,7 +78,8 @@ public final class MeterCollector implements MetricCollector<MeterValues> {
     }
 
     private static Meters loadedGlobal() {
-        // A class registers its meters when it loads. Load them before the meters are listed.
+        // Each class registers its meters when it loads, so load them all before the meters are listed.
+        AggregateChannelWriteBufferMetrics.processWide();
         SlowConsumerMetrics.global();
         DispatchMetrics.global();
         StompConnectionMetrics.processWide();
