@@ -13,12 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.httpserver;
-
-import jakarta.servlet.http.HttpServlet;
+package org.traffichunter.titan.monitor.http;
 
 /**
  * @author yungwang-o
  */
-public class HealthCheckServlet extends HttpServlet {
+public interface HttpServer {
+
+    int getPort();
+
+    void start();
+
+    void close();
 }

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.httpserver;
+package org.traffichunter.titan.monitor.http;
 
 /**
  * @author yungwang-o

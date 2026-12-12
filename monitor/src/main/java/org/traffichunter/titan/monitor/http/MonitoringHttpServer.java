@@ -3,9 +3,6 @@ package org.traffichunter.titan.monitor.http;
 import jakarta.servlet.Servlet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.core.httpserver.HttpServer;
-import org.traffichunter.titan.core.httpserver.jetty.EmbeddedJettyHttpServer;
-import org.traffichunter.titan.core.httpserver.threadpool.JettyThreadPool;
 import org.traffichunter.titan.monitor.MonitoringSnapshotService;
 
 /**
