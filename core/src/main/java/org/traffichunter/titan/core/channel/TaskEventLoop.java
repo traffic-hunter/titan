@@ -17,7 +17,7 @@ public class TaskEventLoop extends SingleThreadEventLoop {
 
     @Override
     protected void doRun() {
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             throw new IllegalStateException("Event loop is not in event loop");
         }
 

@@ -475,75 +475,6 @@ class StompChannelDecoderTest {
         assertThat(buf.byteBuf().refCnt()).isZero();
     }
 
-    private static class TerminalChain implements ChannelInBoundHandlerChain {
-        Buffer received;
-
-        @Override
-        public void sparkChannelConnecting(@NonNull NetChannel channel) {}
-
-        @Override
-        public void sparkChannelAfterConnected(@NonNull NetChannel channel) {}
-
-        @Override
-        public void sparkChannelRead(@NonNull NetChannel channel, @NonNull Buffer buffer) {
-            received = buffer;
-            buffer.release();
-        }
-
-        @Override
-        public void sparkChannelWritabilityChanged(NetChannel channel, boolean writable) {
-        }
-
-        @Override
-        public void sparkExceptionCaught(@NonNull Throwable error) {}
-    }
-
-    private static class TestStompChannelDecoder extends StompChannelDecoder {
-
-        public TestStompChannelDecoder(int maxLength, StompHandler handler) {
-            super(maxLength, StompClientChannel.wrap(channelWithEventLoop(), StompSessionOption.builder().build()), handler);
-        }
-
-        private static InMemoryNetChannel channelWithEventLoop() {
-            InMemoryNetChannel channel = new InMemoryNetChannel();
-            IOEventLoop eventLoop = Mockito.mock(IOEventLoop.class);
-            channel.register(eventLoop, ChannelPromise.newPromise(eventLoop, channel));
-            return channel;
-        }
-    }
-
-    private static class CollectingChain implements ChannelInBoundHandlerChain {
-        private final List<Buffer> frames = new ArrayList<>();
-
-        @Override
-        public void sparkChannelConnecting(@NonNull NetChannel channel) {
-        }
-
-        @Override
-        public void sparkChannelAfterConnected(@NonNull NetChannel channel) {
-        }
-
-        @Override
-        public void sparkChannelRead(@NonNull NetChannel channel, @NonNull Buffer buffer) {
-            frames.add(buffer);
-        }
-
-        @Override
-        public void sparkChannelWritabilityChanged(NetChannel channel, boolean writable) {
-        }
-
-        @Override
-        public void sparkExceptionCaught(@NonNull Throwable error) {
-        }
-
-        private void releaseAll() {
-            for (Buffer frame : frames) {
-                frame.release();
-            }
-            frames.clear();
-        }
-    }
-
     @Test
     void decode_send_frame_with_group_header() {
         StompHeaders headers = StompHeaders.create();
@@ -680,6 +611,75 @@ class StompChannelDecoderTest {
             assertThat(handled).singleElement().isSameAs(StompFrame.ERR_STOMP_FRAME);
         } finally {
             input.release();
+        }
+    }
+
+    private static class TerminalChain implements ChannelInBoundHandlerChain {
+        Buffer received;
+
+        @Override
+        public void sparkChannelConnecting(@NonNull NetChannel channel) {}
+
+        @Override
+        public void sparkChannelAfterConnected(@NonNull NetChannel channel) {}
+
+        @Override
+        public void sparkChannelRead(@NonNull NetChannel channel, @NonNull Buffer buffer) {
+            received = buffer;
+            buffer.release();
+        }
+
+        @Override
+        public void sparkChannelWritabilityChanged(NetChannel channel, boolean writable) {
+        }
+
+        @Override
+        public void sparkExceptionCaught(@NonNull Throwable error) {}
+    }
+
+    private static class TestStompChannelDecoder extends StompChannelDecoder {
+
+        public TestStompChannelDecoder(int maxLength, StompHandler handler) {
+            super(maxLength, StompClientChannel.wrap(channelWithEventLoop(), StompSessionOption.builder().build()), handler);
+        }
+
+        private static InMemoryNetChannel channelWithEventLoop() {
+            InMemoryNetChannel channel = new InMemoryNetChannel();
+            IOEventLoop eventLoop = Mockito.mock(IOEventLoop.class);
+            channel.register(eventLoop, ChannelPromise.newPromise(eventLoop, channel));
+            return channel;
+        }
+    }
+
+    private static class CollectingChain implements ChannelInBoundHandlerChain {
+        private final List<Buffer> frames = new ArrayList<>();
+
+        @Override
+        public void sparkChannelConnecting(@NonNull NetChannel channel) {
+        }
+
+        @Override
+        public void sparkChannelAfterConnected(@NonNull NetChannel channel) {
+        }
+
+        @Override
+        public void sparkChannelRead(@NonNull NetChannel channel, @NonNull Buffer buffer) {
+            frames.add(buffer);
+        }
+
+        @Override
+        public void sparkChannelWritabilityChanged(NetChannel channel, boolean writable) {
+        }
+
+        @Override
+        public void sparkExceptionCaught(@NonNull Throwable error) {
+        }
+
+        private void releaseAll() {
+            for (Buffer frame : frames) {
+                frame.release();
+            }
+            frames.clear();
         }
     }
 }

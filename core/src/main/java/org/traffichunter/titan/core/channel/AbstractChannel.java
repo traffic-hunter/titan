@@ -48,15 +48,15 @@ public abstract class AbstractChannel implements Channel {
 
     private static final Logger log = LoggerFactory.getLogger(AbstractChannel.class);
 
+    private static final AtomicReferenceFieldUpdater<AbstractChannel, ChannelState> STATE_UPDATER =
+            AtomicReferenceFieldUpdater.newUpdater(AbstractChannel.class, ChannelState.class, "state");
+
     private final SelectableChannel sc;
     private final ChannelHandShakeEventListener initializer;
     private final ChannelHandlerChain chain;
     private volatile Instant lastActiveAt = Instant.now();
     private final String channelId = IdGenerator.randomId16("channel");
     private final String sessionId = IdGenerator.randomId16("session");
-
-    private static final AtomicReferenceFieldUpdater<AbstractChannel, ChannelState> STATE_UPDATER =
-            AtomicReferenceFieldUpdater.newUpdater(AbstractChannel.class, ChannelState.class, "state");
     private volatile ChannelState state = ChannelState.INIT;
 
     private volatile IOEventLoop eventLoop;
@@ -76,23 +76,6 @@ public abstract class AbstractChannel implements Channel {
         }
     }
 
-    protected enum ChannelState {
-        INIT(1),
-        ACTIVE(2),
-        CLOSED(3),
-        ;
-
-        private final int value;
-
-        ChannelState(int value) {
-            this.value = value;
-        }
-
-        public int getValue() {
-            return value;
-        }
-    }
-
     @Override
     public ChannelHandlerChain chain() {
         return chain;
@@ -100,16 +83,16 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public ChannelPromise register(@NonNull IOEventLoop eventLoop, @NonNull ChannelPromise promise) {
-        if(isClosed()) {
+        if (isClosed()) {
             return promise.fail(new IllegalStateException("Channel is closed"));
         }
-        if(isRegistered()) {
+        if (isRegistered()) {
             return promise.fail(new IllegalStateException("Channel is already registered"));
         }
 
         this.eventLoop = eventLoop;
 
-        if(eventLoop.inEventLoop()) {
+        if (eventLoop.inEventLoop()) {
             registered = true;
             promise.success();
         } else {
@@ -124,7 +107,7 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public IOEventLoop eventLoop() {
-        if(this.eventLoop == null) {
+        if (this.eventLoop == null) {
             throw new IllegalStateException("Event loop is not set");
         }
 
@@ -179,7 +162,7 @@ public abstract class AbstractChannel implements Channel {
 
     @Override
     public void close() {
-        if(isClosed()) {
+        if (isClosed()) {
             return;
         }
 
@@ -217,7 +200,7 @@ public abstract class AbstractChannel implements Channel {
     }
 
     void accept(Channel channel) {
-        if(!setState(ChannelState.INIT, ChannelState.ACTIVE)) {
+        if (!setState(ChannelState.INIT, ChannelState.ACTIVE)) {
             return;
         }
 
@@ -238,5 +221,22 @@ public abstract class AbstractChannel implements Channel {
 
     protected final ChannelState getState() {
         return state;
+    }
+
+    protected enum ChannelState {
+        INIT(1),
+        ACTIVE(2),
+        CLOSED(3),
+        ;
+
+        private final int value;
+
+        ChannelState(int value) {
+            this.value = value;
+        }
+
+        public int getValue() {
+            return value;
+        }
     }
 }

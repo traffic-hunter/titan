@@ -47,44 +47,6 @@ public record StabilityFixtureOptions(
     private static final String DEFAULT_WEBSOCKET_PATH = "/stomp";
     private static final int DEFAULT_MAX_FRAME_LENGTH = 1024 * 1024;
 
-    /** How accepted STOMP sessions reach the fixture. */
-    public enum Transport {
-        TCP,
-        WEBSOCKET;
-
-        public static Transport parse(String value) {
-            return switch (value.toLowerCase(Locale.ROOT).trim()) {
-                case "tcp" -> TCP;
-                case "websocket", "ws" -> WEBSOCKET;
-                default -> throw new IllegalArgumentException("Invalid transport: " + value);
-            };
-        }
-
-        public String label() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
-    /** Which server path carries SEND frames to subscribers. */
-    public enum DeliveryPath {
-        /** The dispatch queue path, where the 0.9.0 retention contract applies. */
-        DISPATCH,
-        /** The built-in best-effort STOMP fanout, kept only for comparison. */
-        DIRECT;
-
-        public static DeliveryPath parse(String value) {
-            return switch (value.toLowerCase(Locale.ROOT).trim()) {
-                case "dispatch" -> DISPATCH;
-                case "direct" -> DIRECT;
-                default -> throw new IllegalArgumentException("Invalid path: " + value);
-            };
-        }
-
-        public String label() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
     public static StabilityFixtureOptions parse(String[] arguments) {
         String host = "127.0.0.1";
         int port = 0;
@@ -178,6 +140,44 @@ public record StabilityFixtureOptions(
             return parsed;
         } catch (NumberFormatException error) {
             throw new IllegalArgumentException("Invalid " + name + ": " + value, error);
+        }
+    }
+
+    /** How accepted STOMP sessions reach the fixture. */
+    public enum Transport {
+        TCP,
+        WEBSOCKET;
+
+        public static Transport parse(String value) {
+            return switch (value.toLowerCase(Locale.ROOT).trim()) {
+                case "tcp" -> TCP;
+                case "websocket", "ws" -> WEBSOCKET;
+                default -> throw new IllegalArgumentException("Invalid transport: " + value);
+            };
+        }
+
+        public String label() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** Which server path carries SEND frames to subscribers. */
+    public enum DeliveryPath {
+        /** The dispatch queue path, where the 0.9.0 retention contract applies. */
+        DISPATCH,
+        /** The built-in best-effort STOMP fanout, kept only for comparison. */
+        DIRECT;
+
+        public static DeliveryPath parse(String value) {
+            return switch (value.toLowerCase(Locale.ROOT).trim()) {
+                case "dispatch" -> DISPATCH;
+                case "direct" -> DIRECT;
+                default -> throw new IllegalArgumentException("Invalid path: " + value);
+            };
+        }
+
+        public String label() {
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 }

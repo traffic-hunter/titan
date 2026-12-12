@@ -598,6 +598,43 @@ class StompReconnectIntegrationTest {
         );
     }
 
+    private static StompConnection interceptSubscriptions(
+            StompConnection connection,
+            SubscriptionInterceptor interceptor
+    ) {
+        return (StompConnection) Proxy.newProxyInstance(
+                StompConnection.class.getClassLoader(),
+                new Class<?>[]{StompConnection.class},
+                (proxy, method, arguments) -> {
+                    if (method.getName().equals("subscribe") && arguments != null && arguments.length == 3) {
+                        @SuppressWarnings("unchecked")
+                        Map<Elements, String> headers = (Map<Elements, String>) arguments[1];
+                        @SuppressWarnings("unchecked")
+                        org.traffichunter.titan.core.util.Handler<StompFrames> handler =
+                                (org.traffichunter.titan.core.util.Handler<StompFrames>) arguments[2];
+                        return interceptor.subscribe(connection, (String) arguments[0], headers, handler);
+                    }
+
+                    try {
+                        return method.invoke(connection, arguments);
+                    } catch (InvocationTargetException error) {
+                        throw error.getCause();
+                    }
+                }
+        );
+    }
+
+    @FunctionalInterface
+    private interface SubscriptionInterceptor {
+
+        CompletableFuture<String> subscribe(
+                StompConnection connection,
+                String destination,
+                Map<Elements, String> headers,
+                org.traffichunter.titan.core.util.Handler<StompFrames> handler
+        );
+    }
+
     /**
      * Holds the first SUBSCRIBE of a reconnect's replay until the test lets it go.
      *
@@ -635,43 +672,6 @@ class StompReconnectIntegrationTest {
         private void release() {
             release.complete(null);
         }
-    }
-
-    private static StompConnection interceptSubscriptions(
-            StompConnection connection,
-            SubscriptionInterceptor interceptor
-    ) {
-        return (StompConnection) Proxy.newProxyInstance(
-                StompConnection.class.getClassLoader(),
-                new Class<?>[]{StompConnection.class},
-                (proxy, method, arguments) -> {
-                    if (method.getName().equals("subscribe") && arguments != null && arguments.length == 3) {
-                        @SuppressWarnings("unchecked")
-                        Map<Elements, String> headers = (Map<Elements, String>) arguments[1];
-                        @SuppressWarnings("unchecked")
-                        org.traffichunter.titan.core.util.Handler<StompFrames> handler =
-                                (org.traffichunter.titan.core.util.Handler<StompFrames>) arguments[2];
-                        return interceptor.subscribe(connection, (String) arguments[0], headers, handler);
-                    }
-
-                    try {
-                        return method.invoke(connection, arguments);
-                    } catch (InvocationTargetException error) {
-                        throw error.getCause();
-                    }
-                }
-        );
-    }
-
-    @FunctionalInterface
-    private interface SubscriptionInterceptor {
-
-        CompletableFuture<String> subscribe(
-                StompConnection connection,
-                String destination,
-                Map<Elements, String> headers,
-                org.traffichunter.titan.core.util.Handler<StompFrames> handler
-        );
     }
 
     private static final class FaultInjectingDriver implements StompClientDriver {

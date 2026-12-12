@@ -39,9 +39,9 @@ import org.traffichunter.titan.monitor.model.MetricModel;
  */
 final class TitanMetrics {
 
-    static final String SCOPE = "org.traffichunter.titan";
-
     private static final Logger log = LoggerFactory.getLogger(TitanMetrics.class);
+
+    static final String SCOPE = "org.traffichunter.titan";
 
     private TitanMetrics() {
     }

@@ -132,7 +132,7 @@ public final class ChannelWriteBuffer {
         if (currentMetrics != null) {
             currentMetrics.addPendingBytes(contentLength);
         }
-        if(isWritable && pendingBytes > highWatermarkBytes) {
+        if (isWritable && pendingBytes > highWatermarkBytes) {
             isWritable = false;
             if (currentMetrics != null) {
                 currentMetrics.becameNonWritable();
@@ -188,7 +188,7 @@ public final class ChannelWriteBuffer {
         if (currentMetrics != null) {
             currentMetrics.removePendingBytes(bytes);
         }
-        if(!isWritable && pendingBytes < lowWatermarkBytes) {
+        if (!isWritable && pendingBytes < lowWatermarkBytes) {
             isWritable = true;
             if (currentMetrics != null) {
                 currentMetrics.becameWritable();

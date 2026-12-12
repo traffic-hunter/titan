@@ -59,12 +59,6 @@ public class InetClient extends AbstractTransport<NetChannel> {
 
     private volatile @Nullable TlsContext tlsContext;
 
-    private enum State {
-        INIT,
-        STARTED,
-        SHUTDOWN
-    }
-
     private InetClient(EventLoopGroups groups, InetClientOption option) {
         super(NewIONetChannel.class, groups);
         this.option = option;
@@ -305,6 +299,12 @@ public class InetClient extends AbstractTransport<NetChannel> {
             }
             throw error;
         }
+    }
+
+    private enum State {
+        INIT,
+        STARTED,
+        SHUTDOWN
     }
 
     @Noop

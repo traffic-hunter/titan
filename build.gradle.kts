@@ -90,6 +90,12 @@ tasks.register("updateReleaseDocsVersion") {
 
 subprojects {
     apply(plugin = "java")
+    apply(plugin = "checkstyle")
+
+    extensions.configure<CheckstyleExtension> {
+        toolVersion = rootProject.libs.versions.checkstyle.get()
+        maxWarnings = 0
+    }
 
     repositories {
         mavenCentral()
@@ -101,6 +107,9 @@ subprojects {
         testRuntimeOnly("org.junit.platform:junit-platform-launcher")
         testImplementation(rootProject.libs.mokito)
         testImplementation("org.mockito:mockito-junit-jupiter:5.21.0")
+
+        add("checkstyle", "com.puppycrawl.tools:checkstyle:${rootProject.libs.versions.checkstyle.get()}")
+        add("checkstyle", "com.github.sevntu-checkstyle:sevntu-checks:1.44.1")
 
         implementation(rootProject.libs.slf4j)
         implementation(rootProject.libs.google.guava)

@@ -77,7 +77,7 @@ public class WebSocketFrameEncoder extends ChannelEncoder {
                     .op(opCode(subProtocol, payload), true)
                     .payloadLength(payload.length());
 
-            if(side == WebSocketSide.CLIENT) {
+            if (side == WebSocketSide.CLIENT) {
                 webSocketFrameHeaderBuilder.masked(WebSocketFrameHeader.generateMaskingKey());
             }
 

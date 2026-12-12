@@ -26,6 +26,8 @@ import org.traffichunter.titan.bootstrap.Banner.Mode;
  */
 public final class Configurations {
 
+    private Configurations() {}
+
     public static Banner.Mode banner(final Property property) {
         String mode = System.getProperty(property.value);
         if (mode == null || mode.isBlank()) {
@@ -42,7 +44,7 @@ public final class Configurations {
     public static int port(final Property property) {
         String port = System.getProperty(property.value);
 
-        if(port == null || port.isEmpty()) {
+        if (port == null || port.isEmpty()) {
             return 7777;
         }
 
@@ -52,7 +54,7 @@ public final class Configurations {
     public static String environment() {
         String environmentPath = System.getProperty(Property.ENVIRONMENT.value);
 
-        if(environmentPath == null || environmentPath.isEmpty()) {
+        if (environmentPath == null || environmentPath.isEmpty()) {
             return "./titan-env.yml";
         }
 
@@ -62,7 +64,7 @@ public final class Configurations {
     public static Integer maxConnection() {
         String property = System.getProperty(Property.MAX_CONNECTION_COUNT.value);
 
-        if(property == null || property.isEmpty()) {
+        if (property == null || property.isEmpty()) {
             return 8192;
         }
 
@@ -72,7 +74,7 @@ public final class Configurations {
     public static String name() {
         String property = System.getProperty(Property.NAME.value);
 
-        if(property == null || property.isEmpty()) {
+        if (property == null || property.isEmpty()) {
             return "titan";
         }
 
@@ -82,7 +84,7 @@ public final class Configurations {
     public static int taskPendingCapacity() {
         String property = System.getProperty(Property.EVENTLOOP_PENDING_MAX_CAPACITY.value);
 
-        if(property == null || property.isEmpty()) {
+        if (property == null || property.isEmpty()) {
             return 500;
         }
 
@@ -105,6 +107,4 @@ public final class Configurations {
             this.value = value;
         }
     }
-
-    private Configurations() {}
 }

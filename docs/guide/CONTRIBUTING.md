@@ -32,6 +32,9 @@ class Foo {
 }
 ```
 
+- Order class members as static fields, instance fields, constructors, then methods. Nested interfaces, enums, and classes go last. The logger comes first, followed by a blank line.
+  IntelliJ IDEA picks up this order from `.idea/codeStyles`; run `Code > Rearrange Code` before committing.
+- Checkstyle enforces the space after control-flow keywords, unused or redundant imports, tabs, the trailing newline, modifier order, member order, and the logger position. The rules live in `config/checkstyle/checkstyle.xml` and run as part of `./gradlew build`.
 - Avoid blocking API calls inside event-loop code. If blocking work is unavoidable, discuss it with a maintainer first.
 - When a method has four or more parameters, place each parameter on its own line. Use the same style for three parameters when the parameter names are long.
 ```java
@@ -68,6 +71,7 @@ Common validation commands:
 
 ```bash
 ./gradlew test
+./gradlew checkstyleMain checkstyleTest
 ./gradlew :core:test
 ./gradlew :titan-stomp:test
 ./gradlew :titan-spring-client:test

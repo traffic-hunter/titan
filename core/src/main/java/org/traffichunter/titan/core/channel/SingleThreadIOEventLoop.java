@@ -82,7 +82,7 @@ public abstract class SingleThreadIOEventLoop extends SingleThreadEventLoop impl
                 ioEventCnt = ioSelector.invokeEvent(timeoutMillis);
             }
 
-            if(ioEventCnt == 0) {
+            if (ioEventCnt == 0) {
                 continue;
             }
 

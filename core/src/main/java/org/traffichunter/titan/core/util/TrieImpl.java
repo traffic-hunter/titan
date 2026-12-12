@@ -265,7 +265,7 @@ public final class TrieImpl<T> implements Trie<T> {
             list.add(value);
         }
 
-        for(Node<T> child : node.children.values()) {
+        for (Node<T> child : node.children.values()) {
             tour(child, list);
         }
     }

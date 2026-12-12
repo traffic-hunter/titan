@@ -36,15 +36,6 @@ public record ServerSettings(
         StompSettings stomp
 ) {
 
-    public enum Transport {
-        TCP,
-        WEBSOCKET;
-
-        public String value() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-    }
-
     public ServerSettings(
             Transport transport,
             @Nullable String host,
@@ -75,6 +66,15 @@ public record ServerSettings(
         return transport.value();
     }
 
+    public enum Transport {
+        TCP,
+        WEBSOCKET;
+
+        public String value() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     /** TCP socket options. A {@code null} buffer size leaves the operating system default. */
     public record SocketSettings(
             boolean reuseAddress,
@@ -84,10 +84,6 @@ public record ServerSettings(
             @Nullable Integer receiveBufferSize
     ) {
 
-        public static SocketSettings defaults() {
-            return new SocketSettings(true, true, false, null, null);
-        }
-
         public SocketSettings {
             if (sendBufferSize != null && sendBufferSize <= 0) {
                 throw new IllegalArgumentException("send-buffer-size must be greater than zero");
@@ -95,6 +91,10 @@ public record ServerSettings(
             if (receiveBufferSize != null && receiveBufferSize <= 0) {
                 throw new IllegalArgumentException("receive-buffer-size must be greater than zero");
             }
+        }
+
+        public static SocketSettings defaults() {
+            return new SocketSettings(true, true, false, null, null);
         }
     }
 
@@ -112,10 +112,6 @@ public record ServerSettings(
         public static final int MESSAGE_BLOCK_SIZE_LIMIT = 64;
         // A connection's write buffer resumes below 32KiB, and one block must fit under that.
         public static final int MESSAGE_BLOCK_BYTES_LIMIT = 32 * 1024;
-
-        public static StompSettings defaults() {
-            return new StompSettings(1024 * 1024, 1000, 1000, 10_000, 1000, 1, 16 * 1024, Map.of());
-        }
 
         public StompSettings {
             if (maxFrameLength <= 0) {
@@ -139,6 +135,10 @@ public record ServerSettings(
                         "max-message-block-bytes must be between 1 and " + MESSAGE_BLOCK_BYTES_LIMIT);
             }
             users = Map.copyOf(users);
+        }
+
+        public static StompSettings defaults() {
+            return new StompSettings(1024 * 1024, 1000, 1000, 10_000, 1000, 1, 16 * 1024, Map.of());
         }
     }
 
