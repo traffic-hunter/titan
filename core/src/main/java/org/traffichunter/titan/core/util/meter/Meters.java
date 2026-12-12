@@ -18,6 +18,7 @@ package org.traffichunter.titan.core.util.meter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.management.Mbeans;
@@ -30,15 +31,17 @@ import org.traffichunter.titan.core.util.management.Mbeans;
  *
  * @author yun
  */
-public final class TitanMeters {
+public final class Meters {
 
     public static final String OBJECT_NAME = "org.traffichunter.titan:type=Metrics";
 
-    private static final TitanMeters GLOBAL = createGlobal();
+    private static final Meters GLOBAL = createGlobal();
 
+    // Not synchronized: a virtual thread waiting for a monitor holds its carrier thread.
+    private final ReentrantLock lock = new ReentrantLock();
     private final Map<String, Meter> meters = new LinkedHashMap<>();
 
-    public static TitanMeters global() {
+    public static Meters global() {
         return GLOBAL;
     }
 
@@ -60,32 +63,47 @@ public final class TitanMeters {
         return register(new Gauge(name, unit, description, attributes, value));
     }
 
-    public synchronized List<Meter> meters() {
-        return List.copyOf(meters.values());
-    }
-
-    synchronized @Nullable Meter meter(String id) {
-        return meters.get(id);
-    }
-
-    private synchronized <M extends Meter> M register(M meter) {
-        if (meters.containsKey(meter.id())) {
-            throw new IllegalArgumentException("Meter already registered: " + meter.id());
+    public List<Meter> meters() {
+        lock.lock();
+        try {
+            return List.copyOf(meters.values());
+        } finally {
+            lock.unlock();
         }
-        for (Meter existing : meters.values()) {
-            if (existing.name().equals(meter.name())
-                    && (existing.getClass() != meter.getClass() || !existing.unit().equals(meter.unit()))) {
-                throw new IllegalArgumentException("Meter " + meter.name() + " is already registered as "
-                        + existing.getClass().getSimpleName() + " in " + existing.unit());
+    }
+
+    @Nullable Meter meter(String id) {
+        lock.lock();
+        try {
+            return meters.get(id);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private <M extends Meter> M register(M meter) {
+        lock.lock();
+        try {
+            if (meters.containsKey(meter.id())) {
+                throw new IllegalArgumentException("Meter already registered: " + meter.id());
             }
+            for (Meter existing : meters.values()) {
+                if (existing.name().equals(meter.name())
+                        && (existing.getClass() != meter.getClass() || !existing.unit().equals(meter.unit()))) {
+                    throw new IllegalArgumentException("Meter " + meter.name() + " is already registered as "
+                            + existing.getClass().getSimpleName() + " in " + existing.unit());
+                }
+            }
+            meters.put(meter.id(), meter);
+            return meter;
+        } finally {
+            lock.unlock();
         }
-        meters.put(meter.id(), meter);
-        return meter;
     }
 
-    private static TitanMeters createGlobal() {
-        TitanMeters meters = new TitanMeters();
-        Mbeans.register(Mbeans.objectName(OBJECT_NAME), new TitanMetersMbean(meters));
+    private static Meters createGlobal() {
+        Meters meters = new Meters();
+        Mbeans.register(Mbeans.objectName(OBJECT_NAME), new MetersMbean(meters));
         return meters;
     }
 }

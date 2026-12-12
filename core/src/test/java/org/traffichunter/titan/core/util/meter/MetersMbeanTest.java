@@ -14,15 +14,15 @@ import javax.management.ObjectName;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.util.management.Mbeans;
 
-class TitanMetersMbeanTest {
+class MetersMbeanTest {
 
-    private final TitanMeters meters = new TitanMeters();
+    private final Meters meters = new Meters();
     private final MBeanServer server = MBeanServerFactory.newMBeanServer();
-    private final ObjectName name = Mbeans.objectName(TitanMeters.OBJECT_NAME);
+    private final ObjectName name = Mbeans.objectName(Meters.OBJECT_NAME);
 
     @Test
     void attributes_are_meter_ids_and_include_meters_added_later() throws Exception {
-        Mbeans.register(server, name, new TitanMetersMbean(meters));
+        Mbeans.register(server, name, new MetersMbean(meters));
         meters.counter("titan.message.refused", "{message}", "Refused", Map.of("reason", "full")).add(3);
 
         assertThat(server.getMBeanInfo(name).getAttributes())
@@ -33,7 +33,7 @@ class TitanMetersMbeanTest {
 
     @Test
     void unknown_attributes_are_not_found_and_meters_are_read_only() throws Exception {
-        Mbeans.register(server, name, new TitanMetersMbean(meters));
+        Mbeans.register(server, name, new MetersMbean(meters));
         meters.counter("titan.message.received", "{message}", "Received", Map.of());
 
         assertThatThrownBy(() -> server.getAttribute(name, "titan.unknown"))

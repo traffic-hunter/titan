@@ -10,9 +10,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import javax.management.ObjectName;
 import org.junit.jupiter.api.Test;
 
-class TitanMetersTest {
+class MetersTest {
 
-    private final TitanMeters meters = new TitanMeters();
+    private final Meters meters = new Meters();
 
     @Test
     void meters_keep_their_values_and_registration_order() {
@@ -77,11 +77,11 @@ class TitanMetersTest {
 
     @Test
     void global_meters_are_one_mbean_on_the_platform_server() throws Exception {
-        Counter counter = TitanMeters.global().counter("titan.test.global", "{test}", "Test", Map.of());
+        Counter counter = Meters.global().counter("titan.test.global", "{test}", "Test", Map.of());
         counter.add(2);
 
         Object value = ManagementFactory.getPlatformMBeanServer()
-                .getAttribute(new ObjectName(TitanMeters.OBJECT_NAME), "titan.test.global");
+                .getAttribute(new ObjectName(Meters.OBJECT_NAME), "titan.test.global");
 
         assertThat(value).isEqualTo(2L);
     }

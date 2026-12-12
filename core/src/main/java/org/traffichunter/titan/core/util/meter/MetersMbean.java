@@ -24,15 +24,15 @@ import javax.management.MBeanInfo;
 import javax.management.ReflectionException;
 
 /**
- * Read-only JMX view of a {@link TitanMeters}. Each meter is a {@code long} attribute named by its id.
+ * Read-only JMX view of a {@link Meters}. Each meter is a {@code long} attribute named by its id.
  *
  * @author yun
  */
-final class TitanMetersMbean implements DynamicMBean {
+final class MetersMbean implements DynamicMBean {
 
-    private final TitanMeters meters;
+    private final Meters meters;
 
-    TitanMetersMbean(TitanMeters meters) {
+    MetersMbean(Meters meters) {
         this.meters = meters;
     }
 
@@ -78,6 +78,6 @@ final class TitanMetersMbean implements DynamicMBean {
         MBeanAttributeInfo[] attributes = meters.meters().stream()
                 .map(meter -> new MBeanAttributeInfo(meter.id(), "long", meter.description(), true, false, false))
                 .toArray(MBeanAttributeInfo[]::new);
-        return new MBeanInfo(TitanMeters.class.getName(), "Titan meters", attributes, null, null, null);
+        return new MBeanInfo(Meters.class.getName(), "Titan meters", attributes, null, null, null);
     }
 }
