@@ -13,34 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.dispatch;
+package org.traffichunter.titan.core.util.management.meter;
+
+import java.util.Map;
+import java.util.function.LongSupplier;
 
 /**
- * Management view of messages received, refused, handed to exporters and delivered.
+ * A value read from its owner each time it is collected.
  *
  * @author yun
  */
-public interface DispatchMetricsMbean {
+public final class Gauge extends Meter {
 
-    long getReceivedMessages();
+    private final LongSupplier value;
 
-    long getRefusedFull();
+    Gauge(String name, String unit, String description, Map<String, String> attributes, LongSupplier value) {
+        super(name, unit, description, attributes);
+        this.value = value;
+    }
 
-    long getRefusedPaused();
-
-    long getRefusedTooLarge();
-
-    long getRefusedClosed();
-
-    long getRefusedFlowControl();
-
-    long getDispatchedMessages();
-
-    long getDroppedMessages();
-
-    long getDeliveryAttempts();
-
-    long getExportTimeouts();
-
-    long getExportErrors();
+    @Override
+    public long value() {
+        return value.getAsLong();
+    }
 }

@@ -13,6 +13,8 @@ dependencies {
     runtimeOnly(libs.opentelemetry.exporter.sender.jdk)
 
     testImplementation(libs.opentelemetry.sdk.testing)
-    // Tests build collectors from core resource types; the exporter itself only needs monitor.
+    // Tests record values through the real metrics classes; the exporter itself only needs monitor.
     testImplementation(project(":core"))
+    testImplementation(project(":dispatch"))
+    testImplementation(project(":titan-stomp"))
 }

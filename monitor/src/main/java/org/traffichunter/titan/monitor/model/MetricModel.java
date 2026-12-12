@@ -27,10 +27,6 @@ public sealed interface MetricModel permits
         CpuMetricModel,
         HeapMetricModel,
         ThreadMetricModel,
-        ChannelWriteMetricModel,
-        SlowConsumerMetricModel,
-        QueueMetricModel,
-        ConnectionMetricModel,
-        DispatchMetricModel,
-        StompMetricModel {
+        MeterValues,
+        QueueMetricModel {
 }

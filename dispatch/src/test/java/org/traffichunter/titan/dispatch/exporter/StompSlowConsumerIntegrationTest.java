@@ -42,8 +42,7 @@ import org.traffichunter.titan.core.transport.stomp.option.StompSessionOption;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.buffer.Buffer;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferResourceDetector;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 
 /**
@@ -113,11 +112,12 @@ class StompSlowConsumerIntegrationTest {
 
         StompServerChannel serverChannel = mock(StompServerChannel.class);
         when(serverChannel.subscriptions()).thenReturn(subscriptions);
-        SlowConsumerMetrics metrics = new SlowConsumerMetrics();
+        Meters meters = new Meters();
+        SlowConsumerMetrics metrics = new SlowConsumerMetrics(meters);
         StompDispatchExporter exporter = new StompDispatchExporter(serverChannel, metrics);
 
         byte[] payload = new byte[8 * 1024];
-        for (int pressureCycle = 0; pressureCycle < 20 && metrics.getSkippedMessages() == 0; pressureCycle++) {
+        for (int pressureCycle = 0; pressureCycle < 20 && value(meters, "titan.delivery.skipped") == 0; pressureCycle++) {
             for (int attempt = 0; attempt < 4096 && slowChannel.isWritable(); attempt++) {
                 // Wait for the write to be queued, not written: the slow consumer never drains its socket.
                 slowChannel.eventLoop()
@@ -137,16 +137,23 @@ class StompSlowConsumerIntegrationTest {
 
         assertThat(slowChannel.isClosed()).isFalse();
         assertThat(healthyChannel.isWritable()).isTrue();
-        ChannelWriteBufferResource writeBuffers = new ChannelWriteBufferResourceDetector().detect();
-        assertThat(writeBuffers.pendingBytes()).isPositive();
-        assertThat(writeBuffers.nonWritableBuffers()).isPositive();
+        assertThat(value(Meters.global(), "titan.channel.write.pending.bytes")).isPositive();
+        assertThat(value(Meters.global(), "titan.channel.write.non_writable.count")).isPositive();
 
-        assertThat(metrics.getSkippedMessages()).isOne();
+        assertThat(value(meters, "titan.delivery.skipped")).isOne();
 
         byte[] received = new byte[1024];
         int read = healthyConsumer.getInputStream().read(received);
         assertThat(read).isPositive();
         assertThat(new String(received, 0, read, StandardCharsets.UTF_8))
                 .contains("MESSAGE", "destination:/topic/slow-consumer", "message");
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

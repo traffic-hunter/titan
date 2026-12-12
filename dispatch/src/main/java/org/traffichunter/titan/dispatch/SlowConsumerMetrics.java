@@ -15,18 +15,25 @@
  */
 package org.traffichunter.titan.dispatch;
 
-import java.util.concurrent.atomic.LongAdder;
+import java.util.Map;
+import org.traffichunter.titan.core.util.management.meter.Counter;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 /**
  * Process-wide counter for messages skipped because a consumer cannot accept more writes.
  *
  * @author yun
  */
-public final class SlowConsumerMetrics implements SlowConsumerMetricsMbean {
+public final class SlowConsumerMetrics {
 
-    private static final SlowConsumerMetrics GLOBAL = createGlobal();
+    private static final SlowConsumerMetrics GLOBAL = new SlowConsumerMetrics(Meters.global());
 
-    private final LongAdder skippedMessages = new LongAdder();
+    private final Counter skippedMessages;
+
+    public SlowConsumerMetrics(Meters meters) {
+        skippedMessages = meters.counter("titan.delivery.skipped", "{message}",
+                "Deliveries skipped because the subscriber channel was not writable", Map.of());
+    }
 
     public static SlowConsumerMetrics global() {
         return GLOBAL;
@@ -38,16 +45,5 @@ public final class SlowConsumerMetrics implements SlowConsumerMetricsMbean {
 
     public void recordSkippedMessages(int count) {
         skippedMessages.add(count);
-    }
-
-    @Override
-    public long getSkippedMessages() {
-        return skippedMessages.sum();
-    }
-
-    private static SlowConsumerMetrics createGlobal() {
-        SlowConsumerMetrics metrics = new SlowConsumerMetrics();
-        SlowConsumerMetricsMbeans.register(metrics);
-        return metrics;
     }
 }

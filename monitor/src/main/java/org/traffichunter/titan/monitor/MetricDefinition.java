@@ -48,6 +48,7 @@ public record MetricDefinition<T extends MetricModel>(
 
     public enum Kind {
         COUNTER,
-        UP_DOWN_COUNTER
+        UP_DOWN_COUNTER,
+        GAUGE
     }
 }

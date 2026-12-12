@@ -23,6 +23,7 @@ import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.buffer.Buffer;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 class GatewayQueueManagementTest {
@@ -319,7 +320,8 @@ class GatewayQueueManagementTest {
         };
         TriePathFinder pathFinder = new TriePathFinder();
         Gateway gateway = Gateway.of(pathFinder);
-        DispatchMetrics metrics = new DispatchMetrics();
+        Meters meters = new Meters();
+        DispatchMetrics metrics = new DispatchMetrics(meters);
         FanoutDispatcher dispatcher = new FanoutDispatcher(
                 stalledExporter, pathFinder, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE,
                 FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES, metrics);
@@ -335,8 +337,8 @@ class GatewayQueueManagementTest {
 
             await().atMost(10, TimeUnit.SECONDS).until(() -> queue.getPendingBytes() == 0);
             assertThat(firstExport).isNotDone();
-            assertThat(metrics.getExportTimeouts()).isOne();
-            assertThat(metrics.getExportErrors()).isZero();
+            assertThat(value(meters, "titan.export.failed{reason=timeout}")).isOne();
+            assertThat(value(meters, "titan.export.failed{reason=error}")).isZero();
 
             gateway.sparkDispatch(message(destination)).get(5, TimeUnit.SECONDS);
             CompletableFuture<@Nullable Void> secondExport = exports.poll(5, TimeUnit.SECONDS);
@@ -454,7 +456,8 @@ class GatewayQueueManagementTest {
         };
         TriePathFinder pathFinder = new TriePathFinder();
         Gateway gateway = Gateway.of(pathFinder);
-        DispatchMetrics metrics = new DispatchMetrics();
+        Meters meters = new Meters();
+        DispatchMetrics metrics = new DispatchMetrics(meters);
         FanoutDispatcher dispatcher = new FanoutDispatcher(
                 failingOnce, pathFinder, FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_SIZE,
                 FanoutDispatcher.DEFAULT_MAX_MESSAGE_BLOCK_BYTES, metrics);
@@ -465,8 +468,8 @@ class GatewayQueueManagementTest {
             gateway.sparkDispatch(message(destination)).get(5, TimeUnit.SECONDS);
 
             assertThat(secondExported.await(5, TimeUnit.SECONDS)).isTrue();
-            assertThat(metrics.getExportErrors()).isOne();
-            assertThat(metrics.getExportTimeouts()).isZero();
+            assertThat(value(meters, "titan.export.failed{reason=error}")).isOne();
+            assertThat(value(meters, "titan.export.failed{reason=timeout}")).isZero();
         } finally {
             gateway.close();
             dispatcher.close();
@@ -733,5 +736,13 @@ class GatewayQueueManagementTest {
                 .producerId("test")
                 .body("test".getBytes(java.nio.charset.StandardCharsets.UTF_8))
                 .build();
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

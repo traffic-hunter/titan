@@ -15,78 +15,66 @@
  */
 package org.traffichunter.titan.core.channel;
 
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferMbean;
-import org.traffichunter.titan.core.util.management.ChannelWriteBufferMbeans;
+import java.util.Map;
+import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
 
 /**
  * Aggregates write buffer state without retaining channel references.
  *
  * @author yun
  */
-final class AggregateChannelWriteBufferMetrics implements ChannelWriteBufferMbean {
+public final class AggregateChannelWriteBufferMetrics {
 
-    private static final AggregateChannelWriteBufferMetrics PROCESS_WIDE = createProcessWide();
+    private static final AggregateChannelWriteBufferMetrics PROCESS_WIDE =
+            new AggregateChannelWriteBufferMetrics(Meters.global());
 
-    private final AtomicInteger activeBuffers = new AtomicInteger();
-    private final AtomicLong pendingBytes = new AtomicLong();
-    private final AtomicInteger nonWritableBuffers = new AtomicInteger();
+    private final UpDownCounter activeBuffers;
+    private final UpDownCounter pendingBytes;
+    private final UpDownCounter nonWritableBuffers;
 
-    static AggregateChannelWriteBufferMetrics processWide() {
+    AggregateChannelWriteBufferMetrics(Meters meters) {
+        activeBuffers = meters.upDownCounter("titan.channel.write.buffer.count", "{buffer}",
+                "Open channel write buffers", Map.of());
+        pendingBytes = meters.upDownCounter("titan.channel.write.pending.bytes", "By",
+                "Bytes waiting to be written to sockets", Map.of());
+        nonWritableBuffers = meters.upDownCounter("titan.channel.write.non_writable.count", "{buffer}",
+                "Write buffers above their high watermark", Map.of());
+    }
+
+    public static AggregateChannelWriteBufferMetrics processWide() {
         return PROCESS_WIDE;
     }
 
     void open(long initialPendingBytes, boolean writable) {
-        activeBuffers.incrementAndGet();
-        pendingBytes.addAndGet(initialPendingBytes);
+        activeBuffers.increment();
+        pendingBytes.add(initialPendingBytes);
         if (!writable) {
-            nonWritableBuffers.incrementAndGet();
+            nonWritableBuffers.increment();
         }
     }
 
     void close(long remainingBytes, boolean writable) {
-        pendingBytes.addAndGet(-remainingBytes);
+        pendingBytes.subtract(remainingBytes);
         if (!writable) {
-            nonWritableBuffers.decrementAndGet();
+            nonWritableBuffers.decrement();
         }
-        activeBuffers.decrementAndGet();
+        activeBuffers.decrement();
     }
 
     void addPendingBytes(long bytes) {
-        pendingBytes.addAndGet(bytes);
+        pendingBytes.add(bytes);
     }
 
     void removePendingBytes(long bytes) {
-        pendingBytes.addAndGet(-bytes);
+        pendingBytes.subtract(bytes);
     }
 
     void becameNonWritable() {
-        nonWritableBuffers.incrementAndGet();
+        nonWritableBuffers.increment();
     }
 
     void becameWritable() {
-        nonWritableBuffers.decrementAndGet();
-    }
-
-    @Override
-    public int getActiveBuffers() {
-        return activeBuffers.get();
-    }
-
-    @Override
-    public long getPendingBytes() {
-        return pendingBytes.get();
-    }
-
-    @Override
-    public int getNonWritableBuffers() {
-        return nonWritableBuffers.get();
-    }
-
-    private static AggregateChannelWriteBufferMetrics createProcessWide() {
-        AggregateChannelWriteBufferMetrics metrics = new AggregateChannelWriteBufferMetrics();
-        ChannelWriteBufferMbeans.register("process", metrics);
-        return metrics;
+        nonWritableBuffers.decrement();
     }
 }

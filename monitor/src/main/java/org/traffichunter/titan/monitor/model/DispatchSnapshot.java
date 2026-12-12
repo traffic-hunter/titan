@@ -19,7 +19,7 @@ package org.traffichunter.titan.monitor.model;
  * @param exportErrors exports that failed with an error
  * @author yun
  */
-public record DispatchMetricModel(
+public record DispatchSnapshot(
         long received,
         long refusedFull,
         long refusedPaused,
@@ -31,7 +31,7 @@ public record DispatchMetricModel(
         long deliveryAttempts,
         long exportTimeouts,
         long exportErrors
-) implements MetricModel {
+) {
 
-    public static final DispatchMetricModel EMPTY = new DispatchMetricModel(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    public static final DispatchSnapshot EMPTY = new DispatchSnapshot(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }

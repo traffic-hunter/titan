@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.util.meter;
+package org.traffichunter.titan.core.util.management.meter;
 
 import java.util.Map;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * A count that grows and shrinks, such as open sessions.
+ * A count that only grows, such as messages received.
  *
  * @author yun
  */
-public final class UpDownCounter extends Meter {
+public final class Counter extends Meter {
 
     private final LongAdder count = new LongAdder();
 
-    UpDownCounter(String name, String unit, String description, Map<String, String> attributes) {
+    Counter(String name, String unit, String description, Map<String, String> attributes) {
         super(name, unit, description, attributes);
     }
 
@@ -35,16 +35,11 @@ public final class UpDownCounter extends Meter {
         count.increment();
     }
 
-    public void decrement() {
-        count.decrement();
-    }
-
     public void add(long amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Counter " + id() + " cannot decrease: " + amount);
+        }
         count.add(amount);
-    }
-
-    public void subtract(long amount) {
-        count.add(-amount);
     }
 
     @Override

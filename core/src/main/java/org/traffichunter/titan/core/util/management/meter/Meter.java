@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.util.meter;
+package org.traffichunter.titan.core.util.management.meter;
 
 import java.util.Collections;
 import java.util.Map;

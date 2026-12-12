@@ -15,39 +15,40 @@
  */
 package org.traffichunter.titan.core.channel.stomp;
 
-import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.LongAdder;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
+import org.traffichunter.titan.core.util.management.meter.Counter;
+import org.traffichunter.titan.core.util.management.meter.Meters;
 
 /**
  * Counts the STOMP ERROR frames sent by every server in the process, by error code.
  *
  * @author yun
  */
-public final class StompProtocolMetrics implements StompProtocolMetricsMbean {
+public final class StompProtocolMetrics {
 
-    /** Key for ERROR frames that carry no Titan error code. */
+    /** Reason for ERROR frames that carry no Titan error code. */
     public static final String OTHER = "other";
 
-    private static final StompProtocolMetrics PROCESS_WIDE = createProcessWide();
+    private static final StompProtocolMetrics PROCESS_WIDE = new StompProtocolMetrics(Meters.global());
 
-    private final LongAdder[] errorsSent = new LongAdder[StompErrorCode.values().length];
-    private final LongAdder otherErrorsSent = new LongAdder();
+    private final Counter[] errorsSent = new Counter[StompErrorCode.values().length];
+    private final Counter otherErrorsSent;
 
-    public StompProtocolMetrics() {
-        for (int i = 0; i < errorsSent.length; i++) {
-            errorsSent[i] = new LongAdder();
+    public StompProtocolMetrics(Meters meters) {
+        for (StompErrorCode code : StompErrorCode.values()) {
+            errorsSent[code.ordinal()] = errorSent(meters, key(code));
         }
+        otherErrorsSent = errorSent(meters, OTHER);
     }
 
     public static StompProtocolMetrics processWide() {
         return PROCESS_WIDE;
     }
 
-    /** The key {@link #getErrorsSent()} uses for {@code code}. */
+    /** The reason the {@code titan.stomp.error.sent} counter uses for {@code code}. */
     public static String key(StompErrorCode code) {
         return code.name().toLowerCase(Locale.ROOT);
     }
@@ -60,19 +61,8 @@ public final class StompProtocolMetrics implements StompProtocolMetricsMbean {
         }
     }
 
-    @Override
-    public Map<String, Long> getErrorsSent() {
-        Map<String, Long> counts = new LinkedHashMap<>();
-        for (StompErrorCode code : StompErrorCode.values()) {
-            counts.put(key(code), errorsSent[code.ordinal()].sum());
-        }
-        counts.put(OTHER, otherErrorsSent.sum());
-        return counts;
-    }
-
-    private static StompProtocolMetrics createProcessWide() {
-        StompProtocolMetrics metrics = new StompProtocolMetrics();
-        StompProtocolMetricsMbeans.register(metrics);
-        return metrics;
+    private static Counter errorSent(Meters meters, String reason) {
+        return meters.counter("titan.stomp.error.sent", "{frame}",
+                "STOMP ERROR frames sent, by error code", Map.of("reason", reason));
     }
 }
