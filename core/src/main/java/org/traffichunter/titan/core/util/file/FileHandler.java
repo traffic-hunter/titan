@@ -45,6 +45,8 @@ public final class FileHandler {
     private static final String SIGNATURE = "titan";
     private static final String AOF_SUFFIX = ".aof";
 
+    private FileHandler() { }
+
     public static Path resolveDestinationFile(String destination) {
         return resolveDestinationFile(destination, false);
     }
@@ -229,6 +231,4 @@ public final class FileHandler {
             throw new FileIOException("Failed to list directory: " + directory, e);
         }
     }
-
-    private FileHandler() { }
 }

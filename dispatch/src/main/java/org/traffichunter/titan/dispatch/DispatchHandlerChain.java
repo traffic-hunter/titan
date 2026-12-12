@@ -47,14 +47,6 @@ public class DispatchHandlerChain extends AbstractLinkedHandlerChain<DispatchHan
 
     private final Executor executor;
 
-    public static DispatchHandlerChain chain() {
-        return new DispatchHandlerChain(Runnable::run);
-    }
-
-    public static DispatchHandlerChain chain(Executor executor) {
-        return new DispatchHandlerChain(executor);
-    }
-
     public DispatchHandlerChain() {
         this(Runnable::run);
     }
@@ -75,6 +67,14 @@ public class DispatchHandlerChain extends AbstractLinkedHandlerChain<DispatchHan
     public DispatchHandlerChain(Executor executor, List<DispatchChainHandler> handlers) {
         this(executor);
         addAll(handlers);
+    }
+
+    public static DispatchHandlerChain chain() {
+        return new DispatchHandlerChain(Runnable::run);
+    }
+
+    public static DispatchHandlerChain chain(Executor executor) {
+        return new DispatchHandlerChain(executor);
     }
 
     /** Appends a handler to the end of the chain. */

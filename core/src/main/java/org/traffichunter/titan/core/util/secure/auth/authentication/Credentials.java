@@ -26,7 +26,7 @@ public interface Credentials {
 
     default String toJsonString() {
         final String json = Json.serialize(this);
-        if(json == null) {
+        if (json == null) {
             throw new CredentialsException("Unable to serialize credentials to JSON");
         }
 

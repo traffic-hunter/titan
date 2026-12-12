@@ -36,12 +36,6 @@ public record MetricDefinition<T extends MetricModel>(
         ToLongFunction<T> value
 ) {
 
-    public enum Kind {
-        COUNTER,
-        UP_DOWN_COUNTER,
-        GAUGE
-    }
-
     public static <T extends MetricModel> MetricDefinition<T> counter(
             String name, String unit, String description, ToLongFunction<T> value) {
         return new MetricDefinition<>(name, Kind.COUNTER, unit, description, Map.of(), value);
@@ -50,5 +44,11 @@ public record MetricDefinition<T extends MetricModel>(
     public static <T extends MetricModel> MetricDefinition<T> upDownCounter(
             String name, String unit, String description, ToLongFunction<T> value) {
         return new MetricDefinition<>(name, Kind.UP_DOWN_COUNTER, unit, description, Map.of(), value);
+    }
+
+    public enum Kind {
+        COUNTER,
+        UP_DOWN_COUNTER,
+        GAUGE
     }
 }

@@ -63,7 +63,7 @@ class TrieImplTest {
         trie.insert(dq1, dq1);
 
         String resultDq = trie.get("/a/b/c");
-        if(resultDq == null) {
+        if (resultDq == null) {
             throw new IllegalArgumentException("No such trie path: " + dq1);
         }
 

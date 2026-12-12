@@ -47,12 +47,12 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
 
     private static final Runnable WAKEUP_TASK = () -> {};
 
-    protected final Queue<Runnable> taskQueue;
-    protected @Nullable volatile Thread thread;
-
     // Atomic updater keeps lifecycle transitions cheap without synchronizing every status read.
     private static final AtomicReferenceFieldUpdater<AbstractEventLoop, EventLoopStatus> STATUS_UPDATER =
             AtomicReferenceFieldUpdater.newUpdater(AbstractEventLoop.class, EventLoopStatus.class, "status");
+
+    protected final Queue<Runnable> taskQueue;
+    protected @Nullable volatile Thread thread;
     private volatile EventLoopStatus status = EventLoopStatus.NOT_STARTED;
     protected long shutdownStartNanos;
     protected long shutdownTimeoutNanos;
@@ -86,11 +86,11 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
 
     @Override
     public void start() {
-        if(!(status == EventLoopStatus.NOT_STARTED)) {
+        if (!(status == EventLoopStatus.NOT_STARTED)) {
             return;
         }
 
-        if(!STATUS_UPDATER.compareAndSet(this, EventLoopStatus.NOT_STARTED, EventLoopStatus.STARTED)) {
+        if (!STATUS_UPDATER.compareAndSet(this, EventLoopStatus.NOT_STARTED, EventLoopStatus.STARTED)) {
             return;
         }
 
@@ -99,7 +99,7 @@ public abstract class AbstractEventLoop extends ThreadPoolExecutor implements Ev
             run();
             successStart = true;
         } finally {
-            if(!successStart) {
+            if (!successStart) {
                 STATUS_UPDATER.compareAndSet(this, EventLoopStatus.STARTED, EventLoopStatus.NOT_STARTED);
             }
         }

@@ -206,7 +206,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
     }
 
     void completeConnect() {
-        if(!eventLoop().inEventLoop()) {
+        if (!eventLoop().inEventLoop()) {
             eventLoop().execute(this::completeConnect);
             return;
         }
@@ -219,7 +219,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
     }
 
     void failConnect(Throwable error) {
-        if(!eventLoop().inEventLoop()) {
+        if (!eventLoop().inEventLoop()) {
             eventLoop().execute(() -> failConnect(error));
             return;
         }
@@ -232,7 +232,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
     }
 
     private void connectTransport(InetSocketAddress remote, long timeOut, TimeUnit timeUnit) {
-        if(isClosed()) {
+        if (isClosed()) {
             throw new ChannelException("Channel is closed");
         }
 
@@ -240,7 +240,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         connectPromise = promise;
 
         try {
-            if(connect0(remote)) {
+            if (connect0(remote)) {
                 chain().processChannelConnecting(this);
                 chain().processChannelAfterConnected(this);
                 eventLoop().ioSelector().registerRead(this);
@@ -252,7 +252,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
             throw new ChannelException("Failed to connect to " + remote, e);
         }
 
-        if(timeOut > 0) {
+        if (timeOut > 0) {
             ScheduledPromise<?> timeoutPromise = eventLoop().schedule(
                 () -> {
                     if (promise.isDone()) {
@@ -270,7 +270,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         boolean connected = false;
         try {
             boolean connect = channel().connect(remote);
-            if(!connect) {
+            if (!connect) {
                 IOEventLoop eventLoop = eventLoop();
                 eventLoop.execute(() -> {
                     try {
@@ -283,7 +283,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
             connected = true;
             return connect;
         } finally {
-            if(!connected) {
+            if (!connected) {
                 close();
             }
         }
@@ -293,7 +293,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
 
         @Override
         public int read(Buffer buffer) {
-            if(isClosed()) {
+            if (isClosed()) {
                 throw new ChannelException("Channel is closed");
             }
 
@@ -303,9 +303,9 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
             try {
                 int read = channel().read(dst);
 
-                if(read > 0) {
+                if (read > 0) {
                     byteBuf.writerIndex(byteBuf.writerIndex() + read);
-                } else if(read < 0) {
+                } else if (read < 0) {
                     close();
                 }
 
@@ -324,7 +324,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
 
         @Override
         public void write(List<Buffer> buffers, ChannelPromise promise) {
-            if(isClosed()) {
+            if (isClosed()) {
                 buffers.forEach(Buffer::release);
                 promise.fail(new ChannelWriteException(
                         ChannelWriteException.Reason.NOT_SENT, "Already channel is closed"));
@@ -351,14 +351,14 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
 
         @Override
         public void flush() {
-            if(isClosed()) {
+            if (isClosed()) {
                 throw new ChannelException("Already channel is closed");
             }
 
             boolean wasWritable = channelWriteBuffer.isWritable();
             while (true) {
                 Buffer buffer = channelWriteBuffer.current();
-                if(buffer == null) {
+                if (buffer == null) {
                     break;
                 }
 
@@ -366,11 +366,11 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
                 ByteBuffer nioBuffer = byteBuf.nioBuffer(byteBuf.readerIndex(), byteBuf.readableBytes());
 
                 int written = write0(nioBuffer);
-                if(written < 0) {
+                if (written < 0) {
                     throw new ChannelException("Failed to write to socket");
                 }
                 // socket buffer full
-                if(written == 0) {
+                if (written == 0) {
                     setSignalWritability(true);
                     break;
                 }
@@ -378,7 +378,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
                 channelWriteBuffer.consume(written);
             }
 
-            if(channelWriteBuffer.isEmpty()) {
+            if (channelWriteBuffer.isEmpty()) {
                 setSignalWritability(false);
             }
             if (wasWritable != channelWriteBuffer.isWritable()) {
@@ -411,7 +411,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
 
         @Override
         public boolean finishConnect() throws IOException {
-            if(!eventLoop().inEventLoop()) {
+            if (!eventLoop().inEventLoop()) {
                 throw new ChannelException("Should be called in event loop");
             }
 

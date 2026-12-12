@@ -13,13 +13,13 @@ import org.traffichunter.titan.monitor.MonitoringSnapshotService;
  */
 public final class MonitoringHttpServer implements HttpServer {
 
+    private static final Logger log = LoggerFactory.getLogger(MonitoringHttpServer.class);
+
     public static final String SNAPSHOT_PATH = "/monitor/snapshot";
     public static final String HEALTH_PATH = "/monitor/health";
     public static final String QUEUES_PATH = "/monitor/queues";
     public static final String DEFAULT_HOST = "127.0.0.1";
     public static final int DEFAULT_PORT = 7777;
-
-    private static final Logger log = LoggerFactory.getLogger(MonitoringHttpServer.class);
 
     private final EmbeddedJettyHttpServer server;
 

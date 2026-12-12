@@ -165,7 +165,33 @@ public final class StompServerHandlerImpl implements StompServerHandler {
         return this;
     }
 
+    private static boolean validateConnect(
+            StompFrame frame,
+            StompClientChannel connection,
+            StompServerHandlerContext context
+    ) {
+        StompCommand command = frame.getCommand();
+        if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
+            if (connection.isConnected()) {
+                log.warn("Rejected STOMP CONNECT on a connected session. session={}", connection.session());
+                context.sendErrorAndClose(frame, StompErrorCode.ALREADY_CONNECTED.frame("CONNECT was already accepted on this connection."), connection);
+                return true;
+            }
+        } else if (!connection.isConnected()) {
+            // A heart-beat EOL before CONNECT carries nothing to reject.
+            if (command == StompCommand.PING) {
+                return true;
+            }
+            log.warn("Rejected STOMP frame before CONNECT. session={}, command={}", connection.session(), command);
+            context.sendErrorAndClose(frame, StompErrorCode.NOT_CONNECTED.frame("CONNECT must be the first frame."), connection);
+            return true;
+        }
+        return false;
+    }
+
     private static final class DefaultStompServerHandlers {
+
+        private DefaultStompServerHandlers() { }
 
         static final class DefaultConnectHandler implements StompServerCommandHandler {
             @Override
@@ -177,7 +203,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                         .orElse(STOMP_1_0.getVersion());
 
                 // accept-version lists every version the client speaks, e.g. "1.2,1.1,1.0".
-                if(Arrays.stream(accept.split(",")).map(String::trim).noneMatch(sc.version()::equals)) {
+                if (Arrays.stream(accept.split(",")).map(String::trim).noneMatch(sc.version()::equals)) {
                     log.warn(
                             "Rejected STOMP CONNECT due to version mismatch. session={}, clientVersion={}, serverVersion={}",
                             sc.session(),
@@ -194,7 +220,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 // A missing header counts as an empty value, which no configured user has.
                 String login = Optional.ofNullable(sf.getHeader(StompHeaders.Elements.LOGIN)).orElse("");
                 String passcode = Optional.ofNullable(sf.getHeader(StompHeaders.Elements.PASSCODE)).orElse("");
-                if(!context.authentication().authenticate(new UsernamePasswordCredentials(login, passcode))) {
+                if (!context.authentication().authenticate(new UsernamePasswordCredentials(login, passcode))) {
                     log.warn("Rejected STOMP CONNECT due to failed authentication. session={}, login={}", sc.session(), login);
                     context.sendErrorAndClose(sf,
                             StompErrorCode.AUTHENTICATION_FAILED.frame("The login or passcode is wrong."), sc);
@@ -250,11 +276,11 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 String group = sf.getHeader(StompHeaders.Elements.GROUP);
                 String id = sf.getHeader(StompHeaders.Elements.ID);
                 String ack = sf.getHeader(StompHeaders.Elements.ACK);
-                if(ack == null) {
+                if (ack == null) {
                     ack = StompFrame.AckMode.AUTO;
                 }
 
-                if(id == null || destination == null) {
+                if (id == null || destination == null) {
                     log.warn(
                             "Failed to subscribe due to invalid headers. session={}, destination={}, id={}",
                             sc.session(),
@@ -330,7 +356,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompClientChannel sc = event.connection();
 
                 String id = sf.getHeader(StompHeaders.Elements.ID);
-                if(id == null) {
+                if (id == null) {
                     log.warn(
                             "Failed to unsubscribe due to missing id. session={}",
                             sc.session()
@@ -366,7 +392,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompFrame sf = event.frame();
                 StompClientChannel sc = event.connection();
                 String destination = sf.getHeader(StompHeaders.Elements.DESTINATION);
-                if(destination == null) {
+                if (destination == null) {
                     log.warn(
                             "Failed to send due to missing destination. session={}",
                             sc.session()
@@ -452,7 +478,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompClientChannel sc = event.connection();
 
                 String id = sf.getHeader(StompHeaders.Elements.ID);
-                if(id == null) {
+                if (id == null) {
                     log.warn(
                             "Failed to ACK due to missing id. session={}",
                             sc.session()
@@ -462,9 +488,9 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 }
 
                 String txId = sf.getHeader(StompHeaders.Elements.TRANSACTION);
-                if(txId != null) {
+                if (txId != null) {
                     Transaction transaction = Transactions.getInstance().getTransaction(sc, txId);
-                    if(transaction == null) {
+                    if (transaction == null) {
                         log.warn(
                                 "Failed to ACK due to unknown transaction. session={}, txId={}",
                                 sc.session(),
@@ -490,7 +516,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompClientChannel sc = event.connection();
 
                 String id = sf.getHeader(StompHeaders.Elements.ID);
-                if(id == null) {
+                if (id == null) {
                     log.warn(
                             "Failed to NACK due to missing id. session={}",
                             sc.session()
@@ -500,9 +526,9 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 }
 
                 String txId = sf.getHeader(StompHeaders.Elements.TRANSACTION);
-                if(txId != null) {
+                if (txId != null) {
                     Transaction transaction = Transactions.getInstance().getTransaction(sc, txId);
-                    if(transaction == null) {
+                    if (transaction == null) {
                         log.warn(
                                 "Failed to NACK due to unknown transaction. session={}, txId={}",
                                 sc.session(),
@@ -537,7 +563,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                     return;
                 }
 
-                if(!Transactions.getInstance().registerTransaction(sc, txId)) {
+                if (!Transactions.getInstance().registerTransaction(sc, txId)) {
                     log.warn(
                             "Failed to BEGIN due to duplicate transaction id. session={}, txId={}",
                             sc.session(),
@@ -587,7 +613,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompFrame sf = event.frame();
                 StompClientChannel sc = event.connection();
                 String txId = sf.getHeader(StompHeaders.Elements.TRANSACTION);
-                if(txId == null) {
+                if (txId == null) {
                     log.warn(
                             "Failed to COMMIT due to missing transaction id. session={}",
                             sc.session()
@@ -597,7 +623,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 }
 
                 Transaction transaction = Transactions.getInstance().getTransaction(sc, txId);
-                if(transaction == null) {
+                if (transaction == null) {
                     log.warn(
                             "Failed to COMMIT due to unknown transaction id. session={}, txId={}",
                             sc.session(),
@@ -625,31 +651,5 @@ public final class StompServerHandlerImpl implements StompServerHandler {
             public void handle(StompServerEvent event, StompServerHandlerContext context) {
             }
         }
-
-        private DefaultStompServerHandlers() { }
-    }
-
-    private static boolean validateConnect(
-            StompFrame frame,
-            StompClientChannel connection,
-            StompServerHandlerContext context
-    ) {
-        StompCommand command = frame.getCommand();
-        if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
-            if (connection.isConnected()) {
-                log.warn("Rejected STOMP CONNECT on a connected session. session={}", connection.session());
-                context.sendErrorAndClose(frame, StompErrorCode.ALREADY_CONNECTED.frame("CONNECT was already accepted on this connection."), connection);
-                return true;
-            }
-        } else if (!connection.isConnected()) {
-            // A heart-beat EOL before CONNECT carries nothing to reject.
-            if (command == StompCommand.PING) {
-                return true;
-            }
-            log.warn("Rejected STOMP frame before CONNECT. session={}, command={}", connection.session(), command);
-            context.sendErrorAndClose(frame, StompErrorCode.NOT_CONNECTED.frame("CONNECT must be the first frame."), connection);
-            return true;
-        }
-        return false;
     }
 }

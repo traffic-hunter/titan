@@ -50,12 +50,12 @@ public class TitanPayloadHandlerMethodArgumentResolver implements HandlerMethodA
         Class<?> targetType = parameter.getParameterType();
 
         Object payload = message.getPayload();
-        if(targetType.isInstance(payload)) {
+        if (targetType.isInstance(payload)) {
             return payload;
         }
 
         Object convertedMessage = messageConverter.fromMessage(message, targetType);
-        if(convertedMessage == null) {
+        if (convertedMessage == null) {
             throw new MessageConversionException("Cannot convert payload to " + targetType.getName());
         }
 

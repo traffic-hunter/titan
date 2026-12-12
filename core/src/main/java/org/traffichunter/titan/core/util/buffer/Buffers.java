@@ -29,6 +29,8 @@ public final class Buffers {
     public static final int DEFAULT_INITIAL_CAPACITY = 4096;
     public static final int DEFAULT_MAX_CAPACITY = 65536;
 
+    private Buffers() {}
+
     public static ByteBuffer nioBuffer(Buffer buffer) {
         return buffer.byteBuf().nioBuffer();
     }
@@ -49,6 +51,4 @@ public final class Buffers {
             byteBuf.writerIndex(byteBuf.writerIndex() + read);
         }
     }
-
-    private Buffers() {}
 }

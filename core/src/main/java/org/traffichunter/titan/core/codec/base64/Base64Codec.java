@@ -32,6 +32,8 @@ public final class Base64Codec {
     private static final Base64.Encoder BASE64_ENCODER = Base64.getEncoder().withoutPadding();
     private static final Base64.Decoder BASE64_DECODER = Base64.getDecoder();
 
+    private Base64Codec() { }
+
     /**
      * Encodes raw bytes as Base64.
      */
@@ -88,6 +90,4 @@ public final class Base64Codec {
     public static byte[] decode(final ByteBuffer src) {
         return BASE64_DECODER.decode(src).array();
     }
-
-    private Base64Codec() { }
 }

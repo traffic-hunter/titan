@@ -71,7 +71,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
 
     @Override
     protected void run() {
-        if(thread != null) {
+        if (thread != null) {
             return;
         }
 
@@ -84,7 +84,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
                 log.error("An event loop terminated with unexpected exception. Exception:", e);
             } finally {
                 while (true) {
-                    if(getStatus().compareTo(EventLoopStatus.SHUTTING_DOWN) >= 0
+                    if (getStatus().compareTo(EventLoopStatus.SHUTTING_DOWN) >= 0
                             || trySetStatus(getStatus(), EventLoopStatus.SHUTTING_DOWN)) {
                         break;
                     }
@@ -200,7 +200,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     }
 
     public final void removeScheduledTask(final ScheduledPromise<?> scheduledTask) {
-        if(inEventLoop()) {
+        if (inEventLoop()) {
             scheduleQueue.removeTyped(scheduledTask);
         } else {
             execute(() -> scheduleQueue.removeTyped(scheduledTask));
@@ -209,33 +209,33 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
 
     @Override
     protected void addTask(final Runnable task) {
-        if(getStatus().compareTo(EventLoopStatus.SHUTTING_DOWN) >= 0) {
+        if (getStatus().compareTo(EventLoopStatus.SHUTTING_DOWN) >= 0) {
             throw new RejectedExecutionException("Event loop is shutdown!!");
         }
 
-        if(task instanceof ScheduledPromise<?> promise) {
+        if (task instanceof ScheduledPromise<?> promise) {
             scheduleQueue.add(promise);
             // A loop waiting in takeTask() does not see the schedule queue change on its own.
-            if(!inEventLoop()) {
+            if (!inEventLoop()) {
                 wakeUp();
             }
             return;
         }
-        if(!taskQueue.offer(task)) {
+        if (!taskQueue.offer(task)) {
             throw new RejectedExecutionException("Failed to add task!!");
         }
     }
 
     @CanIgnoreReturnValue
     final int runAllTasks() {
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             return 0;
         }
 
         int count = 0;
         while (true) {
             Runnable task = pollTask();
-            if(task == null) {
+            if (task == null) {
                 break;
             }
 
@@ -251,10 +251,10 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     }
 
     protected final boolean checkShutdown() {
-        if(!isShuttingDown()) {
+        if (!isShuttingDown()) {
             return false;
         }
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             throw new IllegalStateException("Must be invoke as an event loop");
         }
         return true;
@@ -279,12 +279,12 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     }
 
     protected final @Nullable Runnable pollTask() {
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             return null;
         }
 
         while (true) {
-            if(scheduleQueue.peek() == null) {
+            if (scheduleQueue.peek() == null) {
                 return taskQueue.poll();
             }
 
@@ -303,25 +303,25 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     protected final Runnable takeTask() throws InterruptedException {
         Assert.checkState(inEventLoop(), "takeTask must be called from the event loop");
 
-        if(!(taskQueue instanceof BlockingQueue<Runnable> blockingQueue)) {
+        if (!(taskQueue instanceof BlockingQueue<Runnable> blockingQueue)) {
             throw new UnsupportedOperationException("takeTask requires a blocking task queue");
         }
 
         while (true) {
             Runnable task = pollTask();
-            if(task != null) {
+            if (task != null) {
                 return task;
             }
 
             ScheduledPromise<?> scheduledTask = scheduleQueue.peek();
-            if(scheduledTask == null) {
+            if (scheduledTask == null) {
                 return blockingQueue.take();
             }
 
             long delayNanos = scheduledTask.getDeadlineNanos() - Time.currentNanos();
-            if(delayNanos > 0) {
+            if (delayNanos > 0) {
                 task = blockingQueue.poll(delayNanos, TimeUnit.NANOSECONDS);
-                if(task != null) {
+                if (task != null) {
                     return task;
                 }
             }
@@ -331,7 +331,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     private <V> ScheduledPromise<V> schedule(final ScheduledPromise<V> scheduledTask) {
         final long taskId = this.taskId.incrementAndGet();
 
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             execute(scheduledTask);
             return scheduledTask;
         }
@@ -341,18 +341,18 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     }
 
     private void loadTaskAfterCompletedScheduledTask() {
-        if(scheduleQueue.isEmpty()) {
+        if (scheduleQueue.isEmpty()) {
             return;
         }
 
         while (true) {
             Runnable scheduledTask = pollScheduledTask(Time.currentNanos());
-            if(scheduledTask == null) {
+            if (scheduledTask == null) {
                 break;
             }
 
             boolean isAdd = taskQueue.add(scheduledTask);
-            if(isAdd) {
+            if (isAdd) {
                 continue;
             }
 
@@ -361,12 +361,12 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     }
 
     private @Nullable Runnable pollScheduledTask(final long nanos) {
-        if(!inEventLoop()) {
+        if (!inEventLoop()) {
             return null;
         }
 
         ScheduledPromise<?> scheduleTask = scheduleQueue.peek();
-        if(scheduleTask == null || scheduleTask.getDeadlineNanos() - nanos > 0) {
+        if (scheduleTask == null || scheduleTask.getDeadlineNanos() - nanos > 0) {
             return null;
         }
 
@@ -451,7 +451,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     private void doShutdown(final long timeout, final TimeUnit unit) {
         super.shutdown();
         try {
-            if(!awaitTermination(timeout, unit)) {
+            if (!awaitTermination(timeout, unit)) {
                 shutdownNow();
             }
         } catch (InterruptedException e) {

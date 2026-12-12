@@ -28,6 +28,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Assert {
 
+    private Assert() { }
+
     public static void checkArgument(final boolean expression, final String exceptionMessage) {
         check(expression, () -> new IllegalArgumentException(exceptionMessage));
     }
@@ -61,7 +63,7 @@ public final class Assert {
     }
 
     public static void check(final boolean expression, final Supplier<? extends Throwable> throwable) {
-        if(!expression) {
+        if (!expression) {
             throwAsUnchecked(throwable.get());
         }
     }
@@ -70,6 +72,4 @@ public final class Assert {
     private static <T extends Throwable> void throwAsUnchecked(Throwable throwable) throws T {
         throw (T) throwable;
     }
-
-    private Assert() { }
 }

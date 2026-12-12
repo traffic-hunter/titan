@@ -41,16 +41,6 @@ public class DispatcherLookupBenchmark {
     private byte[][] wirePaths;
     private Destination wildcard;
 
-    @State(Scope.Thread)
-    public static class Cursor {
-
-        private int next;
-
-        int next() {
-            return next++ & (KEYS - 1);
-        }
-    }
-
     @Setup(Level.Trial)
     public void setUp() {
         triePathFinder = new TriePathFinder();
@@ -111,5 +101,15 @@ public class DispatcherLookupBenchmark {
     // A decoded frame hands over a new string each time, so its hash is not cached yet.
     private Destination newKey(Cursor cursor) {
         return Destination.create(new String(wirePaths[cursor.next()], StandardCharsets.UTF_8));
+    }
+
+    @State(Scope.Thread)
+    public static class Cursor {
+
+        private int next;
+
+        int next() {
+            return next++ & (KEYS - 1);
+        }
     }
 }

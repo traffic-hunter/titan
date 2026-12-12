@@ -18,7 +18,6 @@ package org.traffichunter.titan.core.util.buffer;
 import io.netty.buffer.AbstractByteBufAllocator;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
-import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.buffer.WrappedByteBuf;
 import io.netty.util.IllegalReferenceCountException;
 import java.lang.ref.Cleaner;
@@ -86,7 +85,7 @@ public class AutoManagedByteBufAllocator extends AbstractByteBufAllocator {
         public static ByteBuf byteBuf(final ByteBuf buffer) {
             Assert.checkNotNull(buffer, "buffer is null!");
 
-            if(buffer instanceof AutoReleaseByteBuf) {
+            if (buffer instanceof AutoReleaseByteBuf) {
                 return buffer;
             }
 
