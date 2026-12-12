@@ -15,11 +15,25 @@
  */
 package org.traffichunter.titan.monitor.model;
 
+import java.util.Map;
+
 /**
- * @param skippedMessages messages skipped because their target channel was not writable
+ * The values of every Titan meter, read in one pass.
+ *
+ * @param values value by meter id, such as {@code titan.message.refused{reason=full}}
  * @author yun
  */
-public record SlowConsumerMetricModel(long skippedMessages) implements MetricModel {
+public record MeterValues(Map<String, Long> values) implements MetricModel {
 
-    public static final SlowConsumerMetricModel EMPTY = new SlowConsumerMetricModel(0);
+    public MeterValues {
+        values = Map.copyOf(values);
+    }
+
+    public long value(String id) {
+        Long value = values.get(id);
+        if (value == null) {
+            throw new IllegalArgumentException("No meter " + id);
+        }
+        return value;
+    }
 }

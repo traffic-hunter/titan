@@ -22,15 +22,16 @@ import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
-import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
+import org.traffichunter.titan.core.util.meter.Meters;
+import org.traffichunter.titan.monitor.MeterCollector;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.model.ConnectionMetricModel;
 import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.StompMetricModel;
-import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
+import org.traffichunter.titan.monitor.model.MeterValues;
 
 class TitanMetricsTest {
 
@@ -50,7 +51,7 @@ class TitanMetricsTest {
                 meterProvider.get(TitanMetrics.SCOPE),
                 List.of(
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(3, 4096, 1)),
-                        new JmxSlowConsumerCollector(() -> 7L),
+                        skipped(7),
                         new JmxDispatcherQueueCollector(() -> List.of(
                                 new QueueResource("/queue/a", 2, 100, 1024, 512, false),
                                 new QueueResource("orders", "/queue/b", 5, 300, 1024, 512, true)
@@ -82,7 +83,7 @@ class TitanMetricsTest {
                 meterProvider.get(TitanMetrics.SCOPE),
                 List.of(
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(3, 4096, 1)),
-                        new JmxSlowConsumerCollector(() -> 7L),
+                        skipped(7),
                         new JmxDispatcherQueueCollector(() -> {
                             throw new IllegalStateException("queue MBean unavailable");
                         }),
@@ -101,7 +102,7 @@ class TitanMetricsTest {
                         new JmxCpuMbeanCollector(() -> {
                             throw new IllegalStateException("CPU is not exported");
                         }),
-                        new JmxSlowConsumerCollector(() -> 7L)
+                        skipped(7)
                 )
         );
 
@@ -155,17 +156,17 @@ class TitanMetricsTest {
 
     @Test
     void definitions_sharing_a_name_record_one_instrument_by_attribute() {
-        MetricCollector<SlowConsumerMetricModel> refusals = new MetricCollector<>() {
+        MetricCollector<MeterValues> refusals = new MetricCollector<>() {
             @Override
-            public SlowConsumerMetricModel collect() {
-                return new SlowConsumerMetricModel(5);
+            public MeterValues collect() {
+                return new MeterValues(Map.of("value", 5L));
             }
 
             @Override
-            public List<MetricDefinition<SlowConsumerMetricModel>> metrics() {
+            public List<MetricDefinition<MeterValues>> metrics() {
                 return List.of(
-                        refused("full", SlowConsumerMetricModel::skippedMessages),
-                        refused("paused", model -> model.skippedMessages() * 2)
+                        refused("full", model -> model.value("value")),
+                        refused("paused", model -> model.value("value") * 2)
                 );
             }
         };
@@ -180,18 +181,33 @@ class TitanMetricsTest {
     }
 
     @Test
+    void a_gauge_definition_records_a_long_gauge() {
+        Meters meters = new Meters();
+        meters.gauge("titan.test.depth", "{task}", "Depth", Map.of("loop", "0"), () -> 12);
+
+        TitanMetrics.register(meterProvider.get(TitanMetrics.SCOPE), List.of(new MeterCollector(meters)));
+
+        MetricData metric = reader.collectAllMetrics().iterator().next();
+        assertThat(metric.getName()).isEqualTo("titan.test.depth");
+        assertThat(metric.getUnit()).isEqualTo("{task}");
+        assertThat(metric.getLongGaugeData().getPoints())
+                .extracting(point -> point.getAttributes().get(AttributeKey.stringKey("loop")), LongPointData::getValue)
+                .containsExactly(tuple("0", 12L));
+    }
+
+    @Test
     void definitions_sharing_a_name_must_agree_on_kind() {
-        MetricCollector<SlowConsumerMetricModel> conflicting = new MetricCollector<>() {
+        MetricCollector<MeterValues> conflicting = new MetricCollector<>() {
             @Override
-            public SlowConsumerMetricModel collect() {
-                return new SlowConsumerMetricModel(1);
+            public MeterValues collect() {
+                return new MeterValues(Map.of("value", 1L));
             }
 
             @Override
-            public List<MetricDefinition<SlowConsumerMetricModel>> metrics() {
+            public List<MetricDefinition<MeterValues>> metrics() {
                 return List.of(
-                        MetricDefinition.counter("titan.conflict", "{message}", "", SlowConsumerMetricModel::skippedMessages),
-                        MetricDefinition.upDownCounter("titan.conflict", "{message}", "", SlowConsumerMetricModel::skippedMessages)
+                        MetricDefinition.counter("titan.conflict", "{message}", "", model -> model.value("value")),
+                        MetricDefinition.upDownCounter("titan.conflict", "{message}", "", model -> model.value("value"))
                 );
             }
         };
@@ -201,9 +217,9 @@ class TitanMetricsTest {
                 .hasMessageContaining("titan.conflict");
     }
 
-    private static MetricDefinition<SlowConsumerMetricModel> refused(
+    private static MetricDefinition<MeterValues> refused(
             String reason,
-            ToLongFunction<SlowConsumerMetricModel> value
+            ToLongFunction<MeterValues> value
     ) {
         return new MetricDefinition<>("titan.message.refused", MetricDefinition.Kind.COUNTER, "{message}",
                 "Messages refused", Map.of("reason", reason), value);
@@ -214,5 +230,11 @@ class TitanMetricsTest {
                 MetricData::getName,
                 metric -> metric.getLongSumData().getPoints().iterator().next().getValue()
         ));
+    }
+
+    private static MeterCollector skipped(long count) {
+        Meters meters = new Meters();
+        meters.counter("titan.delivery.skipped", "{message}", "Skipped", Map.of()).add(count);
+        return new MeterCollector(meters);
     }
 }

@@ -11,10 +11,10 @@ import org.traffichunter.titan.monitor.model.CpuMetricModel;
 import org.traffichunter.titan.monitor.model.DispatchMetricModel;
 import org.traffichunter.titan.monitor.model.HeapMetricModel;
 import org.traffichunter.titan.monitor.model.JvmSnapshot;
+import org.traffichunter.titan.monitor.model.MeterValues;
 import org.traffichunter.titan.monitor.model.MonitoringSnapshot;
 import org.traffichunter.titan.monitor.model.QueueMetricModel;
 import org.traffichunter.titan.monitor.model.ServerSnapshot;
-import org.traffichunter.titan.monitor.model.SlowConsumerMetricModel;
 import org.traffichunter.titan.monitor.model.StompMetricModel;
 import org.traffichunter.titan.monitor.model.ThreadMetricModel;
 
@@ -52,7 +52,7 @@ public final class MonitoringSnapshotService {
         HeapMetricModel heap = null;
         ThreadMetricModel thread = null;
         ChannelWriteMetricModel channelWrites = ChannelWriteMetricModel.EMPTY;
-        SlowConsumerMetricModel slowConsumers = SlowConsumerMetricModel.EMPTY;
+        MeterValues meters = null;
         QueueMetricModel queues = QueueMetricModel.EMPTY;
         ConnectionMetricModel connections = ConnectionMetricModel.EMPTY;
         DispatchMetricModel dispatch = DispatchMetricModel.EMPTY;
@@ -63,7 +63,7 @@ public final class MonitoringSnapshotService {
                 case HeapMetricModel model -> heap = model;
                 case ThreadMetricModel model -> thread = model;
                 case ChannelWriteMetricModel model -> channelWrites = model;
-                case SlowConsumerMetricModel model -> slowConsumers = model;
+                case MeterValues model -> meters = model;
                 case QueueMetricModel model -> queues = model;
                 case ConnectionMetricModel model -> connections = model;
                 case DispatchMetricModel model -> dispatch = model;
@@ -83,7 +83,7 @@ public final class MonitoringSnapshotService {
                         channelWrites.activeBuffers(),
                         channelWrites.pendingBytes(),
                         channelWrites.nonWritableBuffers(),
-                        slowConsumers.skippedMessages()
+                        meters == null ? 0 : meters.value("titan.delivery.skipped")
                 ),
                 queues.queues(),
                 connections,

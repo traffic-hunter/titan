@@ -28,7 +28,7 @@ public sealed interface MetricModel permits
         HeapMetricModel,
         ThreadMetricModel,
         ChannelWriteMetricModel,
-        SlowConsumerMetricModel,
+        MeterValues,
         QueueMetricModel,
         ConnectionMetricModel,
         DispatchMetricModel,

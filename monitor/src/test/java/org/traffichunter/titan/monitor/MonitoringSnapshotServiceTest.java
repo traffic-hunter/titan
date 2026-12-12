@@ -20,6 +20,7 @@ import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.util.management.ChannelWriteBufferResource;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbean;
 import org.traffichunter.titan.core.util.management.ConnectionMetricsMbeans;
+import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.DispatchMetricsMbean;
 import org.traffichunter.titan.dispatch.DispatchMetricsMbeans;
@@ -27,7 +28,6 @@ import org.traffichunter.titan.monitor.jmx.JmxChannelWriteBufferCollector;
 import org.traffichunter.titan.monitor.jmx.JmxConnectionCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatchCollector;
 import org.traffichunter.titan.monitor.jmx.JmxStompCollector;
-import org.traffichunter.titan.monitor.jmx.JmxSlowConsumerCollector;
 import org.traffichunter.titan.monitor.jmx.JmxCpuMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxHeapMbeanCollector;
 import org.traffichunter.titan.monitor.jmx.JmxDispatcherQueueCollector;
@@ -51,7 +51,7 @@ class MonitoringSnapshotServiceTest {
                         new JmxHeapMbeanCollector(),
                         new JmxThreadMbeanCollector(),
                         new JmxChannelWriteBufferCollector(() -> new ChannelWriteBufferResource(2, 128, 1)),
-                        new JmxSlowConsumerCollector(() -> 3),
+                        skipped(3),
                         new JmxDispatcherQueueCollector(),
                         new JmxConnectionCollector(() -> new ConnectionMetricModel(4, 10, 6, 3, 8)),
                         new JmxDispatchCollector(() -> new DispatchMetricModel(20, 1, 0, 0, 0, 2, 19, 0, 38, 0, 0)),
@@ -82,7 +82,7 @@ class MonitoringSnapshotServiceTest {
                 Clock.fixed(startedAt, ZoneOffset.UTC),
                 startedAt,
                 "0.9.3",
-                List.of(new JmxSlowConsumerCollector(() -> 3))
+                List.of(skipped(3))
         );
 
         MonitoringSnapshot snapshot = service.snapshot();
@@ -153,5 +153,11 @@ class MonitoringSnapshotServiceTest {
         server.registerMBean(new StandardMBean(metrics, DispatchMetricsMbean.class), DispatchMetricsMbeans.objectName());
 
         assertThat(collector.collect()).isEqualTo(new DispatchMetricModel(1, 1, 1, 1, 1, 1, 3, 2, 30, 1, 1));
+    }
+
+    private static MeterCollector skipped(long count) {
+        Meters meters = new Meters();
+        meters.counter("titan.delivery.skipped", "{message}", "Skipped", Map.of()).add(count);
+        return new MeterCollector(meters);
     }
 }

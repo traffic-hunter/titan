@@ -55,6 +55,7 @@ import org.traffichunter.titan.core.transport.InetServer;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.buffer.Buffer;
+import org.traffichunter.titan.core.util.meter.Meters;
 import org.traffichunter.titan.core.channel.ChannelRegistry;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
@@ -393,14 +394,15 @@ class DispatchExporterTest {
         when(channel.isWritable()).thenReturn(false);
         subscriptions.register(subscription(null, destination, "sub-1", connection));
 
-        SlowConsumerMetrics metrics = new SlowConsumerMetrics();
+        Meters meters = new Meters();
+        SlowConsumerMetrics metrics = new SlowConsumerMetrics(meters);
         CompletableFuture<@Nullable Void> completion = new StompDispatchExporter(serverConnection, metrics)
                 .export(DestinationGroups.DEFAULT, destination, List.of(message("a"), message("b"), message("c")))
                 .toCompletableFuture();
 
         verify(connection, never()).send(any(StompFrame.class));
         verify(connection, never()).send(org.mockito.ArgumentMatchers.<StompFrame>anyList());
-        assertThat(metrics.getSkippedMessages()).isEqualTo(3);
+        assertThat(skippedMessages(meters)).isEqualTo(3);
         assertThat(completion).isDone();
     }
 
@@ -414,7 +416,7 @@ class DispatchExporterTest {
         subscriptions.register(subscription(null, destination, "sub-2", writableConnection(loop, "session-2")));
 
         DispatchMetrics metrics = new DispatchMetrics();
-        new StompDispatchExporter(serverConnection, new SlowConsumerMetrics(), metrics, Duration.ofSeconds(5))
+        new StompDispatchExporter(serverConnection, new SlowConsumerMetrics(new Meters()), metrics, Duration.ofSeconds(5))
                 .export(DestinationGroups.DEFAULT, destination, List.of(message("a"), message("b"), message("c")));
 
         assertThat(metrics.getDeliveryAttempts()).isEqualTo(6);
@@ -475,13 +477,14 @@ class DispatchExporterTest {
                 .connection(connection)
                 .build());
 
-        SlowConsumerMetrics metrics = new SlowConsumerMetrics();
+        Meters meters = new Meters();
+        SlowConsumerMetrics metrics = new SlowConsumerMetrics(meters);
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection, metrics);
         CompletionStage<@Nullable Void> completion =
                 exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()));
 
         verify(connection, never()).send(any(StompFrame.class));
-        assertThat(metrics.getSkippedMessages()).isOne();
+        assertThat(skippedMessages(meters)).isOne();
         assertThat(completion.toCompletableFuture()).isDone();
     }
 
@@ -610,5 +613,13 @@ class DispatchExporterTest {
                 .ackMode(StompFrame.AckMode.AUTO)
                 .connection(connection)
                 .build();
+    }
+
+    private static long skippedMessages(Meters meters) {
+        return meters.meters().stream()
+                .filter(meter -> meter.name().equals("titan.delivery.skipped"))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

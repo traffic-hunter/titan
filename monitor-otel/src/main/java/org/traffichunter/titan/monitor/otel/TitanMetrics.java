@@ -106,6 +106,11 @@ final class TitanMetrics {
                     .setUnit(definition.unit())
                     .setDescription(definition.description())
                     .buildObserver();
+            case GAUGE -> meter.gaugeBuilder(definition.name())
+                    .ofLongs()
+                    .setUnit(definition.unit())
+                    .setDescription(definition.description())
+                    .buildObserver();
         };
     }
 
