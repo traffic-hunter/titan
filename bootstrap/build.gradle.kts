@@ -4,14 +4,22 @@ plugins {
 
 group = "org.traffichunter.titan.bootstrap"
 
+// Packaged into the server jar, but not dependencies of the published titan-bootstrap artifact.
+val serverModule by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+configurations.runtimeClasspath { extendsFrom(serverModule) }
+configurations.testRuntimeClasspath { extendsFrom(serverModule) }
+
 dependencies {
     implementation(project.libs.snakeyaml)
 
-    runtimeOnly(project(":core"))
-    runtimeOnly(project(":titan-stomp"))
-    runtimeOnly(project(":dispatch"))
-    runtimeOnly(project(":monitor"))
-    runtimeOnly(project(":monitor-otel"))
+    serverModule(project(":core"))
+    serverModule(project(":titan-stomp"))
+    serverModule(project(":dispatch"))
+    serverModule(project(":monitor"))
+    serverModule(project(":monitor-otel"))
 }
 
 val manifestPath = "src/main/resources/META-INF/MANIFEST.MF"
