@@ -8,7 +8,6 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.codec.json.Json;
-import org.traffichunter.titan.core.httpserver.ContentType;
 import org.traffichunter.titan.dispatch.DispatcherQueue;
 import org.traffichunter.titan.dispatch.DispatcherQueueDeleteResult;
 import org.traffichunter.titan.dispatch.DispatcherQueueManager;

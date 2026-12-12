@@ -5,12 +5,6 @@ dependencies {
 
     implementation(project(":bootstrap"))
 
-    // embedded jetty
-    implementation(project.libs.jetty.server)
-    implementation(project.libs.jetty.servlet)
-    implementation(project.libs.jetty.http)
-
-
     // netty
     implementation(project.libs.netty.transport)
     implementation(project.libs.netty.codec)

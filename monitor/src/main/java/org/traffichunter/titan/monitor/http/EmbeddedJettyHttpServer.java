@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.httpserver.jetty;
+package org.traffichunter.titan.monitor.http;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import jakarta.servlet.Servlet;
@@ -27,8 +27,6 @@ import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.util.thread.ThreadPool;
-import org.traffichunter.titan.core.httpserver.HttpServer;
-import org.traffichunter.titan.core.httpserver.threadpool.JettyThreadPool;
 import org.traffichunter.titan.core.util.Pooling;
 
 /**

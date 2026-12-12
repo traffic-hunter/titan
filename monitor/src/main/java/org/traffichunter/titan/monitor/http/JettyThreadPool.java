@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.httpserver.threadpool;
+package org.traffichunter.titan.monitor.http;
 
 import org.eclipse.jetty.util.thread.MonitoredQueuedThreadPool;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.eclipse.jetty.util.thread.ThreadPool;
 import org.eclipse.jetty.util.thread.VirtualThreadPool;
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.Pooling;
 
 /**
@@ -71,7 +72,7 @@ public enum JettyThreadPool {
         return pooling;
     }
 
-    public JettyThreadPool match(final Pooling pooling) {
+    public @Nullable JettyThreadPool match(final Pooling pooling) {
         return pooling == this.pooling ? this : null;
     }
 

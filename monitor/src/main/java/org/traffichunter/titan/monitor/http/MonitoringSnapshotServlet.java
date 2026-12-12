@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.traffichunter.titan.core.codec.json.Json;
-import org.traffichunter.titan.core.httpserver.ContentType;
 import org.traffichunter.titan.monitor.MonitoringSnapshotService;
 
 /**
