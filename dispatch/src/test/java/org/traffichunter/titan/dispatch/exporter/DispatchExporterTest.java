@@ -29,11 +29,13 @@ import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -66,11 +68,25 @@ class DispatchExporterTest {
     @Mock
     private StompServerChannel serverConnection;
 
+    // export(Buffer) borrows the payload, so the test releases what it allocated.
+    private final List<Buffer> payloads = new ArrayList<>();
+
     @Mock
     private NetServerChannel serverChannel;
 
     @Mock
     private InetServer inetServer;
+
+    @AfterEach
+    void releasePayloads() {
+        payloads.forEach(Buffer::release);
+    }
+
+    private Buffer payload(String text) {
+        Buffer payload = Buffer.heap().alloc(text.getBytes());
+        payloads.add(payload);
+        return payload;
+    }
 
     @Test
     void default_message_export_releases_temporary_buffer() {
@@ -119,7 +135,7 @@ class DispatchExporterTest {
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
         CompletableFuture<@Nullable Void> completion = exporter
-                .export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()))
+                .export(DestinationGroups.DEFAULT, destination, payload("hello"))
                 .toCompletableFuture();
 
         assertThat(completion).isDone();
@@ -143,7 +159,7 @@ class DispatchExporterTest {
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
         CompletableFuture<@Nullable Void> completion = exporter
-                .export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()))
+                .export(DestinationGroups.DEFAULT, destination, payload("hello"))
                 .toCompletableFuture();
 
         // Callers treat completion as the end of the export, so one unreachable subscriber
@@ -164,7 +180,7 @@ class DispatchExporterTest {
         subscriptions.register(subscription(null, destination, "sub-1", failingConn));
 
         CompletableFuture<@Nullable Void> completion = new StompDispatchExporter(serverConnection)
-                .export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()))
+                .export(DestinationGroups.DEFAULT, destination, payload("hello"))
                 .toCompletableFuture();
 
         assertThat(completion).isCompleted();
@@ -213,7 +229,7 @@ class DispatchExporterTest {
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
         CompletableFuture<@Nullable Void> completion = exporter
-                .export(DestinationGroups.DEFAULT, Destination.create("/topic/empty"), Buffer.heap().alloc("x".getBytes()))
+                .export(DestinationGroups.DEFAULT, Destination.create("/topic/empty"), payload("x"))
                 .toCompletableFuture();
 
         assertThat(completion).isDone();
@@ -296,7 +312,7 @@ class DispatchExporterTest {
                 .build());
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
-        exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()));
+        exporter.export(DestinationGroups.DEFAULT, destination, payload("hello"));
 
         verify(successConn).send(any(StompFrame.class));
         verify(failedConn).send(any(StompFrame.class));
@@ -315,8 +331,8 @@ class DispatchExporterTest {
         subscriptions.register(subscription(null, destination, "sub-2", secondConn));
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
-        exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("first".getBytes()));
-        exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("second".getBytes()));
+        exporter.export(DestinationGroups.DEFAULT, destination, payload("first"));
+        exporter.export(DestinationGroups.DEFAULT, destination, payload("second"));
 
         ArgumentCaptor<StompFrame> first = ArgumentCaptor.forClass(StompFrame.class);
         ArgumentCaptor<StompFrame> second = ArgumentCaptor.forClass(StompFrame.class);
@@ -482,7 +498,7 @@ class DispatchExporterTest {
         SlowConsumerMetrics metrics = new SlowConsumerMetrics(meters);
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection, metrics);
         CompletionStage<@Nullable Void> completion =
-                exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()));
+                exporter.export(DestinationGroups.DEFAULT, destination, payload("hello"));
 
         verify(connection, never()).send(any(StompFrame.class));
         assertThat(value(meters, "titan.delivery.skipped")).isOne();
@@ -498,6 +514,11 @@ class DispatchExporterTest {
         when(channelOk.id()).thenReturn("ok");
         when(channelOk.isActive()).thenReturn(true);
         when(channelOk.isClosed()).thenReturn(false);
+        // The channel owns what it is handed, so the mock releases the copy like a real one would.
+        doAnswer(invocation -> {
+            invocation.<Buffer>getArgument(0).release();
+            return null;
+        }).when(channelOk).writeAndFlush(any(Buffer.class));
         registry.addChannel(channelOk);
 
         NetChannel channelFail = mock(NetChannel.class);
@@ -510,7 +531,7 @@ class DispatchExporterTest {
         when(inetServer.childChannel()).thenReturn(registry.getChannels());
 
         TcpDispatchExporter exporter = new TcpDispatchExporter(inetServer);
-        exporter.export(DestinationGroups.DEFAULT, Destination.create("/topic/a"), Buffer.heap().alloc("p".getBytes()));
+        exporter.export(DestinationGroups.DEFAULT, Destination.create("/topic/a"), payload("p"));
 
         verify(channelOk).writeAndFlush(any(Buffer.class));
         verify(channelFail).writeAndFlush(any(Buffer.class));
@@ -525,7 +546,7 @@ class DispatchExporterTest {
         assertThatThrownBy(() -> exporter.export(
                 "market",
                 Destination.create("/topic/a"),
-                Buffer.heap().alloc("p".getBytes())
+                payload("p")
         )).isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("market");
 
         verify(inetServer, never()).childChannel();
@@ -555,7 +576,7 @@ class DispatchExporterTest {
         subscriptions.register(subscription("market", destination, "sub-market", marketConn));
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
-        exporter.export("market", destination, Buffer.heap().alloc("hello".getBytes()));
+        exporter.export("market", destination, payload("hello"));
 
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(marketConn).send(sent.capture());
@@ -578,7 +599,7 @@ class DispatchExporterTest {
         subscriptions.register(subscription("market", destination, "sub-market", marketConn));
 
         StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
-        exporter.export(DestinationGroups.DEFAULT, destination, Buffer.heap().alloc("hello".getBytes()));
+        exporter.export(DestinationGroups.DEFAULT, destination, payload("hello"));
 
         ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
         verify(defaultConn).send(sent.capture());

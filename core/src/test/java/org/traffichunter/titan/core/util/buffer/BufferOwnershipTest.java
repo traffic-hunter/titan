@@ -99,5 +99,6 @@ class BufferOwnershipTest {
         assertThat(result.toString()).isEqualTo("data");
 
         result.release();
+        accumulator.release();
     }
 }

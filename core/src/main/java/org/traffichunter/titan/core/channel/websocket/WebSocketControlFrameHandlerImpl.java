@@ -67,13 +67,19 @@ public final class WebSocketControlFrameHandlerImpl implements WebSocketControlF
         }
     }
 
+    /** Releases the frame payload once written, or right away when the task cannot be submitted. */
     private Promise<Void> write(WebSocketChannel channel, WebSocketFrame frame) {
-        return channel.eventLoop().submit(() -> {
-            try {
-                channel.writeAndFlush(frame);
-            } finally {
-                frame.payload().release();
-            }
-        });
+        try {
+            return channel.eventLoop().submit(() -> {
+                try {
+                    channel.writeAndFlush(frame);
+                } finally {
+                    frame.payload().release();
+                }
+            });
+        } catch (RuntimeException e) {
+            frame.payload().release();
+            throw e;
+        }
     }
 }

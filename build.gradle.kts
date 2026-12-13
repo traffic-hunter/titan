@@ -129,8 +129,19 @@ subprojects {
         testImplementation(rootProject.libs.awaitility)
     }
 
+    if (name != "test-support") {
+        dependencies {
+            testImplementation(project(":test-support"))
+        }
+    }
+
     tasks.test {
         useJUnitPlatform()
+
+        // Netty tracks every buffer, and a test class fails once a buffer it leaked is collected.
+        systemProperty("io.netty.leakDetection.level", "paranoid")
+        systemProperty("io.netty.customResourceLeakDetector", "org.traffichunter.titan.testsupport.RecordingLeakDetector")
+        systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     }
 
     // The Resource Leak Checker fails the build when a Buffer, or any other resource, can reach

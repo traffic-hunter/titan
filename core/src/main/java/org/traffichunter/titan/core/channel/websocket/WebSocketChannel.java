@@ -95,8 +95,8 @@ public final class WebSocketChannel implements NetChannel {
     // The encoded bytes move into the event-loop task, which the checker cannot follow.
     @SuppressWarnings("resourceleak")
     public ChannelPromise writeAndFlush(WebSocketFrame frame) {
-        Buffer encoded = frame.toBuffer();
         IOEventLoop eventLoop = eventLoop();
+        Buffer encoded = frame.toBuffer();
         if (!eventLoop.inEventLoop()) {
             ChannelPromise result = ChannelPromise.newPromise(eventLoop, delegate);
             try {

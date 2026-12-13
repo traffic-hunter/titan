@@ -84,7 +84,7 @@ public interface DispatchExporter {
         CompletionStage<@Nullable Void> completion;
         try {
             completion = export(group, destination, payload);
-        } catch (RuntimeException error) {
+        } catch (Throwable error) {
             payload.release();
             throw error;
         }

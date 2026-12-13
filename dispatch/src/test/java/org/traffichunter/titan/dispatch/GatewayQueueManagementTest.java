@@ -429,6 +429,7 @@ class GatewayQueueManagementTest {
             // The queue itself is still open, so only a missing consumer keeps this one in it.
             queue.enqueue(message(destination));
             assertThat(exports.poll(200, TimeUnit.MILLISECONDS)).isNull();
+            firstExport.complete(null);
         } finally {
             gateway.close();
             dispatcher.close();
