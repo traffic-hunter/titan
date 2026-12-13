@@ -19,16 +19,10 @@ repositories {
 
 ```kotlin
 implementation("org.traffichunter.titan:titan-bootstrap:0.9.2")
-implementation("org.traffichunter.titan:titan-core:0.9.2")
-implementation("org.traffichunter.titan:titan-stomp:0.9.2")
-implementation("org.traffichunter.titan:titan-dispatch:0.9.2")
-implementation("org.traffichunter.titan:titan-monitor:0.9.2")
 ```
 
-`titan-bootstrap` does not bring the other modules with it. Titan finds them on the
-classpath at startup and runs without the ones that are missing, so list every module the
-server needs: `titan-dispatch` for destination queues and flow control, `titan-monitor` for
-the monitoring endpoint.
+`titan-bootstrap` brings the whole server with it: `titan-core`, `titan-stomp`,
+`titan-dispatch`, `titan-monitor` and `titan-monitor-otel`.
 
 ### `titan-env.yml`
 

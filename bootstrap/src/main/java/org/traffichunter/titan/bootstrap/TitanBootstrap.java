@@ -15,7 +15,6 @@
  */
 package org.traffichunter.titan.bootstrap;
 
-import java.lang.reflect.Constructor;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,21 +22,14 @@ import org.traffichunter.titan.bootstrap.Configurations.Property;
 import org.traffichunter.titan.bootstrap.environment.ConfigurationInitializer;
 
 /**
- * Loads configuration and starts the core application.
+ * Loads configuration and starts the runtime.
  *
  * <p>It loads environment settings, prints the banner, uses {@link BootState}
- * to reject duplicate starts, and invokes the core application by reflection.</p>
- *
- * <p>Bootstrap loads first. Reflection lets it start the core application without
- * depending directly on core transport and protocol packages. The modules share only
- * {@link ApplicationStarter#start(Settings)}.</p>
+ * to reject duplicate starts, and hands the settings to {@link TitanApplication}.</p>
  */
 public final class TitanBootstrap {
 
     private static final Logger log = LoggerFactory.getLogger(TitanBootstrap.class);
-
-    private static final String CALL_CORE_APPLICATION =
-            "org.traffichunter.titan.core.TitanApplication";
 
     private final Banner.Mode bannerMode = Configurations.banner(Property.BANNER_MODE);
     private final Banner banner = new Banner();
@@ -65,10 +57,8 @@ public final class TitanBootstrap {
         Settings settings = configurationInitializer.load();
 
         try {
-            ApplicationStarter applicationStarter = invokeCoreApplication(TitanBootstrap.class.getClassLoader());
-
             GlobalShutdownHook.INSTANCE.registerShutdownHook();
-            applicationStarter.start(settings);
+            new TitanApplication().start(settings);
         } catch (Exception e) {
             log.error("Failed bootstrapping titan = {}", e.getMessage());
             throw new BootstrapException("Failed bootstrapping titan", e);
@@ -80,31 +70,6 @@ public final class TitanBootstrap {
 
     public static void run(final String env) {
         new TitanBootstrap(env).run();
-    }
-
-    /**
-     * Loads the core application without creating a compile-time dependency
-     * from bootstrap back into the core runtime module.
-     */
-    private ApplicationStarter invokeCoreApplication(final ClassLoader classLoader) throws Exception {
-
-        Class<?> coreApp = classLoader.loadClass(CALL_CORE_APPLICATION);
-
-        Constructor<?> constructor = coreApp.getDeclaredConstructor();
-
-        return (ApplicationStarter) constructor.newInstance();
-    }
-
-    /**
-     * Contract implemented by the runtime module that bootstrap starts.
-     *
-     * <p>Implementations live outside the bootstrap module. Bootstrap loads and
-     * normalizes {@link Settings}; the starter turns those settings into runtime
-     * components such as managed servers, transports, and protocol handlers.</p>
-     */
-    public interface ApplicationStarter {
-
-        void start(Settings settings);
     }
 
     private static class StartUp extends StopWatch {

@@ -4,22 +4,14 @@ plugins {
 
 group = "org.traffichunter.titan.bootstrap"
 
-// Packaged into the server jar, but not dependencies of the published titan-bootstrap artifact.
-val serverModule by configurations.creating {
-    isCanBeConsumed = false
-    isCanBeResolved = false
-}
-configurations.runtimeClasspath { extendsFrom(serverModule) }
-configurations.testRuntimeClasspath { extendsFrom(serverModule) }
-
 dependencies {
+    implementation(project(":core"))
+    implementation(project(":titan-stomp"))
+    implementation(project(":dispatch"))
+    implementation(project(":monitor"))
+    // Found by monitor through ServiceLoader when OpenTelemetry export is enabled.
+    runtimeOnly(project(":monitor-otel"))
     implementation(project.libs.snakeyaml)
-
-    serverModule(project(":core"))
-    serverModule(project(":titan-stomp"))
-    serverModule(project(":dispatch"))
-    serverModule(project(":monitor"))
-    serverModule(project(":monitor-otel"))
 }
 
 val manifestPath = "src/main/resources/META-INF/MANIFEST.MF"

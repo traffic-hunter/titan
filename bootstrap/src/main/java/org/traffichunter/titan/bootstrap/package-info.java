@@ -2,10 +2,10 @@
  * Titan process bootstrap and runtime settings model.
  *
  * <p>This module handles process startup, environment loading, and shutdown
- * hook registration, then passes the resolved
- * {@link org.traffichunter.titan.bootstrap.Settings} to the core application.
- * The core module constructs servers, so the command-line entry point does not
- * depend on transport or protocol implementations.</p>
+ * hook registration, then builds the runtime from the resolved
+ * {@link org.traffichunter.titan.bootstrap.Settings}. Servers and launchers are
+ * found through {@link org.traffichunter.titan.bootstrap.spi}, so this module does
+ * not depend on protocol implementations.</p>
  *
  * <pre>{@code
  * Titan.main
@@ -20,7 +20,7 @@
  * Settings / ServerSettings
  *     |
  *     v
- * org.traffichunter.titan.core.TitanApplication
+ * TitanApplication.start(settings)
  * }</pre>
  */
 @NullMarked

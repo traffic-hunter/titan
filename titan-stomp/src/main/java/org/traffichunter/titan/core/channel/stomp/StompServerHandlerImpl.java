@@ -243,7 +243,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompFrame frame = create(StompHeaders.create(), StompCommand.CONNECTED);
                 frame.addHeader(StompHeaders.Elements.SESSION, sc.session());
                 frame.addHeader(StompHeaders.Elements.VERSION, sc.version());
-                frame.addHeader(StompHeaders.Elements.SERVER, IdGenerator.name());
+                frame.addHeader(StompHeaders.Elements.SERVER, context.option().serverName());
                 frame.addHeader(StompHeaders.Elements.HEART_BEAT, offered.value());
                 sc.send(frame);
                 log.info(

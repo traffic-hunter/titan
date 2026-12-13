@@ -24,10 +24,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 
-    // The smoke tests start a whole server in process; the client does not bring these modules.
-    testRuntimeOnly(project(":dispatch"))
-    testRuntimeOnly(project(":monitor"))
-    testRuntimeOnly(project(":monitor-otel"))
+    // The smoke tests start a whole server in process; the client does not bring the server.
+    testImplementation(project(":bootstrap"))
 
     testImplementation(platform("org.junit:junit-bom:6.1.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")

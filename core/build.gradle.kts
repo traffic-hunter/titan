@@ -3,8 +3,6 @@ version = "1.0-SNAPSHOT"
 
 dependencies {
 
-    implementation(project(":bootstrap"))
-
     // netty
     implementation(project.libs.netty.transport)
     implementation(project.libs.netty.codec)
