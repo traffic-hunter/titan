@@ -56,7 +56,8 @@ public class TitanPayloadHandlerMethodArgumentResolver implements HandlerMethodA
 
         Object convertedMessage = messageConverter.fromMessage(message, targetType);
         if (convertedMessage == null) {
-            throw new MessageConversionException("Cannot convert payload to " + targetType.getName());
+            throw new MessageConversionException("Cannot convert payload to "
+                    + targetType.getName() + "; add Jackson to the application or register a titanMessageConverter bean");
         }
 
         return convertedMessage;

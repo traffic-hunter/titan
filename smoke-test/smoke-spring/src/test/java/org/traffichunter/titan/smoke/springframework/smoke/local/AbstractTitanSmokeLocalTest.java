@@ -155,6 +155,23 @@ public abstract class AbstractTitanSmokeLocalTest {
     }
 
     @Test
+    void titan_listener_receives_converted_object_smoke() {
+        SmokeListener.Order order = new SmokeListener.Order(42, "book");
+
+        smokeListener.clear();
+        awaitListenerReady();
+
+        // Sent until it arrives, since the order listener may subscribe after the probe listener.
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(200))
+                .untilAsserted(() -> {
+                    titanTemplate.convertAndSend(SmokeListener.ORDER_DESTINATION, order);
+                    assertThat(smokeListener.orders()).contains(order);
+                });
+    }
+
+    @Test
     void invalid_destination_should_fail_fast() {
         assertThatThrownBy(() -> titanTemplate.subscribe("/queue/smoke local/invalid"))
                 .isInstanceOf(IllegalArgumentException.class)

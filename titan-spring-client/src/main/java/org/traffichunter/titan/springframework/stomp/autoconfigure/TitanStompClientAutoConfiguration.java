@@ -4,7 +4,6 @@ import java.time.Duration;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.ssl.SslAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -16,6 +15,7 @@ import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.ssl.SslManagerBundle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.messaging.converter.MessageConverter;
+import org.springframework.messaging.converter.SmartMessageConverter;
 import org.traffichunter.titan.client.StompEndpoint;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
@@ -85,13 +85,18 @@ public class TitanStompClientAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TitanTemplate titanTemplate(
-            TitanClientManager titanClientManager,
-            @Qualifier("titanMessageConverter") ObjectProvider<MessageConverter> titanMessageConverter
-    ) {
-        // @EnableTitan registers the converter listeners use; the template sends with the same one.
-        MessageConverter converter = titanMessageConverter.getIfAvailable(TitanMessageConverters::create);
-        return new TitanTemplate(titanClientManager, converter);
+    public TitanTemplate titanTemplate(TitanClientManager titanClientManager, MessageConverter titanMessageConverter) {
+        return new TitanTemplate(titanClientManager, titanMessageConverter);
+    }
+
+    /**
+     * Converts payloads for {@link TitanTemplate} and {@code @TitanListener} methods.
+     * An application bean with the same name replaces it on both sides.
+     */
+    @Bean
+    @ConditionalOnMissingBean(name = "titanMessageConverter")
+    public SmartMessageConverter titanMessageConverter() {
+        return TitanMessageConverters.create();
     }
 
     private static @Nullable TlsOptions resolveTlsOptions(

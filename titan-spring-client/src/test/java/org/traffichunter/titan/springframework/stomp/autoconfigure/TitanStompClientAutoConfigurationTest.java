@@ -10,12 +10,18 @@ import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.ssl.SslManagerBundle;
 import org.springframework.boot.ssl.SslOptions;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.MethodParameter;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.converter.MessageConverter;
+import org.springframework.messaging.converter.SmartMessageConverter;
+import org.springframework.messaging.handler.invocation.HandlerMethodArgumentResolverComposite;
 import org.springframework.messaging.support.MessageBuilder;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.springframework.stomp.core.TitanClientManager;
 import org.traffichunter.titan.springframework.stomp.TitanProperties;
+import org.traffichunter.titan.springframework.stomp.annotation.EnableTitan;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
 
 import java.io.OutputStream;
@@ -185,6 +191,7 @@ class TitanStompClientAutoConfigurationTest {
                     assertThat(context).hasBean("titanTemplate");
                     assertThat(context.getBean("titanTemplate"))
                             .isInstanceOf(TitanTemplate.class);
+                    assertThat(context).hasBean("titanMessageConverter");
                 });
     }
 
@@ -205,6 +212,34 @@ class TitanStompClientAutoConfigurationTest {
                     context.getBean(TitanTemplate.class).convertAndSendAsync("/topic/test", payload);
 
                     verify(converter).toMessage(payload, null);
+                });
+    }
+
+    @Test
+    void an_application_titan_message_converter_replaces_the_default_for_listeners_and_the_template()
+            throws Exception {
+        TitanClient client = lifecycleClient();
+
+        contextRunner
+                .withBean(TitanClient.class, () -> client)
+                .withUserConfiguration(ListenerApplication.class)
+                .withPropertyValues("spring.titan.auto-start=false")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    SmartMessageConverter converter = context.getBean(ListenerApplication.class).converter;
+                    assertThat(context.getBean("titanMessageConverter")).isSameAs(converter);
+
+                    Message<byte[]> message = MessageBuilder.withPayload("{}".getBytes(StandardCharsets.UTF_8)).build();
+                    MethodParameter parameter =
+                            new MethodParameter(ListenerApplication.class.getDeclaredMethod("onOrder", Order.class), 0);
+                    doReturn(new Order()).when(converter).fromMessage(message, Order.class);
+                    context.getBean(HandlerMethodArgumentResolverComposite.class).resolveArgument(parameter, message);
+                    verify(converter).fromMessage(message, Order.class);
+
+                    Order order = new Order();
+                    doReturn(message).when(converter).toMessage(order, null);
+                    context.getBean(TitanTemplate.class).convertAndSendAsync("/topic/test", order);
+                    verify(converter).toMessage(order, null);
                 });
     }
 
@@ -319,5 +354,29 @@ class TitanStompClientAutoConfigurationTest {
         ObjectProvider<SslBundles> provider = mock();
         when(provider.getIfAvailable()).thenReturn(bundles);
         return provider;
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableTitan
+    static class ListenerApplication {
+
+        final SmartMessageConverter converter = mock(SmartMessageConverter.class);
+
+        @Bean
+        SmartMessageConverter titanMessageConverter() {
+            return converter;
+        }
+
+        // Another converter of the same type, so Titan has to pick its bean by name.
+        @Bean
+        SmartMessageConverter brokerMessageConverter() {
+            return mock(SmartMessageConverter.class);
+        }
+
+        void onOrder(Order order) {
+        }
+    }
+
+    static final class Order {
     }
 }

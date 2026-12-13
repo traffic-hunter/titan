@@ -135,19 +135,45 @@ titanTemplate.convertAndSendAsync("market", "/orders", new Order(42, "book"));
 ```
 
 A `String`, `byte[]`, or `ByteBuffer` is written as the same bytes `send` sends.
-Other objects become JSON when Jackson is available: Jackson 2
-(`com.fasterxml.jackson`) with Spring 6, or Jackson 3 (`tools.jackson`) with
-Spring 7. The converter's content type, such as `application/json`, goes in the
-`content-type` header unless the headers you pass already set one. A payload no
-converter can write fails with `MessageConversionException` before anything is
-sent. To send headers without a group, pass the `default` group:
+Other objects become JSON through Spring's Jackson message converter, and a
+listener method can take the same type back. The converter's content type, such
+as `application/json`, goes in the `content-type` header unless the headers you
+pass already set one. To send headers without a group, pass the `default` group:
 
 ```java
 titanTemplate.convertAndSend("default", "/orders", order, Map.of(Elements.RECEIPT, "r-1"));
 ```
 
-With `@EnableTitan`, the template uses the `titanMessageConverter` bean, so a
-replacement bean changes how both sides convert.
+Which Jackson writes the JSON depends on the Spring version:
+
+| Application | JSON converter |
+| --- | --- |
+| Spring Boot 4 / Spring 7 | Jackson 3, which the Titan client already depends on |
+| Spring Boot 3 / Spring 6 | Jackson 2 from the application, usually through `spring-boot-starter-json` or `spring-boot-starter-web` |
+
+A Spring Boot 3 application without Jackson 2 can still send and receive
+`String`, `byte[]`, and `ByteBuffer` payloads. An object then fails with
+`MessageConversionException` before anything is sent, or before the listener
+method runs.
+
+`TitanTemplate` and `@TitanListener` both use the `titanMessageConverter` bean.
+Titan registers a default one unless the application defines a bean with that
+name, for example to use the application's own Jackson settings:
+
+```java
+@Bean
+SmartMessageConverter titanMessageConverter(ObjectMapper objectMapper) {
+    return new CompositeMessageConverter(List.of(
+            new StompFrameMessageConverter(),
+            new ByteArrayMessageConverter(),
+            new StringMessageConverter(),
+            new MappingJackson2MessageConverter(objectMapper)));
+}
+```
+
+Keep `StompFrameMessageConverter` in the list if a listener method takes
+`StompFrames`. On Spring 7 with Jackson 3, use `JacksonJsonMessageConverter`
+with the application's `JsonMapper` instead.
 
 ## Destination Groups
 

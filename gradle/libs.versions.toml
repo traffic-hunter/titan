@@ -6,6 +6,7 @@ assertj = "3.27.7"
 mokito = "5.23.0"
 jetty = "12.1.10"
 jackson = "3.1.4"
+jackson2 = "2.17.2"
 apache-commons-pool = "2.12.1"
 logback = "1.5.27"
 awaitility = "4.3.0"
@@ -30,6 +31,7 @@ jetty-server = { module = "org.eclipse.jetty:jetty-server", version.ref = "jetty
 jetty-servlet = { module = "org.eclipse.jetty.ee10:jetty-ee10-servlet", version.ref = "jetty"}
 jetty-http = { module = "org.eclipse.jetty:jetty-http", version.ref = "jetty" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
 apache-commons-pool = { module = "org.apache.commons:commons-pool2", version.ref = "apache-commons-pool"}
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 awaitility = { module = "org.awaitility:awaitility", version.ref = "awaitility" }

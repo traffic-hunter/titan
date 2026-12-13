@@ -4,17 +4,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jspecify.annotations.Nullable;
 import org.mockito.ArgumentCaptor;
+import org.springframework.core.MethodParameter;
+import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.converter.AbstractMessageConverter;
 import org.springframework.messaging.converter.MessageConversionException;
 import org.springframework.messaging.converter.StringMessageConverter;
 import org.springframework.util.MimeType;
+import org.traffichunter.titan.core.codec.stomp.StompCommand;
+import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
+import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.springframework.stomp.TitanProperties;
+import org.traffichunter.titan.springframework.stomp.messaging.TitanSpringMessageAdapter;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
+import org.traffichunter.titan.springframework.stomp.messaging.resolver.TitanPayloadHandlerMethodArgumentResolver;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -331,7 +339,8 @@ class TitanTemplateTest {
 
         assertThatThrownBy(() -> template.convertAndSendAsync("/topic/orders", new Order(42)))
                 .isInstanceOf(MessageConversionException.class)
-                .hasMessageContaining(Order.class.getName());
+                .hasMessageContaining(Order.class.getName())
+                .hasMessageContaining("titanMessageConverter");
         verify(client, never()).send(any(), any(Buffer.class), any());
     }
 
@@ -348,12 +357,38 @@ class TitanTemplateTest {
         verify(client, never()).send(any(), any(Buffer.class), any());
     }
 
+    @Test
+    void convert_and_send_writes_json_that_a_listener_reads_back() throws Exception {
+        when(client.send(eq("/topic/orders"), any(Buffer.class), any()))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+
+        template.convertAndSend("/topic/orders", new Order(42));
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        ArgumentCaptor<Map<Elements, String>> headers = headersCaptor();
+        verify(client).send(eq("/topic/orders"), payload.capture(), headers.capture());
+        byte[] body = payload.getValue().getBytes();
+        assertThat(new String(body, StandardCharsets.UTF_8)).isEqualTo("{\"id\":42}");
+        assertThat(headers.getValue()).containsEntry(Elements.CONTENT_TYPE, "application/json");
+
+        Message<byte[]> received = TitanSpringMessageAdapter.from(
+                StompFrame.create(StompHeaders.create(), StompCommand.MESSAGE, body));
+        Object order = new TitanPayloadHandlerMethodArgumentResolver(TitanMessageConverters.create())
+                .resolveArgument(new MethodParameter(OrderListener.class.getMethod("onOrder", Order.class), 0), received);
+        assertThat(order).isEqualTo(new Order(42));
+    }
+
     @SuppressWarnings("unchecked")
     private static ArgumentCaptor<Map<Elements, String>> headersCaptor() {
         return ArgumentCaptor.forClass(Map.class);
     }
 
-    private record Order(int id) { }
+    record Order(int id) { }
+
+    static final class OrderListener {
+        public void onOrder(Order order) {
+        }
+    }
 
     private static final class OrderConverter extends AbstractMessageConverter {
 

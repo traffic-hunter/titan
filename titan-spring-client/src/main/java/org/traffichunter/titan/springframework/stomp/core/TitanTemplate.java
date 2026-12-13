@@ -207,7 +207,8 @@ public final class TitanTemplate implements StompOperations {
 
         Message<?> message = messageConverter.toMessage(body, null);
         if (message == null || !(message.getPayload() instanceof byte[] bytes)) {
-            throw new MessageConversionException("No message converter can write " + payload.getClass().getName());
+            throw new MessageConversionException("No message converter can write "
+                    + payload.getClass().getName() + "; add Jackson to the application or register a titanMessageConverter bean");
         }
         Object contentType = message.getHeaders().get(MessageHeaders.CONTENT_TYPE);
         if (contentType != null) {

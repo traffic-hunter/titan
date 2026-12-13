@@ -27,7 +27,9 @@ import java.util.List;
 
 /**
  * The converters Titan uses for listener arguments and {@code convertAndSend} payloads.
- * A Jackson converter is added when a Jackson version Spring supports is on the classpath.
+ * A JSON converter is added when the application has a Jackson that Spring's converters support:
+ * Jackson 2 on Spring 6, Jackson 3 or 2 on Spring 7. An application {@code titanMessageConverter}
+ * bean replaces this set.
  *
  * @author yun
  */

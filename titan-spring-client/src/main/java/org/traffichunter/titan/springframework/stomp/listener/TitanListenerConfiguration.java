@@ -22,14 +22,14 @@ import org.springframework.messaging.handler.invocation.HandlerMethodArgumentRes
 import org.traffichunter.titan.springframework.stomp.beans.TitanListenerAnnotationBeanPostProcessor;
 import org.traffichunter.titan.springframework.stomp.factory.SimpleTitanListenerContainerFactory;
 import org.traffichunter.titan.springframework.stomp.factory.TitanListenerContainerFactory;
-import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 import org.traffichunter.titan.springframework.stomp.messaging.resolver.TitanPayloadHandlerMethodArgumentResolver;
 import org.traffichunter.titan.springframework.stomp.messaging.resolver.TitanStompHandlerMethodArgumentResolver;
 
 /**
  * Spring configuration for annotation-driven Titan listeners.
  * Registers endpoint discovery, listener container factory, and argument resolvers.
- * Imported by {@code @EnableTitan}.
+ * Imported by {@code @EnableTitan}. Payloads are read with the {@code titanMessageConverter} bean,
+ * which the auto-configuration registers unless the application defines one.
  *
  * @author yun
  */
@@ -47,24 +47,19 @@ public class TitanListenerConfiguration {
     }
 
     @Bean
-    public SmartMessageConverter titanMessageConverter() {
-        return TitanMessageConverters.create();
-    }
-
-    @Bean
-    public HandlerMethodArgumentResolverComposite titanResolverComposite(SmartMessageConverter converter) {
+    public HandlerMethodArgumentResolverComposite titanResolverComposite(SmartMessageConverter titanMessageConverter) {
         HandlerMethodArgumentResolverComposite c = new HandlerMethodArgumentResolverComposite();
-        c.addResolver(new TitanStompHandlerMethodArgumentResolver(converter));
-        c.addResolver(new TitanPayloadHandlerMethodArgumentResolver(converter));
+        c.addResolver(new TitanStompHandlerMethodArgumentResolver(titanMessageConverter));
+        c.addResolver(new TitanPayloadHandlerMethodArgumentResolver(titanMessageConverter));
         return c;
     }
 
     @Bean
-    public TitanListenerContainerFactory<?> titanListenerContainerFactory(SmartMessageConverter converter) {
+    public TitanListenerContainerFactory<?> titanListenerContainerFactory(SmartMessageConverter titanMessageConverter) {
         SimpleTitanListenerContainerFactory factory = new SimpleTitanListenerContainerFactory();
         factory.setArgumentResolvers(
-                new TitanStompHandlerMethodArgumentResolver(converter),
-                new TitanPayloadHandlerMethodArgumentResolver(converter)
+                new TitanStompHandlerMethodArgumentResolver(titanMessageConverter),
+                new TitanPayloadHandlerMethodArgumentResolver(titanMessageConverter)
         );
         return factory;
     }
