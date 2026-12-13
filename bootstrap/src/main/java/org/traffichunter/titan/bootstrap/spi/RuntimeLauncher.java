@@ -1,4 +1,4 @@
-package org.traffichunter.titan.core.spi;
+package org.traffichunter.titan.bootstrap.spi;
 
 import java.util.Comparator;
 import java.util.List;

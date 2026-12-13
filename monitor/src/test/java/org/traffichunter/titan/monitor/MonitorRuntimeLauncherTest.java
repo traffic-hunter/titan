@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.spi.RuntimeLauncher;
+import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 
 class MonitorRuntimeLauncherTest {
 

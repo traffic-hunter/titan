@@ -5,8 +5,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.RuntimeLauncher;
+import org.traffichunter.titan.bootstrap.spi.ConfiguredServer;
+import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 import org.traffichunter.titan.core.util.concurrent.TitanThreadFactory;
 import org.traffichunter.titan.monitor.http.MonitoringHttpServer;
 

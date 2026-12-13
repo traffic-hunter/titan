@@ -15,7 +15,7 @@
  */
 package org.traffichunter.titan.dispatch;
 
-import org.traffichunter.titan.core.spi.ManagedServer;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 import java.util.Comparator;

@@ -17,7 +17,7 @@ package org.traffichunter.titan.dispatch;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.core.spi.ManagedServer;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
 import org.traffichunter.titan.core.spi.StompManagedServer;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 import org.traffichunter.titan.dispatch.exporter.StompDispatchExporter;

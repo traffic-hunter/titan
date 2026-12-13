@@ -9,14 +9,16 @@ import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
+import org.traffichunter.titan.bootstrap.spi.ConfiguredServer;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
+import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlConfiguration;
 import org.traffichunter.titan.core.resilience.flowcontrol.MemoryPressureDamper;
-import org.traffichunter.titan.core.spi.*;
 
 /**
  * Runtime launcher that installs fanout into managed STOMP servers.
  *
- * <p>The core SPI discovers this class as a {@link RuntimeLauncher}. Before the STOMP server
+ * <p>The bootstrap SPI discovers this class as a {@link RuntimeLauncher}. Before the STOMP server
  * starts, the launcher builds a gateway and a dispatcher on one path finder. A {@link ManagedServerFanoutAdapter} connects them to the server's STOMP
  * connections and registers {@link StompSendToFanoutHandler} as the SEND handler.</p>
  *

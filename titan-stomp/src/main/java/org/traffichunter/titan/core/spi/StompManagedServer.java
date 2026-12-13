@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.spi;
 
 import org.traffichunter.titan.bootstrap.ServerSettings;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
 
 import java.util.concurrent.TimeUnit;

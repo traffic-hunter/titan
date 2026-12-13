@@ -1,4 +1,5 @@
 plugins {
+    `java-library`
     id("com.gradleup.shadow")
 }
 
@@ -13,9 +14,9 @@ configurations.runtimeClasspath { extendsFrom(serverModule) }
 configurations.testRuntimeClasspath { extendsFrom(serverModule) }
 
 dependencies {
+    api(project(":core"))
     implementation(project.libs.snakeyaml)
 
-    serverModule(project(":core"))
     serverModule(project(":titan-stomp"))
     serverModule(project(":dispatch"))
     serverModule(project(":monitor"))

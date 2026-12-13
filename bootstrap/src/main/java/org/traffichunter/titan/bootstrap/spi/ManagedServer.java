@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.spi;
+package org.traffichunter.titan.bootstrap.spi;
 
 /**
  * Lifecycle wrapper returned by a network server provider.

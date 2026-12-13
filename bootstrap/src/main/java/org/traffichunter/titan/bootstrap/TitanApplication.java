@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core;
+package org.traffichunter.titan.bootstrap;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,22 +24,17 @@ import java.util.function.BiConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.NullMarked;
-import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
-import org.traffichunter.titan.bootstrap.Ordered;
-import org.traffichunter.titan.bootstrap.ServerSettings;
-import org.traffichunter.titan.bootstrap.TitanBootstrap.ApplicationStarter;
-import org.traffichunter.titan.bootstrap.Settings;
-import org.traffichunter.titan.core.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.ManagedServer;
-import org.traffichunter.titan.core.spi.NetworkServerEngineProvider;
-import org.traffichunter.titan.core.spi.RuntimeLauncher;
+import org.traffichunter.titan.bootstrap.spi.ConfiguredServer;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
+import org.traffichunter.titan.bootstrap.spi.NetworkServerEngineProvider;
+import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 
 /**
- * Core runtime entry point invoked by {@link org.traffichunter.titan.bootstrap.TitanBootstrap}.
+ * Builds and starts the runtime from loaded {@link Settings}.
  *
- * <p>Bootstrap calls {@code TitanApplication} after loading and normalizing external configuration.
- * The {@link ApplicationStarter} contract lets bootstrap start the core runtime without
- * compile-time dependencies on transport, protocol, or fanout implementations.</p>
+ * <p>{@link TitanBootstrap} calls {@code TitanApplication} after loading and normalizing external
+ * configuration. Servers and launchers come from {@link java.util.ServiceLoader}, so this module has
+ * no compile-time dependency on protocol, fanout, or monitoring implementations.</p>
  *
  * <p>The SPI provider for the configured transport creates the server first. Runtime
  * launchers, such as fanout and monitoring, then run against it, and only after that does the
@@ -47,8 +42,7 @@ import org.traffichunter.titan.core.spi.RuntimeLauncher;
  * rethrown, so no Titan thread is left running.</p>
  */
 @NullMarked
-@SuppressWarnings("unused")
-public class TitanApplication implements ApplicationStarter {
+final class TitanApplication {
 
     private static final Logger log = LoggerFactory.getLogger(TitanApplication.class);
 
@@ -62,8 +56,7 @@ public class TitanApplication implements ApplicationStarter {
 
     private final AtomicReference<Status> lifeCycle = new AtomicReference<>(Status.INITIALIZING);
 
-    @Override
-    public void start(final Settings settings) {
+    void start(final Settings settings) {
         start(settings, NetworkServerEngineProvider.load(), RuntimeLauncher.load(), SHUTDOWN_HOOK::addShutdownCallback);
     }
 

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core;
+package org.traffichunter.titan.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,15 +22,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.bootstrap.GlobalShutdownHook;
-import org.traffichunter.titan.bootstrap.ServerSettings;
-import org.traffichunter.titan.bootstrap.Settings;
+import org.traffichunter.titan.bootstrap.spi.ConfiguredServer;
+import org.traffichunter.titan.bootstrap.spi.ManagedServer;
+import org.traffichunter.titan.bootstrap.spi.NetworkServerEngineProvider;
+import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 import org.traffichunter.titan.core.channel.ChannelInBoundHandler;
 import org.traffichunter.titan.core.channel.ChannelOutBoundHandler;
-import org.traffichunter.titan.core.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.ManagedServer;
-import org.traffichunter.titan.core.spi.NetworkServerEngineProvider;
-import org.traffichunter.titan.core.spi.RuntimeLauncher;
 
 class TitanApplicationTest {
 
