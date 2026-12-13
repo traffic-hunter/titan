@@ -19,6 +19,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -178,7 +179,7 @@ public class ChannelHandlerChain {
         inboundChain.sparkChannelAfterConnected(channel);
     }
 
-    void processChannelRead(NetChannel channel, Buffer buffer) {
+    void processChannelRead(NetChannel channel, @Owning Buffer buffer) {
         try {
             inboundChain.sparkChannelRead(channel, buffer);
         } catch (Exception e) {
@@ -199,7 +200,7 @@ public class ChannelHandlerChain {
         }
     }
 
-    void processChannelWrite(NetChannel channel, Buffer buffer, ChannelPromise promise) {
+    void processChannelWrite(NetChannel channel, @Owning Buffer buffer, ChannelPromise promise) {
         try {
             outboundChain.sparkChannelWrite(channel, buffer, promise);
         } catch (Exception e) {

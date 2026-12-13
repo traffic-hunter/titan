@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.websocket.WebSocketFrameHeader.OpCode;
 import org.traffichunter.titan.core.util.Assert;
 import org.traffichunter.titan.core.util.Protocol;
@@ -31,7 +32,7 @@ public final class WebSocketFrames {
     }
 
     public static WebSocketFrame ping(
-            Buffer payload,
+            @Owning Buffer payload,
             WebSocketSide side,
             Protocol protocol
     ) {
@@ -52,7 +53,7 @@ public final class WebSocketFrames {
     }
 
     public static WebSocketFrame pong(
-            Buffer pingPayload,
+            @Owning Buffer pingPayload,
             WebSocketSide side,
             Protocol protocol
     ) {
@@ -102,12 +103,13 @@ public final class WebSocketFrames {
     }
 
     public static WebSocketFrame close(
-            Buffer payload,
+            @Owning Buffer payload,
             WebSocketSide side,
             Protocol protocol
     ) {
         validateControlPayload(payload);
         if (payload.length() == 1) {
+            payload.release();
             throw new WebSocketFrameException("Close frame payload must be empty or at least 2 bytes");
         }
 
@@ -120,8 +122,10 @@ public final class WebSocketFrames {
         return new WebSocketFrame(header.build(), payload, protocol);
     }
 
+    /** Releases the payload when it is rejected, so the factories own it on every path. */
     private static void validateControlPayload(Buffer payload) {
         if (payload.length() > 125) {
+            payload.release();
             throw new WebSocketFrameException("Control frame payload must be at most 125 bytes");
         }
     }

@@ -77,7 +77,9 @@ class StompFrameTest {
         StompFrame frame = StompFrame.create(headers, StompCommand.SEND, "hi".getBytes(StandardCharsets.UTF_8));
 
         // The WebSocket path parses the bytes the frame was written as, which are escaped.
-        StompFrame parsed = StompFrame.doParse(frame.toBuffer().toString(), StompHeaders.create());
+        Buffer written = frame.toBuffer();
+        StompFrame parsed = StompFrame.doParse(written.toString(), StompHeaders.create());
+        written.release();
 
         assertEquals("run-7:producer-2", parsed.getHeader(Elements.RECEIPT));
         assertEquals("/topic/price", parsed.getHeader(Elements.DESTINATION));

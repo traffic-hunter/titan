@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.transport.websocket;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.channel.NetChannel;
 import org.traffichunter.titan.core.channel.websocket.WebSocketChannel;
 import org.traffichunter.titan.core.codec.websocket.WebSocketFrame;
@@ -125,9 +126,10 @@ public final class WebSocketClient {
         return send(frame.payload());
     }
 
-    public Promise<Void> send(Buffer buffer) {
+    public Promise<Void> send(@Owning Buffer buffer) {
         WebSocketChannel channel = readyChannel();
         if (channel == null) {
+            buffer.release();
             return inetClient.failedPromise(new ClientException("WebSocket client is not connected"));
         }
         return inetClient.send(channel.unwrap(), buffer);

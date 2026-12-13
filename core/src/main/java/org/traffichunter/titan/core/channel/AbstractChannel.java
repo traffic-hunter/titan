@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.NotOwning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.NonNull;
@@ -63,6 +64,8 @@ public abstract class AbstractChannel implements Channel {
     private volatile boolean registered;
     private volatile Handler<@NonNull Channel> closeHandler = ignored -> {};
 
+    // configureBlocking returns the same channel, which close() closes.
+    @SuppressWarnings("resourceleak")
     public AbstractChannel(SelectableChannel sc, ChannelHandShakeEventListener initializer) {
         this.sc = sc;
         this.initializer = initializer;
@@ -215,7 +218,7 @@ public abstract class AbstractChannel implements Channel {
         return STATE_UPDATER.compareAndSet(this, oldState, newState);
     }
 
-    protected final SelectableChannel selectableChannel() {
+    protected final @NotOwning SelectableChannel selectableChannel() {
         return sc;
     }
 

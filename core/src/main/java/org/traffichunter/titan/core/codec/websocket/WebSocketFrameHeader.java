@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.Assert;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
@@ -83,7 +84,7 @@ public class WebSocketFrameHeader {
     /**
      * Unmasks a payload chunk that starts {@code position} bytes into its frame payload.
      */
-    static Buffer unmask(Buffer payload, int maskingKey, int position) {
+    static Buffer unmask(@Owning Buffer payload, int maskingKey, int position) {
         try {
             byte[] bytes = payload.getBytes();
             for (int i = 0; i < bytes.length; i++) {
@@ -103,7 +104,7 @@ public class WebSocketFrameHeader {
         return masked;
     }
 
-    Buffer mask(Buffer payload) {
+    Buffer mask(@Owning Buffer payload) {
         try {
             return Buffer.heap().alloc(mask(payload.getBytes()));
         } finally {

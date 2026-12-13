@@ -58,7 +58,9 @@ public final class DispatchRuntimeLauncher implements RuntimeLauncher {
      * Connects every STOMP server that has a fanout adapter. Returns all gateways, then all
      * dispatchers, so admission stops everywhere before delivery stops.
      */
+    // The gateways move into the returned list, which the caller closes.
     @Override
+    @SuppressWarnings("resourceleak")
     public List<AutoCloseable> start(final Settings settings, final List<ConfiguredServer> servers) {
         List<AutoCloseable> gateways = new ArrayList<>();
         List<AutoCloseable> dispatchers = new ArrayList<>();

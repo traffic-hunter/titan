@@ -85,7 +85,6 @@ class NetChannelInternalTest {
             Buffer pipelineBuffer = Buffer.heap().alloc("pipeline");
             ChannelPromise publicWrite = channel.writeAndFlush(pipelineBuffer);
             publicWrite.await(2, TimeUnit.SECONDS);
-            pipelineBuffer.release();
 
             assertThat(publicWrite.isSuccess()).isTrue();
             assertThat(publicWrite.channel()).isSameAs(channel);
@@ -95,7 +94,6 @@ class NetChannelInternalTest {
             Buffer internalBuffer = Buffer.heap().alloc("internal");
             ChannelPromise internalWrite = ChannelPromise.newPromise(channel);
             channel.internal().writeAndFlush(internalBuffer, internalWrite);
-            internalBuffer.release();
 
             assertThat(internalWrite.isSuccess()).isTrue();
             assertThat(pipelineWrites).hasValue(1);

@@ -17,6 +17,7 @@ package org.traffichunter.titan.core.channel.stomp;
 
 import static org.traffichunter.titan.core.codec.stomp.StompFrame.errorFrame;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.channel.ChannelInBoundHandler;
@@ -48,7 +49,7 @@ public final class StompFrameDispatchHandler implements ChannelInBoundHandler {
     }
 
     @Override
-    public void sparkChannelRead(NetChannel channel, Buffer buffer, ChannelInBoundHandlerChain chain) {
+    public void sparkChannelRead(NetChannel channel, @Owning Buffer buffer, ChannelInBoundHandlerChain chain) {
         try {
             final StompFrame frame = toFrame(buffer);
             if (frame == StompFrame.ERR_STOMP_FRAME) {

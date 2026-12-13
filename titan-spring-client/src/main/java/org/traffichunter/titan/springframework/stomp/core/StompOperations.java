@@ -3,6 +3,7 @@ package org.traffichunter.titan.springframework.stomp.core;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -26,7 +27,7 @@ public interface StompOperations {
      * @param payload payload whose ownership is transferred
      * @return asynchronous send result
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload);
 
     /**
      * Sends a message with headers using the same ownership contract as
@@ -37,7 +38,7 @@ public interface StompOperations {
      * @param headers additional STOMP headers
      * @return asynchronous send result
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload, Map<Elements, String> headers);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers);
 
     /**
      * Sends a message to a destination group, transferring ownership of {@code payload}.
@@ -47,7 +48,7 @@ public interface StompOperations {
      * @param payload payload whose ownership is transferred
      * @return asynchronous send result
      */
-    CompletableFuture<StompFrames> send(String group, String destination, Buffer payload);
+    CompletableFuture<StompFrames> send(String group, String destination, @Owning Buffer payload);
 
     /**
      * Sends a message to a destination group with headers, using the same ownership contract as
@@ -62,7 +63,7 @@ public interface StompOperations {
     CompletableFuture<StompFrames> send(
             String group,
             String destination,
-            Buffer payload,
+            @Owning Buffer payload,
             Map<Elements, String> headers
     );
 

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel.websocket;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.Channel;
 import org.traffichunter.titan.core.channel.ChannelHandlerChain;
@@ -82,18 +83,20 @@ public final class WebSocketChannel implements NetChannel {
     }
 
     @Override
-    public ChannelPromise write(Buffer buffer) {
+    public ChannelPromise write(@Owning Buffer buffer) {
         return delegate.write(buffer);
     }
 
     @Override
-    public ChannelPromise writeAndFlush(Buffer buffer) {
+    public ChannelPromise writeAndFlush(@Owning Buffer buffer) {
         return delegate.writeAndFlush(buffer);
     }
 
+    // The encoded bytes move into the event-loop task, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
     public ChannelPromise writeAndFlush(WebSocketFrame frame) {
-        Buffer encoded = frame.toBuffer();
         IOEventLoop eventLoop = eventLoop();
+        Buffer encoded = frame.toBuffer();
         if (!eventLoop.inEventLoop()) {
             ChannelPromise result = ChannelPromise.newPromise(eventLoop, delegate);
             try {
@@ -110,7 +113,7 @@ public final class WebSocketChannel implements NetChannel {
         return result;
     }
 
-    private void completeWrite(ChannelPromise result, Buffer encoded) {
+    private void completeWrite(ChannelPromise result, @Owning Buffer encoded) {
         try {
             delegate.internal().write(encoded, result);
             delegate.internal().flush();

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
 
@@ -42,7 +43,7 @@ public interface ChannelOutBoundHandlerChain {
      *
      * <p>The promise settles when the transport has taken every byte of the buffer.</p>
      */
-    void sparkChannelWrite(NetChannel channel, Buffer buffer, ChannelPromise promise);
+    void sparkChannelWrite(NetChannel channel, @Owning Buffer buffer, ChannelPromise promise);
 
     /**
      * Passes one request made of several buffers, for a handler that split its input. The

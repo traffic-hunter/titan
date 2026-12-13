@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +46,7 @@ public class WebSocketFrameEncoder extends ChannelEncoder {
     }
 
     @Override
-    protected @Nullable Buffer encode(NetChannel channel, Buffer buffer) {
+    protected @Nullable Buffer encode(NetChannel channel, @Owning Buffer buffer) {
         try {
             WebSocketFrame websocketFrame = parser.parse(buffer);
             return websocketFrame.toBuffer();

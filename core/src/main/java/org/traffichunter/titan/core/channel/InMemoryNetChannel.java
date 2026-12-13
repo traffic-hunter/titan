@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
@@ -203,12 +204,12 @@ public final class InMemoryNetChannel implements NetChannel {
     }
 
     @Override
-    public ChannelPromise write(Buffer buffer) {
+    public ChannelPromise write(@Owning Buffer buffer) {
         return ChannelIO.write(this, buffer);
     }
 
     @Override
-    public ChannelPromise writeAndFlush(Buffer buffer) {
+    public ChannelPromise writeAndFlush(@Owning Buffer buffer) {
         return ChannelIO.writeAndFlush(this, buffer);
     }
 
@@ -222,6 +223,8 @@ public final class InMemoryNetChannel implements NetChannel {
         return !closed;
     }
 
+    // The retained copy waits in a queue, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
     public void enqueueInbound(Buffer buffer) {
         inbound.add(buffer.retain());
     }
@@ -254,6 +257,8 @@ public final class InMemoryNetChannel implements NetChannel {
     private record PendingWrite(Buffer buffer, @Nullable ChannelPromise promise) {
     }
 
+    // Written buffers wait in queues, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
     private final class InMemoryInternal implements Internal {
 
         @Override
@@ -269,15 +274,15 @@ public final class InMemoryNetChannel implements NetChannel {
         }
 
         @Override
-        public void write(Buffer buffer, ChannelPromise promise) {
-            pendingWrites.add(new PendingWrite(buffer.retain(), promise));
+        public void write(@Owning Buffer buffer, ChannelPromise promise) {
+            pendingWrites.add(new PendingWrite(buffer, promise));
         }
 
         @Override
         public void write(List<Buffer> buffers, ChannelPromise promise) {
             for (int i = 0; i < buffers.size(); i++) {
                 boolean last = i == buffers.size() - 1;
-                pendingWrites.add(new PendingWrite(buffers.get(i).retain(), last ? promise : null));
+                pendingWrites.add(new PendingWrite(buffers.get(i), last ? promise : null));
             }
             if (buffers.isEmpty()) {
                 promise.success();
@@ -285,7 +290,7 @@ public final class InMemoryNetChannel implements NetChannel {
         }
 
         @Override
-        public void writeAndFlush(Buffer buffer, ChannelPromise promise) {
+        public void writeAndFlush(@Owning Buffer buffer, ChannelPromise promise) {
             write(buffer, promise);
             flush();
         }

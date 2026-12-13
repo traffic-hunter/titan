@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.channel.*;
 import org.traffichunter.titan.core.codec.stomp.Transactions;
 import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
@@ -86,9 +87,10 @@ public class StompServerTcpChannel implements StompServerChannel {
     }
 
     @Override
-    public Promise<Void> write(Buffer buffer) {
+    public Promise<Void> write(@Owning Buffer buffer) {
         StompClientChannel connection = nextConnection();
         if (connection == null) {
+            buffer.release();
             return Promise.failedPromise(
                     serverChannel.eventLoop(),
                     new StompNetServeChannelException("No active STOMP client connections")

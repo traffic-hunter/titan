@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -38,27 +39,14 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
     /**
      * Combines a previously retained buffer with newly received bytes.
      */
-    public static final MergeBuffer MERGE_BUFFER = ((mergeBuffer, in) -> {
-        final Buffer newBuffer = Buffer.heap().alloc(mergeBuffer.length() + in.length());
-        boolean isExpanding = false;
-        try {
-            newBuffer.accumulateBuffer(mergeBuffer);
-            newBuffer.accumulateBuffer(in);
-            isExpanding = true;
-            return newBuffer;
-        } finally {
-            if (!isExpanding) {
-                newBuffer.release();
-            }
-            mergeBuffer.release();
-            in.release();
-        }
-    });
+    public static final MergeBuffer MERGE_BUFFER = ChannelDecoder::merge;
 
     private @Nullable Buffer mergeBuffer;
 
+    // Parks the bytes in mergeBuffer, which relayingDecode() or close() releases.
     @Override
-    public void sparkChannelRead(NetChannel channel, Buffer buffer, ChannelInBoundHandlerChain chain) {
+    @SuppressWarnings("resourceleak")
+    public void sparkChannelRead(NetChannel channel, @Owning Buffer buffer, ChannelInBoundHandlerChain chain) {
         if (mergeBuffer == null) {
             mergeBuffer = buffer;
         } else {
@@ -83,10 +71,7 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
         while (pending.isReadable()) {
             int beforeReaderIndex = pending.byteBuf().readerIndex();
 
-            Buffer frame = decode(channel, pending);
-            if (frame != null) {
-                chain.sparkChannelRead(channel, frame);
-            }
+            boolean produced = decodeOne(channel, pending, chain);
 
             // decode(), or a handler it triggers, may close the channel (for example a
             // DISCONNECT frame). Closing releases and clears the retained buffer through
@@ -101,7 +86,7 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
                 // No bytes were consumed this iteration. When a frame was still produced the
                 // decoder violated its contract: the same bytes would be decoded again on the
                 // next read, emitting duplicate frames forever. Fail fast instead of looping.
-                if (frame != null) {
+                if (produced) {
                     throw new ChannelDecoderException(
                             getClass().getSimpleName()
                                     + ".decode() produced a frame without consuming any bytes");
@@ -130,6 +115,30 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
         }
     }
 
+    private boolean decodeOne(NetChannel channel, Buffer pending, ChannelInBoundHandlerChain chain) {
+        Buffer frame = decode(channel, pending);
+        if (frame == null) {
+            return false;
+        }
+        chain.sparkChannelRead(channel, frame);
+        return true;
+    }
+
+    private static Buffer merge(@Owning Buffer mergeBuffer, @Owning Buffer in) {
+        try {
+            Buffer newBuffer = Buffer.heap().alloc(mergeBuffer.length() + in.length());
+            try {
+                return newBuffer.accumulateBuffer(mergeBuffer).accumulateBuffer(in);
+            } catch (Throwable error) {
+                newBuffer.release();
+                throw error;
+            }
+        } finally {
+            mergeBuffer.release();
+            in.release();
+        }
+    }
+
     /**
      * Attempts to decode one frame from the readable bytes in the buffer.
      *
@@ -145,6 +154,6 @@ public abstract class ChannelDecoder implements ChannelInBoundHandler, AutoClose
         /**
          * Returns a buffer containing the previously kept bytes and the new input.
          */
-        Buffer merge(Buffer keepBuffer, Buffer in);
+        Buffer merge(@Owning Buffer keepBuffer, @Owning Buffer in);
     }
 }

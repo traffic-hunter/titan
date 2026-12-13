@@ -49,6 +49,8 @@ public final class FileAppendOnlyFile implements AppendOnlyFile {
     /**
      * Opens a file-backed append-only log using explicit backup options.
      */
+    // The log keeps the handle until close().
+    @SuppressWarnings("resourceleak")
     public FileAppendOnlyFile(Path path, BackupOption option) {
         this(FileHandle.open(path), option, System::currentTimeMillis);
     }

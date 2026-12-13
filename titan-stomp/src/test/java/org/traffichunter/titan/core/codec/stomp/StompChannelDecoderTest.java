@@ -50,7 +50,7 @@ class StompChannelDecoderTest {
 
             assertThat(result).isNull();
             assertThat(handled).singleElement().satisfies(decoded ->
-                    assertThat(decoded.toBuffer()).isEqualTo(stompFrame.toBuffer()));
+                    assertThat(encoded(decoded)).isEqualTo(encoded(stompFrame)));
         } finally {
             frames.release();
         }
@@ -122,7 +122,7 @@ class StompChannelDecoderTest {
 
             assertThat(result).isNull();
             assertThat(handled).singleElement().satisfies(decoded ->
-                    assertThat(decoded.toBuffer()).isEqualTo(frame.toBuffer()));
+                    assertThat(encoded(decoded)).isEqualTo(encoded(frame)));
         } finally {
             buf.release();
         }
@@ -211,7 +211,7 @@ class StompChannelDecoderTest {
 
             assertThat(result).isNull();
             assertThat(handled).singleElement().satisfies(decoded ->
-                    assertThat(decoded.toBuffer()).isEqualTo(frame.toBuffer()));
+                    assertThat(encoded(decoded)).isEqualTo(encoded(frame)));
         } finally {
             buf.release();
         }
@@ -235,7 +235,7 @@ class StompChannelDecoderTest {
 
             assertThat(result).isNull();
             assertThat(handled).singleElement().satisfies(decoded ->
-                    assertThat(decoded.toBuffer()).isEqualTo(stompFrame.toBuffer()));
+                    assertThat(encoded(decoded)).isEqualTo(encoded(stompFrame)));
         }  finally {
             stompFrames.release();
         }
@@ -267,7 +267,7 @@ class StompChannelDecoderTest {
 
             decoder.sparkChannelRead(channel, part2, chain);
             assertThat(handled).singleElement().satisfies(decoded ->
-                    assertThat(decoded.toBuffer().getBytes()).isEqualTo(bytes));
+                    assertThat(encoded(decoded)).isEqualTo(bytes));
             assertThat(chain.frames).isEmpty();
         } finally {
             total.release();
@@ -611,6 +611,15 @@ class StompChannelDecoderTest {
             assertThat(handled).singleElement().isSameAs(StompFrame.ERR_STOMP_FRAME);
         } finally {
             input.release();
+        }
+    }
+
+    private static byte[] encoded(StompFrame frame) {
+        Buffer buffer = frame.toBuffer();
+        try {
+            return buffer.getBytes();
+        } finally {
+            buffer.release();
         }
     }
 

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.stomp;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.NetChannel;
 import org.traffichunter.titan.core.codec.ChannelEncoder;
@@ -30,7 +31,7 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
 public class StompChannelEncoder extends ChannelEncoder {
 
     @Override
-    protected @Nullable Buffer encode(NetChannel channel, Buffer buffer) {
+    protected @Nullable Buffer encode(NetChannel channel, @Owning Buffer buffer) {
         return buffer;
     }
 }
