@@ -200,7 +200,8 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
                 property.getPort(),
                 property.getToken(),
                 property.getThreadPoolSize(),
-                mapMonitorOtel(property.getOtel())
+                mapMonitorOtel(property.getOtel()),
+                mapTls(property.getTls())
         );
     }
 

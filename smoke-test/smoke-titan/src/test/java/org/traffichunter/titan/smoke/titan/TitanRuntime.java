@@ -139,6 +139,16 @@ final class TitanRuntime implements AutoCloseable {
         start(transport, maxFrameLength);
     }
 
+    /** Serves the monitor HTTP API on {@code httpPort}. Call before {@link #start}. */
+    void monitor(int httpPort) {
+        monitorSection = """
+                  monitor:
+                    enabled: true
+                    host: %s
+                    port: %d
+                """.formatted(HOST, httpPort);
+    }
+
     /**
      * Serves the monitor HTTP API on {@code httpPort} and exports metrics over OTLP to
      * {@code otlpEndpoint} every 200 ms. Call before {@link #start}.

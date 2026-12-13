@@ -11,11 +11,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 
+import javax.net.ssl.SSLContext;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.message.Message;
+import org.traffichunter.titan.core.net.JdkTlsContext;
+import org.traffichunter.titan.core.net.TlsOptions;
+import org.traffichunter.titan.core.net.TlsSide;
 import org.traffichunter.titan.dispatch.*;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
@@ -51,6 +56,40 @@ class MonitoringHttpServerTest {
 
             assertThat(snapshot.statusCode()).isEqualTo(200);
             assertThat(snapshot.body()).contains("\"server\"", "\"jvm\"", "\"channelWrites\"", "\"queues\"");
+        } finally {
+            server.close();
+        }
+    }
+
+    @Test
+    void serves_https_with_the_configured_key_store() throws Exception {
+        Path keyStore = Path.of(MonitoringHttpServerTest.class.getResource("/tls/titan-test.p12").toURI());
+        int port = availablePort();
+        MonitoringHttpServer server = MonitoringHttpServer.builder(new MonitoringSnapshotService("test"))
+                .host("127.0.0.1")
+                .port(port)
+                .tls(TlsOptions.builder()
+                        .side(TlsSide.SERVER)
+                        .keyStore(keyStore, "PKCS12", "changeit", "changeit")
+                        .build())
+                .build();
+        Thread thread = new Thread(server::start, "monitor-https-test");
+        thread.setDaemon(true);
+        thread.start();
+
+        try {
+            SSLContext trust = new JdkTlsContext(TlsOptions.builder()
+                    .side(TlsSide.CLIENT)
+                    .keyStore(keyStore, "PKCS12", "changeit", "changeit")
+                    .build()).sslContext();
+            HttpClient client = HttpClient.newBuilder().sslContext(trust).build();
+            HttpRequest health = HttpRequest.newBuilder(
+                    URI.create("https://localhost:" + port + "/titan" + MonitoringHttpServer.HEALTH_PATH)).build();
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                HttpResponse<String> response = client.send(health, HttpResponse.BodyHandlers.ofString());
+                assertThat(response.statusCode()).isEqualTo(200);
+                assertThat(response.sslSession()).isPresent();
+            });
         } finally {
             server.close();
         }

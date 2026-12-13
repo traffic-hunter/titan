@@ -15,6 +15,7 @@ spring = "6.1.14"
 spring-boot = "3.3.5"
 opentelemetry = "1.68.0"
 checkstyle = "14.5.0"
+testcontainers = "2.0.5"
 
 [libraries]
 mokito = { module = "org.mockito:mockito-core", version.ref = "mokito" }
@@ -46,3 +47,4 @@ opentelemetry-sdk-extension-autoconfigure = { module = "io.opentelemetry:opentel
 opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
 opentelemetry-exporter-sender-jdk = { module = "io.opentelemetry:opentelemetry-exporter-sender-jdk" }
 opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing" }
+testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers" }

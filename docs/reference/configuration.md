@@ -203,6 +203,7 @@ off, heap pressure is not checked.
 | `token` | Access token; empty means no authentication | Empty |
 | `thread-pool-size` | Threads that serve monitor requests | `8` |
 | `otel.enabled` | Export metrics over OTLP, independently of `enabled` | `false` |
+| `tls` | Serve the monitor over HTTPS; same keys as [TLS](#tls) | Off |
 
 See [Monitoring and CLI](../operate/monitoring.md) for endpoint and client
 examples, [OpenTelemetry metrics](../operate/opentelemetry.md) for exporter

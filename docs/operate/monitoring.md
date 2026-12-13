@@ -19,6 +19,31 @@ titan:
 Keep the monitor bound to a private or loopback interface unless you have added
 appropriate network controls and authentication.
 
+The monitor serves plain HTTP unless it has a `tls` block, so a token set
+without TLS crosses the network unencrypted. The token also allows creating,
+pausing and deleting queues. When the monitor is reachable from other hosts,
+turn on TLS:
+
+```yaml
+titan:
+  monitor:
+    enabled: true
+    host: 0.0.0.0
+    port: 7777
+    token: change-me
+    tls:
+      path: /etc/titan/monitor.p12
+      store-password: store-secret
+      key-password: key-secret
+```
+
+The `tls` block takes the same keys as the server's
+[TLS settings](../reference/configuration.md#tls), and may use a different key
+store. With TLS on, the monitor no longer answers plain HTTP. Use `https://` in
+the URLs below and in the CLI's `--addr`. The CLI checks the certificate
+against the operating system's trusted certificates and has no option for
+another CA.
+
 ## HTTP endpoints
 
 ```bash

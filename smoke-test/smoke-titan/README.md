@@ -4,7 +4,8 @@ These tests build the standalone `titan-server` JAR and run it in a separate JVM
 on a loopback port. This exercises configuration loading, SPI assembly, the
 dispatch runtime, and process shutdown in the same form users run. Tests use
 `TitanClient` for normal traffic and a small TCP peer for incomplete frames and
-a subscriber that stops reading. Docker is not required.
+a subscriber that stops reading. Docker is required only for the Prometheus
+scrape test, which is skipped when Docker is not running.
 
 ## Run
 
@@ -27,7 +28,7 @@ The HTML report is in `build/reports/tests/test/index.html` under this module.
 | --- | --- |
 | Messaging | Concurrent producers and two subscribers; empty, UTF-8, and 48 KiB payloads; line breaks and embedded NUL with explicit content-length; subscription restore after server restart |
 | Connection isolation | Split and coalesced SEND frames; oversized input without a terminator; disconnect during a partial frame; a non-reading subscriber alongside a healthy subscriber |
-| Lifecycle | Explicit disconnect without reconnect; outstanding sends at shutdown; rejection and direct-buffer release after shutdown; packaged process termination |
+| Lifecycle | Explicit disconnect without reconnect; outstanding sends at shutdown; rejection and direct-buffer release after shutdown; packaged process termination; a Prometheus 3 container scraping `/titan/monitor/metrics` |
 
 Messaging and client lifecycle scenarios cover TCP and WebSocket. Socket fault
 injection uses TCP. The slow-consumer scenario runs three times and verifies

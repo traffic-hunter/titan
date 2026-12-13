@@ -1,8 +1,10 @@
 package org.traffichunter.titan.monitor.http;
 
 import jakarta.servlet.Servlet;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.traffichunter.titan.core.net.TlsOptions;
 import org.traffichunter.titan.monitor.MonitoringSnapshotService;
 
 /**
@@ -38,6 +40,7 @@ public final class MonitoringHttpServer implements HttpServer {
                 .addContextServlet(servlet(
                         new MonitoringMetricsServlet(new PrometheusText(builder.service.collectors()), authorization),
                         METRICS_PATH))
+                .tls(builder.tls)
                 .gracefulShutdown(true)
                 .build();
     }
@@ -72,6 +75,7 @@ public final class MonitoringHttpServer implements HttpServer {
         private int port = DEFAULT_PORT;
         private int threadPoolSize = 8;
         private String token = "";
+        private @Nullable TlsOptions tls;
 
         private Builder(MonitoringSnapshotService service) {
             this.service = service;
@@ -94,6 +98,12 @@ public final class MonitoringHttpServer implements HttpServer {
 
         public Builder token(String token) {
             this.token = token;
+            return this;
+        }
+
+        /** Serves the monitor over HTTPS. {@code null} keeps plain HTTP. */
+        public Builder tls(@Nullable TlsOptions tls) {
+            this.tls = tls;
             return this;
         }
 

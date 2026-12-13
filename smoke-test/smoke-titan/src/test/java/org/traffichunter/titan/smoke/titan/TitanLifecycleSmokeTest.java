@@ -36,6 +36,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.Testcontainers;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.builder.Transferable;
+import org.testcontainers.utility.DockerImageName;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -43,6 +49,7 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements.RECEIPT;
 
 /**
@@ -108,6 +115,46 @@ class TitanLifecycleSmokeTest {
                             .contains("\"connections\":1", "\"sessions\":1", "\"dispatch\":{\"received\":1,"));
         } finally {
             receiver.stop(0);
+        }
+    }
+
+    @Test
+    @Timeout(value = 3, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void prometheus_scrapes_the_packaged_server_metrics(TitanRuntime runtime) throws Exception {
+        assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Docker is not available");
+        int monitorPort = TitanRuntime.availablePort();
+        runtime.monitor(monitorPort);
+        runtime.start(TitanSmokeTransport.TCP);
+        runtime.client().send("/queue/" + UUID.randomUUID(), "counted").get(10, TimeUnit.SECONDS);
+
+        Testcontainers.exposeHostPorts(monitorPort);
+        String configuration = """
+                global:
+                  scrape_interval: 1s
+                scrape_configs:
+                  - job_name: titan
+                    metrics_path: /titan/monitor/metrics
+                    static_configs:
+                      - targets: ["host.testcontainers.internal:%d"]
+                """.formatted(monitorPort);
+        try (GenericContainer<?> prometheus = new GenericContainer<>(DockerImageName.parse("prom/prometheus:v3.17.0"))
+                .withCopyToContainer(Transferable.of(configuration), "/etc/prometheus/prometheus.yml")
+                .withExposedPorts(9090)
+                .waitingFor(Wait.forHttp("/-/ready"));
+             HttpClient http = HttpClient.newHttpClient()) {
+            prometheus.start();
+            String api = "http://" + prometheus.getHost() + ":" + prometheus.getMappedPort(9090) + "/api/v1/";
+
+            HttpRequest targets = HttpRequest.newBuilder(URI.create(api + "targets")).build();
+            await().atMost(30, TimeUnit.SECONDS).untilAsserted(() ->
+                    assertThat(http.send(targets, HttpResponse.BodyHandlers.ofString()).body())
+                            .contains("\"health\":\"up\""));
+
+            HttpRequest received = HttpRequest.newBuilder(
+                    URI.create(api + "query?query=titan_message_received_total")).build();
+            await().atMost(30, TimeUnit.SECONDS).untilAsserted(() ->
+                    assertThat(http.send(received, HttpResponse.BodyHandlers.ofString()).body())
+                            .contains("\"__name__\":\"titan_message_received_total\"", ",\"1\"]"));
         }
     }
 

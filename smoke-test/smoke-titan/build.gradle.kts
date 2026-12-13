@@ -1,5 +1,6 @@
 dependencies {
     testImplementation(project(":titan-client"))
+    testImplementation(rootProject.libs.testcontainers)
 }
 
 val titanServerJar = project(":bootstrap").layout.buildDirectory

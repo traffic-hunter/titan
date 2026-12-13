@@ -45,7 +45,8 @@ public record Settings(
             int port,
             String token,
             int threadPoolSize,
-            OtelSettings otel
+            OtelSettings otel,
+            ServerSettings.TlsSettings tls
     ) {
 
         public MonitorSettings(
@@ -55,7 +56,7 @@ public record Settings(
                 @Nullable String token,
                 int threadPoolSize
         ) {
-            this(enabled, host, port, token, threadPoolSize, null);
+            this(enabled, host, port, token, threadPoolSize, null, null);
         }
 
         public MonitorSettings(
@@ -64,7 +65,8 @@ public record Settings(
                 int port,
                 @Nullable String token,
                 int threadPoolSize,
-                @Nullable OtelSettings otel
+                @Nullable OtelSettings otel,
+                ServerSettings.@Nullable TlsSettings tls
         ) {
             this.enabled = enabled;
             this.host = host == null || host.isBlank() ? "127.0.0.1" : host;
@@ -72,6 +74,7 @@ public record Settings(
             this.token = token == null ? "" : token;
             this.threadPoolSize = threadPoolSize <= 0 ? 8 : threadPoolSize;
             this.otel = otel == null ? OtelSettings.disabled() : otel;
+            this.tls = tls == null ? ServerSettings.TlsSettings.disabled() : tls;
         }
 
         public static MonitorSettings disabled() {
