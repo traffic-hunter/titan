@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.net;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -59,7 +60,7 @@ public abstract class TlsHandler extends ChannelDecoder implements ChannelDuplex
     @Override
     public void sparkChannelRead(
             NetChannel channel,
-            Buffer buffer,
+            @Owning Buffer buffer,
             ChannelInBoundHandlerChain chain
     ) {
         inboundChain = chain;

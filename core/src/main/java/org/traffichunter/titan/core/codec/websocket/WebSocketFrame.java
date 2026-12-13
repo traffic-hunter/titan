@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.core.codec.websocket;
 
+import org.checkerframework.checker.mustcall.qual.NotOwning;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.frame.Frame;
 import org.traffichunter.titan.core.util.Protocol;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -30,15 +32,17 @@ public class WebSocketFrame implements Frame {
     private final Buffer payload;
     private final Protocol subProtocol;
 
-    public WebSocketFrame(WebSocketFrameHeader header, Buffer payload) {
+    public WebSocketFrame(WebSocketFrameHeader header, @Owning Buffer payload) {
         this(header, payload, Protocol.STOMP);
     }
 
-    public WebSocketFrame(WebSocketFrameHeader header, Buffer payload, String subProtocol) {
+    public WebSocketFrame(WebSocketFrameHeader header, @Owning Buffer payload, String subProtocol) {
         this(header, payload, Protocol.subProtocol(subProtocol));
     }
 
-    public WebSocketFrame(WebSocketFrameHeader header, Buffer payload, Protocol subProtocol) {
+    // The frame owns its payload. Whoever consumes the frame releases it through payload().
+    @SuppressWarnings("resourceleak")
+    public WebSocketFrame(WebSocketFrameHeader header, @Owning Buffer payload, Protocol subProtocol) {
         this.header = header;
         this.payload = payload;
         this.subProtocol = subProtocol;
@@ -48,7 +52,7 @@ public class WebSocketFrame implements Frame {
         return header;
     }
 
-    public Buffer payload() {
+    public @NotOwning Buffer payload() {
         return payload;
     }
 

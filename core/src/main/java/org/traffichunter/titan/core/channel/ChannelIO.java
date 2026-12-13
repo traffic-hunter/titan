@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -36,16 +37,18 @@ final class ChannelIO {
         return execute(channel, channel::close);
     }
 
-    static ChannelPromise write(NetChannel channel, Buffer buffer) {
+    static ChannelPromise write(NetChannel channel, @Owning Buffer buffer) {
         return write(channel, buffer, false);
     }
 
-    static ChannelPromise writeAndFlush(NetChannel channel, Buffer buffer) {
+    static ChannelPromise writeAndFlush(NetChannel channel, @Owning Buffer buffer) {
         return write(channel, buffer, true);
     }
 
     /** The promise settles when the socket has taken the buffer, not when the write is queued. */
-    private static ChannelPromise write(NetChannel channel, Buffer buffer, boolean flush) {
+    // The buffer moves into the event-loop task, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
+    private static ChannelPromise write(NetChannel channel, @Owning Buffer buffer, boolean flush) {
         IOEventLoop eventLoop = channel.eventLoop();
         ChannelPromise result = ChannelPromise.newPromise(eventLoop, channel);
         Runnable operation = () -> {

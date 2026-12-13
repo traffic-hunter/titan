@@ -30,6 +30,8 @@ import org.traffichunter.titan.core.util.Clearable;
  */
 @NullMarked
 @Deprecated(since = "0.7.2", forRemoval = true)
+// Kept unchecked until removal: its buffer lives in a field until release().
+@SuppressWarnings("resourceleak")
 public final class BufferAccumulator implements Clearable {
 
     private @Nullable Buffer accumulator;

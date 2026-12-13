@@ -54,18 +54,14 @@ public final class WebSocketControlFrameHandlerImpl implements WebSocketControlF
 
     private void handleClose(WebSocketContext context) {
         WebSocketFrame frame = context.frame();
-        Buffer closePayload = Buffer.heap().alloc(frame.payload().getBytes());
         try {
             WebSocketFrame close = WebSocketFrames.close(
-                    closePayload,
+                    Buffer.heap().alloc(frame.payload().getBytes()),
                     context.side(),
                     frame.subProtocol()
             );
             // The close frame is the reply, so close the socket without sending another one.
             write(context.channel(), close).addListener(result -> context.channel().unwrap().close());
-        } catch (RuntimeException e) {
-            closePayload.release();
-            throw e;
         } finally {
             frame.payload().release();
         }

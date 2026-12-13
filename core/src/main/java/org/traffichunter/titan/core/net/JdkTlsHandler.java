@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.net;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,10 +85,12 @@ class JdkTlsHandler extends TlsHandler {
         }
     }
 
+    // The records travel on as one request, which the checker cannot follow through a List.
     @Override
+    @SuppressWarnings("resourceleak")
     public void sparkChannelWrite(
             NetChannel channel,
-            Buffer plainText,
+            @Owning Buffer plainText,
             ChannelPromise promise,
             ChannelOutBoundHandlerChain chain
     ) {
@@ -131,8 +134,9 @@ class JdkTlsHandler extends TlsHandler {
             return null;
         }
 
+        Buffer plainText = null;
         try {
-            Buffer plainText = unwrap(channel, encrypted);
+            plainText = unwrap(channel, encrypted);
             ChannelPromise result = handshakeResult;
             if (result != null && !result.isDone()) {
                 handleHandshake(channel, result);
@@ -144,6 +148,9 @@ class JdkTlsHandler extends TlsHandler {
             }
             return plainText;
         } catch (Throwable error) {
+            if (plainText != null) {
+                plainText.release();
+            }
             ChannelPromise result = handshakeResult;
             if (result != null && !result.isDone()) {
                 result.fail(error);
@@ -246,8 +253,6 @@ class JdkTlsHandler extends TlsHandler {
     private Buffer wrap(Buffer plainBuffer) throws SSLException {
         int packetSize = sslEngine.getSession().getPacketBufferSize();
         Buffer encrypted = Buffer.direct().alloc(packetSize);
-        boolean success = false;
-
         try {
             while (true) {
                 ByteBuffer src = Buffers.readableByteBuffer(plainBuffer);
@@ -264,7 +269,6 @@ class JdkTlsHandler extends TlsHandler {
                             throw new NetSecureException("TLS wrap made no progress: " + sslResult.getHandshakeStatus());
                         }
 
-                        success = true;
                         return encrypted;
                     }
                     case BUFFER_OVERFLOW -> {
@@ -277,18 +281,15 @@ class JdkTlsHandler extends TlsHandler {
                     default -> throw new NetSecureException("Unknown TLS status: " + sslResult.getStatus());
                 }
             }
-        } finally {
-            if (!success) {
-                encrypted.release();
-            }
+        } catch (Throwable error) {
+            encrypted.release();
+            throw error;
         }
     }
 
     private @Nullable Buffer unwrap(NetChannel channel, Buffer encrypted) throws SSLException {
         int appBufferSize = sslEngine.getSession().getApplicationBufferSize();
         Buffer plainText = Buffer.direct().alloc(appBufferSize);
-        boolean success = false;
-
         try {
             while (true) {
                 ByteBuffer src = Buffers.readableByteBuffer(encrypted);
@@ -301,7 +302,6 @@ class JdkTlsHandler extends TlsHandler {
 
                 switch (sslResult.getStatus()) {
                     case OK -> {
-                        success = true;
                         return plainText;
                     }
                     case BUFFER_OVERFLOW -> {
@@ -309,61 +309,59 @@ class JdkTlsHandler extends TlsHandler {
                         plainText.expand(newSize);
                     }
                     case BUFFER_UNDERFLOW -> {
+                        plainText.release();
                         return null;
                     }
                     case CLOSED -> {
-                        success = true;
                         close(channel);
                         return plainText;
                     }
                     default -> throw new NetSecureException("Unknown TLS status: " + sslResult.getStatus());
                 }
             }
-        } finally {
-            if (!success) {
-                plainText.release();
-            }
+        } catch (Throwable error) {
+            plainText.release();
+            throw error;
         }
     }
 
     private void writeHandshake(NetChannel channel) throws SSLException {
         Buffer empty = Buffer.heap().empty();
-        Buffer encrypted = null;
+        Buffer encrypted;
         try {
             encrypted = wrap(empty);
-            if (!encrypted.isReadable()) {
-                return;
-            }
-
-            // The handshake packet is already encrypted and must bypass this outbound handler.
-            Buffer handshakeRecord = encrypted;
-            encrypted = null;
-            write(channel, handshakeRecord);
         } finally {
             empty.release();
-            if (encrypted != null) {
-                encrypted.release();
-            }
         }
+        if (!encrypted.isReadable()) {
+            encrypted.release();
+            return;
+        }
+
+        // The handshake packet is already encrypted and must bypass this outbound handler.
+        write(channel, encrypted);
     }
 
     private void unwrapAgain(NetChannel channel) throws SSLException {
         Buffer empty = Buffer.heap().empty();
-        Buffer plainText = null;
+        Buffer plainText;
         try {
             plainText = unwrap(channel, empty);
-            if (plainText != null && plainText.isReadable()) {
-                throw new NetSecureException("Unexpected application data while advancing TLS handshake");
-            }
         } finally {
             empty.release();
-            if (plainText != null) {
-                plainText.release();
-            }
+        }
+        if (plainText == null) {
+            return;
+        }
+
+        boolean unexpected = plainText.isReadable();
+        plainText.release();
+        if (unexpected) {
+            throw new NetSecureException("Unexpected application data while advancing TLS handshake");
         }
     }
 
-    private void write(NetChannel channel, Buffer buffer) {
+    private void write(NetChannel channel, @Owning Buffer buffer) {
         ChannelPromise admitted = ChannelPromise.newPromise(channel);
         channel.internal().write(buffer, admitted);
         if (admitted.isFailed()) {
@@ -374,11 +372,16 @@ class JdkTlsHandler extends TlsHandler {
 
     private Buffer wrapCloseNotify() throws SSLException {
         Buffer source = Buffer.heap().empty();
-        Buffer encrypted = Buffer.direct().alloc(sslEngine.getSession().getPacketBufferSize());
-        boolean success = false;
-
         try {
+            return wrapCloseNotify(source);
+        } finally {
+            source.release();
+        }
+    }
 
+    private Buffer wrapCloseNotify(Buffer source) throws SSLException {
+        Buffer encrypted = Buffer.direct().alloc(sslEngine.getSession().getPacketBufferSize());
+        try {
             while (!sslEngine.isOutboundDone()) {
                 SSLEngineResult sslResult = sslEngine.wrap(
                         Buffers.readableByteBuffer(source),
@@ -402,13 +405,10 @@ class JdkTlsHandler extends TlsHandler {
                 }
             }
 
-            success = true;
             return encrypted;
-        } finally {
-            source.release();
-            if (!success) {
-                encrypted.release();
-            }
+        } catch (Throwable error) {
+            encrypted.release();
+            throw error;
         }
     }
 }

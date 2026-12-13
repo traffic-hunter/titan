@@ -21,6 +21,7 @@
 package org.traffichunter.titan.core.channel;
 
 import io.netty.buffer.ByteBuf;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -127,12 +128,12 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
     }
 
     @Override
-    public ChannelPromise write(Buffer buffer) {
+    public ChannelPromise write(@Owning Buffer buffer) {
         return ChannelIO.write(this, buffer);
     }
 
     @Override
-    public ChannelPromise writeAndFlush(Buffer buffer) {
+    public ChannelPromise writeAndFlush(@Owning Buffer buffer) {
         return ChannelIO.writeAndFlush(this, buffer);
     }
 
@@ -317,8 +318,10 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
             }
         }
 
+        // List.of hands the buffer to write(List), which the checker cannot follow.
         @Override
-        public void write(Buffer buffer, ChannelPromise promise) {
+        @SuppressWarnings("resourceleak")
+        public void write(@Owning Buffer buffer, ChannelPromise promise) {
             write(List.of(buffer), promise);
         }
 
@@ -339,7 +342,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         }
 
         @Override
-        public void writeAndFlush(Buffer buffer, ChannelPromise promise) {
+        public void writeAndFlush(@Owning Buffer buffer, ChannelPromise promise) {
             try {
                 write(buffer, promise);
                 flush();
