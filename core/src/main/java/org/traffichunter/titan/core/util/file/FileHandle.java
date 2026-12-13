@@ -24,6 +24,7 @@ import java.nio.channels.FileLock;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.time.Instant;
+import org.checkerframework.checker.mustcall.qual.InheritableMustCall;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
@@ -37,6 +38,7 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
  *
  * @author yun
  */
+@InheritableMustCall("close")
 public interface FileHandle extends AutoCloseable {
 
     static FileHandle open(Path path) {

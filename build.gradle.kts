@@ -133,8 +133,8 @@ subprojects {
         useJUnitPlatform()
     }
 
-    // The Resource Leak Checker reports buffers that are never released. It reports
-    // warnings for now, until the existing ownership transfers are annotated.
+    // The Resource Leak Checker fails the build when a Buffer, or any other resource, can reach
+    // the end of its scope without being released.
     tasks.named<JavaCompile>("compileJava") {
         options.compilerArgs.addAll(listOf(
             "-processor", "org.checkerframework.checker.resourceleak.ResourceLeakChecker",
@@ -142,7 +142,6 @@ subprojects {
             // The checker cannot follow ownership through a collection, so a List of buffers is
             // allowed and the code that moves buffers in and out of one is reviewed by hand.
             "-AsuppressWarnings=type.anno.before.modifier,mustcall:type.argument,mustcall:type.arguments.not.inferred",
-            "-Awarns",
         ))
         // The checker reaches into javac internals, which needs a forked compiler.
         options.isFork = true

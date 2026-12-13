@@ -36,6 +36,8 @@ public final class StabilityFixtureApplication {
     private StabilityFixtureApplication() {
     }
 
+    // On a failure the process exits, which stops the fixture with it.
+    @SuppressWarnings("resourceleak")
     public static void main(String[] arguments) {
         try {
             StabilityFixtureOptions options = StabilityFixtureOptions.parse(arguments);

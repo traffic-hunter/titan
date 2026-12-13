@@ -8,6 +8,8 @@ import org.traffichunter.titan.springframework.stomp.annotation.EnableTitan;
 @SpringBootApplication
 public class SmokeSpringApplication {
 
+    // The application context runs until the process stops.
+    @SuppressWarnings("resourceleak")
     public static void main(String[] args) {
         SpringApplication.run(SmokeSpringApplication.class, args);
     }

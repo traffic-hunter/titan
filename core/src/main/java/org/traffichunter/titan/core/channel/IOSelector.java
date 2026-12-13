@@ -45,6 +45,8 @@ public final class IOSelector {
         this.selector = selector;
     }
 
+    // The event loop closes the selector through close() when it shuts down.
+    @SuppressWarnings("resourceleak")
     static IOSelector open() {
         try {
             return new IOSelector(Selector.open());

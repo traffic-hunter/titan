@@ -35,6 +35,7 @@ class Foo {
 - Order class members as static fields, instance fields, constructors, then methods. Nested interfaces, enums, and classes go last. The logger comes first, followed by a blank line.
   IntelliJ IDEA picks up this order from `.idea/codeStyles`; run `Code > Rearrange Code` before committing.
 - Checkstyle enforces the space after control-flow keywords, unused or redundant imports, tabs, the trailing newline, modifier order, member order, and the logger position. The rules live in `config/checkstyle/checkstyle.xml` and run as part of `./gradlew build`.
+- The Checker Framework's Resource Leak Checker runs on every compile and fails the build when a `Buffer` can go unreleased. A method that takes over a buffer marks the parameter `@Owning`; an accessor that hands out a borrowed buffer marks its return `@NotOwning`. The checker cannot follow a buffer into a collection, a lambda, or a field released later in `close()`. In those places, add `@SuppressWarnings("resourceleak")` with a one-line comment saying who releases the buffer.
 - Avoid blocking API calls inside event-loop code. If blocking work is unavoidable, discuss it with a maintainer first.
 - When a method has four or more parameters, place each parameter on its own line. Use the same style for three parameters when the parameter names are long.
 ```java

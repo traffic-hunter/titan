@@ -17,7 +17,9 @@ package org.traffichunter.titan.bootstrap.environment;
 
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -83,11 +85,11 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
 
     @Override
     public Settings load() {
-        final InputStream is = getFile(path);
-
-        RootYamlProperty root = yaml.load(is);
-
-        return map(root);
+        try (InputStream is = getFile(path)) {
+            return load(is);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to close " + path, e);
+        }
     }
 
     @Override

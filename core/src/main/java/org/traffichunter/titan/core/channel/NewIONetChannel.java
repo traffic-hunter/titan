@@ -21,6 +21,7 @@
 package org.traffichunter.titan.core.channel;
 
 import io.netty.buffer.ByteBuf;
+import org.checkerframework.checker.mustcall.qual.NotOwning;
 import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -137,7 +138,9 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         return ChannelIO.writeAndFlush(this, buffer);
     }
 
+    // setOption returns the same socket channel, which close() closes.
     @Override
+    @SuppressWarnings("resourceleak")
     public <T> NetChannel setOption(SocketOption<T> option, T value) {
         try {
             channel().setOption(option, value);
@@ -202,7 +205,7 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         super.close();
     }
 
-    private SocketChannel channel() {
+    private @NotOwning SocketChannel channel() {
         return (SocketChannel) super.selectableChannel();
     }
 
@@ -267,6 +270,9 @@ public class NewIONetChannel extends AbstractChannel implements NetChannel {
         }
     }
 
+    // connect() is declared to create a new close obligation, but the socket channel is the
+    // same one close() already closes.
+    @SuppressWarnings("resourceleak")
     private boolean connect0(InetSocketAddress remote) throws IOException {
         boolean connected = false;
         try {

@@ -18,7 +18,9 @@ public final class MonitorRuntimeLauncher implements RuntimeLauncher {
 
     private static final Logger log = LoggerFactory.getLogger(MonitorRuntimeLauncher.class);
 
+    // The exporters move into the returned list, which the caller closes.
     @Override
+    @SuppressWarnings("resourceleak")
     public List<AutoCloseable> start(Settings settings, List<ConfiguredServer> servers) {
         Settings.MonitorSettings monitor = settings.monitor();
         List<AutoCloseable> closeables = new ArrayList<>();

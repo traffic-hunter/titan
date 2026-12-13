@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.NotOwning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 
@@ -72,7 +73,9 @@ public class NewIONetServerChannel extends AbstractChannel implements NetServerC
         return ChannelIO.accept(this);
     }
 
+    // setOption returns the same socket channel, which close() closes.
     @Override
+    @SuppressWarnings("resourceleak")
     public <T> NetServerChannel setOption(SocketOption<T> option, T value) {
         try {
             channel().setOption(option, value);
@@ -105,13 +108,16 @@ public class NewIONetServerChannel extends AbstractChannel implements NetServerC
         return null;
     }
 
-    private ServerSocketChannel channel() {
+    private @NotOwning ServerSocketChannel channel() {
         return (ServerSocketChannel) super.selectableChannel();
     }
 
     private final class NewIOInternal implements Internal {
 
+        // bind() is declared to create a new close obligation, but the server channel is the
+        // same one close() already closes.
         @Override
+        @SuppressWarnings("resourceleak")
         public void bind(InetSocketAddress address) throws IOException {
             channel().bind(address);
         }

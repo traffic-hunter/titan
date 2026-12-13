@@ -22,6 +22,7 @@ import io.opentelemetry.sdk.resources.Resource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.checkerframework.checker.mustcall.qual.MustCall;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.monitor.MetricCollector;
@@ -56,7 +57,7 @@ public final class OtelMetricsExporter implements MetricsExporter {
     }
 
     @Override
-    public AutoCloseable start(List<MetricCollector<?>> collectors) {
+    public @MustCall("close") AutoCloseable start(List<MetricCollector<?>> collectors) {
         String version = version();
         Map<String, String> properties = new HashMap<>(DEFAULTS);
         properties.putAll(overrides);
