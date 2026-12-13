@@ -15,8 +15,10 @@
  */
 package org.traffichunter.titan.core.spi;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.traffichunter.titan.bootstrap.ServerSettings;
@@ -24,7 +26,11 @@ import org.traffichunter.titan.core.channel.ChannelInBoundHandler;
 import org.traffichunter.titan.core.channel.ChannelOutBoundHandler;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
 import org.traffichunter.titan.core.channel.stomp.StompUserAuthentication;
-import org.traffichunter.titan.core.net.TlsContextFactory;
+import org.traffichunter.titan.core.net.JdkTlsContext;
+import org.traffichunter.titan.core.net.TlsClientAuth;
+import org.traffichunter.titan.core.net.TlsOptions;
+import org.traffichunter.titan.core.net.TlsSide;
+import org.traffichunter.titan.core.net.TlsVersion;
 import org.traffichunter.titan.core.transport.InetServer;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
@@ -79,7 +85,7 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
         EventLoopGroups groups = EventLoopGroups.group(1, settings.worker());
         InetServer inetServer = InetServer.open(groups);
         if (settings.tls().enabled()) {
-            inetServer.tls(TlsContextFactory.create(settings.tls()));
+            inetServer.tls(new JdkTlsContext(tlsOptions(settings.tls())));
         }
         StompServer server = StompServer.open(groups, inetServer, stompServerOption);
         if (webSocket) {
@@ -117,6 +123,20 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
             builder.childReceiveBufferSize(options.receiveBufferSize());
         }
         return builder.build();
+    }
+
+    private static TlsOptions tlsOptions(final ServerSettings.TlsSettings settings) {
+        return TlsOptions.builder()
+                .side(TlsSide.SERVER)
+                .versions(TlsVersion.values())
+                .clientAuth(TlsClientAuth.valueOf(settings.clientAuth().toUpperCase(Locale.ROOT)))
+                .keyStore(
+                        Path.of(settings.path()),
+                        settings.type(),
+                        settings.storePassword(),
+                        settings.keyPassword()
+                )
+                .build();
     }
 
     private static StompServerOption stompServerOption(

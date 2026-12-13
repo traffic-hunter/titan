@@ -32,7 +32,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
-import org.traffichunter.titan.bootstrap.Configurations;
 import org.traffichunter.titan.core.util.concurrent.ScheduledPromise;
 import org.traffichunter.titan.core.util.Assert;
 import org.traffichunter.titan.core.util.Time;
@@ -51,6 +50,7 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
 
     private static final Logger log = LoggerFactory.getLogger(SingleThreadEventLoop.class);
 
+    private static final String TASK_PENDING_CAPACITY_PROPERTY = "titan.eventloop.pending.capacity";
     private static final int INITIAL_TASK_QUEUE_CAPACITY = 16;
     private static final Comparator<ScheduledPromise<?>> SCHEDULE_PROMISE_COMPARATOR = ScheduledPromise::compareTo;
     private final AtomicLong taskId = new AtomicLong();
@@ -59,12 +59,12 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
     private boolean shutdownTimeoutEnabled;
 
     public SingleThreadEventLoop(final String eventLoopName) {
-        this(eventLoopName, new ArrayBlockingQueue<>(Math.max(INITIAL_TASK_QUEUE_CAPACITY, Configurations.taskPendingCapacity())));
+        this(eventLoopName, new ArrayBlockingQueue<>(Math.max(INITIAL_TASK_QUEUE_CAPACITY, taskPendingCapacity())));
     }
 
     protected SingleThreadEventLoop(final String eventLoopName, final Queue<Runnable> taskQueue) {
         super(1, 1, 0L,
-                TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(Configurations.taskPendingCapacity()), eventLoopName,
+                TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(taskPendingCapacity()), eventLoopName,
                 taskQueue);
         this.scheduleQueue = new DefaultPriorityQueue<>(SCHEDULE_PROMISE_COMPARATOR, INITIAL_TASK_QUEUE_CAPACITY);
     }
@@ -457,5 +457,15 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static int taskPendingCapacity() {
+        String property = System.getProperty(TASK_PENDING_CAPACITY_PROPERTY);
+
+        if (property == null || property.isEmpty()) {
+            return 500;
+        }
+
+        return Integer.parseInt(property);
     }
 }

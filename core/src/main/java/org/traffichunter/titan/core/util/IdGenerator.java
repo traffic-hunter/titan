@@ -19,7 +19,6 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.traffichunter.titan.bootstrap.Configurations;
 
 /**
  * @author yungwang-o
@@ -58,10 +57,6 @@ public final class IdGenerator {
         byte[] bytes = new byte[RANDOM_ID_LENGTH];
         SECURE_RANDOM.nextBytes(bytes);
         return Base64.getEncoder().encodeToString(bytes);
-    }
-
-    public static String name() {
-        return Configurations.name();
     }
 
     /**
