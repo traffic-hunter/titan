@@ -10,12 +10,16 @@ import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.ssl.SslManagerBundle;
 import org.springframework.boot.ssl.SslOptions;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.converter.MessageConverter;
+import org.springframework.messaging.support.MessageBuilder;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.springframework.stomp.core.TitanClientManager;
 import org.traffichunter.titan.springframework.stomp.TitanProperties;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
 
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
@@ -26,7 +30,9 @@ import javax.net.ssl.TrustManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -179,6 +185,26 @@ class TitanStompClientAutoConfigurationTest {
                     assertThat(context).hasBean("titanTemplate");
                     assertThat(context.getBean("titanTemplate"))
                             .isInstanceOf(TitanTemplate.class);
+                });
+    }
+
+    @Test
+    void template_converts_with_the_titan_message_converter_bean() {
+        TitanClient client = lifecycleClient();
+        MessageConverter converter = mock(MessageConverter.class);
+        Message<?> converted = MessageBuilder.withPayload("converted".getBytes(StandardCharsets.UTF_8)).build();
+        doReturn(converted).when(converter).toMessage(any(), any());
+
+        contextRunner
+                .withBean(TitanClient.class, () -> client)
+                .withBean("titanMessageConverter", MessageConverter.class, () -> converter)
+                .withPropertyValues("spring.titan.auto-start=false")
+                .run(context -> {
+                    Object payload = new Object();
+
+                    context.getBean(TitanTemplate.class).convertAndSendAsync("/topic/test", payload);
+
+                    verify(converter).toMessage(payload, null);
                 });
     }
 

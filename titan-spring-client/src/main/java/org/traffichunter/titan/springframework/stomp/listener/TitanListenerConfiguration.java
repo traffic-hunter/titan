@@ -17,18 +17,14 @@ package org.traffichunter.titan.springframework.stomp.listener;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.messaging.converter.*;
+import org.springframework.messaging.converter.SmartMessageConverter;
 import org.springframework.messaging.handler.invocation.HandlerMethodArgumentResolverComposite;
-import org.springframework.util.ClassUtils;
 import org.traffichunter.titan.springframework.stomp.beans.TitanListenerAnnotationBeanPostProcessor;
 import org.traffichunter.titan.springframework.stomp.factory.SimpleTitanListenerContainerFactory;
 import org.traffichunter.titan.springframework.stomp.factory.TitanListenerContainerFactory;
-import org.traffichunter.titan.springframework.stomp.messaging.converter.StompFrameMessageConverter;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 import org.traffichunter.titan.springframework.stomp.messaging.resolver.TitanPayloadHandlerMethodArgumentResolver;
 import org.traffichunter.titan.springframework.stomp.messaging.resolver.TitanStompHandlerMethodArgumentResolver;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Spring configuration for annotation-driven Titan listeners.
@@ -52,13 +48,7 @@ public class TitanListenerConfiguration {
 
     @Bean
     public SmartMessageConverter titanMessageConverter() {
-        List<MessageConverter> converters = new ArrayList<>();
-        converters.add(new StompFrameMessageConverter());
-        converters.add(new ByteArrayMessageConverter());
-        converters.add(new StringMessageConverter());
-        addJacksonConverter(converters);
-
-        return new CompositeMessageConverter(converters);
+        return TitanMessageConverters.create();
     }
 
     @Bean
@@ -77,28 +67,5 @@ public class TitanListenerConfiguration {
                 new TitanPayloadHandlerMethodArgumentResolver(converter)
         );
         return factory;
-    }
-
-    private void addJacksonConverter(List<MessageConverter> converters) {
-        ClassLoader classLoader = getClass().getClassLoader();
-        String converterClass;
-        if (ClassUtils.isPresent("tools.jackson.databind.ObjectMapper", classLoader)
-                && ClassUtils.isPresent(
-                "org.springframework.messaging.converter.JacksonJsonMessageConverter",
-                classLoader
-        )) {
-            converterClass = "org.springframework.messaging.converter.JacksonJsonMessageConverter";
-        } else if (ClassUtils.isPresent("com.fasterxml.jackson.databind.ObjectMapper", classLoader)) {
-            converterClass = "org.springframework.messaging.converter.MappingJackson2MessageConverter";
-        } else {
-            return;
-        }
-
-        try {
-            Class<?> type = ClassUtils.forName(converterClass, classLoader);
-            converters.add((MessageConverter) type.getDeclaredConstructor().newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Failed to create Jackson message converter", e);
-        }
     }
 }

@@ -2,7 +2,13 @@ package org.traffichunter.titan.springframework.stomp.core;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.jspecify.annotations.Nullable;
 import org.mockito.ArgumentCaptor;
+import org.springframework.messaging.MessageHeaders;
+import org.springframework.messaging.converter.AbstractMessageConverter;
+import org.springframework.messaging.converter.MessageConversionException;
+import org.springframework.messaging.converter.StringMessageConverter;
+import org.springframework.util.MimeType;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
@@ -254,5 +260,115 @@ class TitanTemplateTest {
         assertThatThrownBy(() -> template.subscribe("/queue/invalid destination"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Invalid routing key");
+    }
+
+    @Test
+    void convert_and_send_writes_the_object_with_the_converter_and_its_content_type() throws Exception {
+        TitanTemplate template = new TitanTemplate(
+                new TitanClientManager(client, new TitanProperties()), new OrderConverter());
+        when(client.send(eq("/topic/orders"), any(Buffer.class), any()))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+
+        StompFrames result = template.convertAndSend("/topic/orders", new Order(42));
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        ArgumentCaptor<Map<Elements, String>> headers = headersCaptor();
+        verify(client).send(eq("/topic/orders"), payload.capture(), headers.capture());
+        assertThat(result).isSameAs(frame);
+        assertThat(new String(payload.getValue().getBytes(), StandardCharsets.UTF_8)).isEqualTo("order:42");
+        assertThat(headers.getValue()).containsEntry(Elements.CONTENT_TYPE, "application/x-order");
+    }
+
+    @Test
+    void convert_and_send_writes_a_string_as_utf8_text() throws Exception {
+        when(client.send(eq("/topic/test"), any(Buffer.class), any()))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+
+        template.convertAndSend("/topic/test", "héllo");
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        ArgumentCaptor<Map<Elements, String>> headers = headersCaptor();
+        verify(client).send(eq("/topic/test"), payload.capture(), headers.capture());
+        assertThat(new String(payload.getValue().getBytes(), StandardCharsets.UTF_8)).isEqualTo("héllo");
+        assertThat(headers.getValue()).containsEntry(Elements.CONTENT_TYPE, "text/plain;charset=UTF-8");
+    }
+
+    @Test
+    void convert_and_send_copies_the_remaining_bytes_of_a_byte_buffer() {
+        when(client.send(eq("/topic/test"), any(Buffer.class), any()))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+        ByteBuffer buffer = ByteBuffer.wrap("prefix-hello".getBytes(StandardCharsets.UTF_8));
+        buffer.position("prefix-".length());
+
+        template.convertAndSendAsync("/topic/test", buffer);
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        verify(client).send(eq("/topic/test"), payload.capture(), any());
+        assertThat(new String(payload.getValue().getBytes(), StandardCharsets.UTF_8)).isEqualTo("hello");
+        assertThat(buffer.position()).isEqualTo("prefix-".length());
+    }
+
+    @Test
+    void convert_and_send_with_a_group_keeps_the_caller_headers_and_content_type() {
+        CompletableFuture<StompFrames> expected = CompletableFuture.completedFuture(frame);
+        when(client.send(eq("market"), eq("/topic/test"), any(Buffer.class), any())).thenReturn(expected);
+        Map<Elements, String> headers = Map.of(Elements.RECEIPT, "r-1", Elements.CONTENT_TYPE, "text/csv");
+
+        CompletableFuture<StompFrames> result = template.convertAndSendAsync("market", "/topic/test", "a,b", headers);
+
+        ArgumentCaptor<Map<Elements, String>> sent = headersCaptor();
+        verify(client).send(eq("market"), eq("/topic/test"), any(Buffer.class), sent.capture());
+        assertThat(result).isSameAs(expected);
+        assertThat(sent.getValue())
+                .containsEntry(Elements.RECEIPT, "r-1")
+                .containsEntry(Elements.CONTENT_TYPE, "text/csv");
+    }
+
+    @Test
+    void convert_and_send_fails_before_sending_when_no_converter_writes_the_payload() {
+        TitanTemplate template = new TitanTemplate(
+                new TitanClientManager(client, new TitanProperties()), new StringMessageConverter());
+
+        assertThatThrownBy(() -> template.convertAndSendAsync("/topic/orders", new Order(42)))
+                .isInstanceOf(MessageConversionException.class)
+                .hasMessageContaining(Order.class.getName());
+        verify(client, never()).send(any(), any(Buffer.class), any());
+    }
+
+    @Test
+    void convert_and_send_refuses_a_titan_buffer() {
+        Buffer buffer = Buffer.heap().alloc("hello".getBytes(StandardCharsets.UTF_8));
+        try {
+            assertThatThrownBy(() -> template.convertAndSendAsync("/topic/test", buffer))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Titan Buffer");
+        } finally {
+            buffer.release();
+        }
+        verify(client, never()).send(any(), any(Buffer.class), any());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArgumentCaptor<Map<Elements, String>> headersCaptor() {
+        return ArgumentCaptor.forClass(Map.class);
+    }
+
+    private record Order(int id) { }
+
+    private static final class OrderConverter extends AbstractMessageConverter {
+
+        OrderConverter() {
+            super(new MimeType("application", "x-order"));
+        }
+
+        @Override
+        protected boolean supports(Class<?> clazz) {
+            return Order.class == clazz;
+        }
+
+        @Override
+        protected Object convertToInternal(Object payload, @Nullable MessageHeaders headers, @Nullable Object hint) {
+            return ("order:" + ((Order) payload).id()).getBytes(StandardCharsets.UTF_8);
+        }
     }
 }

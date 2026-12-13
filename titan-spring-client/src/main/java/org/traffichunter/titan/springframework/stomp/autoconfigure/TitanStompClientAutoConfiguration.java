@@ -4,6 +4,7 @@ import java.time.Duration;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.ssl.SslAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -14,6 +15,7 @@ import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.ssl.SslManagerBundle;
 import org.springframework.context.annotation.Bean;
+import org.springframework.messaging.converter.MessageConverter;
 import org.traffichunter.titan.client.StompEndpoint;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
@@ -23,6 +25,7 @@ import org.traffichunter.titan.core.net.TlsVersion;
 import org.traffichunter.titan.springframework.stomp.core.TitanClientManager;
 import org.traffichunter.titan.springframework.stomp.TitanProperties;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 
 /**
  * Autoconfiguration for Titan's Spring STOMP client integration.
@@ -82,8 +85,13 @@ public class TitanStompClientAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TitanTemplate titanTemplate(TitanClientManager titanClientManager) {
-        return new TitanTemplate(titanClientManager);
+    public TitanTemplate titanTemplate(
+            TitanClientManager titanClientManager,
+            @Qualifier("titanMessageConverter") ObjectProvider<MessageConverter> titanMessageConverter
+    ) {
+        // @EnableTitan registers the converter listeners use; the template sends with the same one.
+        MessageConverter converter = titanMessageConverter.getIfAvailable(TitanMessageConverters::create);
+        return new TitanTemplate(titanClientManager, converter);
     }
 
     private static @Nullable TlsOptions resolveTlsOptions(

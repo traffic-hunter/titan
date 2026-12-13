@@ -122,6 +122,33 @@ caller may reuse it, and a `ByteBuffer` keeps its position. `send` waits up to
 `spring.titan.connect-timeout-millis`. Use `@TitanListener` for annotation-driven
 message handling.
 
+## Send Objects
+
+`convertAndSend` and `convertAndSendAsync` take any object and write it with the
+same message converters `@TitanListener` uses to read payloads:
+
+```java
+public record Order(long id, String item) { }
+
+titanTemplate.convertAndSend("/orders", new Order(42, "book"));
+titanTemplate.convertAndSendAsync("market", "/orders", new Order(42, "book"));
+```
+
+A `String`, `byte[]`, or `ByteBuffer` is written as the same bytes `send` sends.
+Other objects become JSON when Jackson is available: Jackson 2
+(`com.fasterxml.jackson`) with Spring 6, or Jackson 3 (`tools.jackson`) with
+Spring 7. The converter's content type, such as `application/json`, goes in the
+`content-type` header unless the headers you pass already set one. A payload no
+converter can write fails with `MessageConversionException` before anything is
+sent. To send headers without a group, pass the `default` group:
+
+```java
+titanTemplate.convertAndSend("default", "/orders", order, Map.of(Elements.RECEIPT, "r-1"));
+```
+
+With `@EnableTitan`, the template uses the `titanMessageConverter` bean, so a
+replacement bean changes how both sides convert.
+
 ## Destination Groups
 
 `@TitanListener` subscribes within a destination group and `TitanTemplate`

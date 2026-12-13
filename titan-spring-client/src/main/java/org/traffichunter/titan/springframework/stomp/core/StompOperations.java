@@ -16,7 +16,8 @@ import static org.traffichunter.titan.core.codec.stomp.StompHeaders.*;
  * <p>A payload is a {@code byte[]}, a {@code String} sent as UTF-8, or the remaining bytes of a
  * {@link ByteBuffer}. Titan copies the payload before the call returns, so the caller may reuse
  * it afterwards; a {@code ByteBuffer} keeps its position. {@code send} waits for the result and
- * {@code sendAsync} returns it as a future.</p>
+ * {@code sendAsync} returns it as a future. {@code convertAndSend} and
+ * {@code convertAndSendAsync} take any object and convert it first.</p>
  *
  * @author yun
  */
@@ -162,6 +163,54 @@ public interface StompOperations {
     ) throws Exception {
         return send(group, destination, bytes(payload), headers);
     }
+
+    /**
+     * Converts the payload with Titan's message converters and sends it, returning the result as a
+     * future.
+     *
+     * <p>{@code String}, {@code byte[]} and {@code ByteBuffer} are written as the same bytes
+     * {@code sendAsync} sends. Other objects are written by the converters, as JSON when Jackson
+     * is available.
+     * The converter's content type is sent unless the headers already carry one. A payload no
+     * converter can write, or a Titan {@code Buffer}, fails before anything is sent.</p>
+     *
+     * <p>There is no destination-and-headers form, because it would clash with the group form;
+     * pass the default group to send headers without a group.</p>
+     *
+     * @param destination target STOMP destination
+     * @param payload object to convert
+     * @return asynchronous send result
+     */
+    CompletableFuture<StompFrames> convertAndSendAsync(String destination, Object payload);
+
+    CompletableFuture<StompFrames> convertAndSendAsync(String group, String destination, Object payload);
+
+    CompletableFuture<StompFrames> convertAndSendAsync(
+            String group,
+            String destination,
+            Object payload,
+            Map<Elements, String> headers
+    );
+
+    /**
+     * Converts the payload like {@link #convertAndSendAsync(String, Object)} and waits for the
+     * transport result.
+     *
+     * @param destination target STOMP destination
+     * @param payload object to convert
+     * @return the resulting transport frame
+     * @throws Exception when conversion or the send fails, or the wait times out
+     */
+    StompFrames convertAndSend(String destination, Object payload) throws Exception;
+
+    StompFrames convertAndSend(String group, String destination, Object payload) throws Exception;
+
+    StompFrames convertAndSend(
+            String group,
+            String destination,
+            Object payload,
+            Map<Elements, String> headers
+    ) throws Exception;
 
     CompletableFuture<String> subscribe(String destination, Handler<StompFrames> handler);
 
