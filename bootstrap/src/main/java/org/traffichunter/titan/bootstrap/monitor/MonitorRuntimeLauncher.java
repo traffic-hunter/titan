@@ -55,11 +55,13 @@ public final class MonitorRuntimeLauncher implements RuntimeLauncher {
                 .port(monitor.port())
                 .threadPoolSize(monitor.threadPoolSize())
                 .token(monitor.token())
+                .tls(monitor.tls().enabled() ? monitor.tls().options() : null)
                 .build();
         Thread thread = TitanThreadFactory.platform("titan-monitor-http").newThread(server::start);
         thread.setDaemon(true);
         thread.start();
-        log.info("Started Titan monitor HTTP server at {}:{}", monitor.host(), monitor.port());
+        log.info("Started Titan monitor HTTP server at {}://{}:{}",
+                monitor.tls().enabled() ? "https" : "http", monitor.host(), monitor.port());
         return server::close;
     }
 

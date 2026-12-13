@@ -15,9 +15,14 @@
  */
 package org.traffichunter.titan.bootstrap;
 
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.traffichunter.titan.core.net.TlsClientAuth;
+import org.traffichunter.titan.core.net.TlsOptions;
+import org.traffichunter.titan.core.net.TlsSide;
+import org.traffichunter.titan.core.net.TlsVersion;
 
 /**
  * Normalized configuration for the one server a Titan process runs.
@@ -179,6 +184,15 @@ public record ServerSettings(
                     keyPassword == null ? "" : keyPassword,
                     clientAuth == null || clientAuth.isBlank() ? "none" : clientAuth
             );
+        }
+
+        public TlsOptions options() {
+            return TlsOptions.builder()
+                    .side(TlsSide.SERVER)
+                    .versions(TlsVersion.values())
+                    .clientAuth(TlsClientAuth.valueOf(clientAuth.toUpperCase(Locale.ROOT)))
+                    .keyStore(Path.of(path), type, storePassword, keyPassword)
+                    .build();
         }
     }
 }

@@ -23,6 +23,7 @@ public class MonitorProperty {
     private String token = "";
     private int threadPoolSize = 8;
     private MonitorOtelProperty otel;
+    private TlsProperty tls;
 
     public boolean isEnabled() {
         return enabled;
@@ -70,5 +71,13 @@ public class MonitorProperty {
 
     public void setOtel(MonitorOtelProperty otel) {
         this.otel = otel;
+    }
+
+    public TlsProperty getTls() {
+        return tls;
+    }
+
+    public void setTls(TlsProperty tls) {
+        this.tls = tls;
     }
 }

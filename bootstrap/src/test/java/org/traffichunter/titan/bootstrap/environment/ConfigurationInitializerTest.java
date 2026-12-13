@@ -280,6 +280,26 @@ class ConfigurationInitializerTest {
     }
 
     @Test
+    void load_maps_monitor_tls_settings() {
+        Settings settings = load("""
+                titan:
+                  port: 61613
+                  tcp:
+                  monitor:
+                    enabled: true
+                    tls:
+                      path: /etc/titan/monitor.p12
+                      store-password: store-secret
+                      key-password: key-secret
+                """);
+
+        assertThat(settings.monitor().tls())
+                .isEqualTo(new ServerSettings.TlsSettings(
+                        true, "/etc/titan/monitor.p12", "PKCS12", "store-secret", "key-secret", "none"));
+        assertThat(settings.server().tls().enabled()).isFalse();
+    }
+
+    @Test
     void load_maps_monitor_otel_settings_independently_of_the_http_server() {
         Settings settings = load("""
                 titan:

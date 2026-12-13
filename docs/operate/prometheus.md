@@ -16,14 +16,19 @@ titan:
     host: 0.0.0.0
     port: 7777
     token: change-me
+    tls:
+      path: /etc/titan/monitor.p12
+      store-password: store-secret
+      key-password: key-secret
 ```
 
 The monitor binds to `127.0.0.1` by default. To let a Prometheus server on
-another host scrape it, bind it to an address that host can reach and set a
-token.
+another host scrape it, bind it to an address that host can reach, set a token,
+and turn on [TLS](monitoring.md#enable-the-monitor) so the token is not sent in
+plain text.
 
 ```bash
-curl -H 'Authorization: Bearer change-me' http://localhost:7777/titan/monitor/metrics
+curl --cacert titan-ca.pem -H 'Authorization: Bearer change-me' https://localhost:7777/titan/monitor/metrics
 ```
 
 The response uses the Prometheus text format, version 0.0.4, with
@@ -38,15 +43,21 @@ versions have not been tested.
 scrape_configs:
   - job_name: titan
     metrics_path: /titan/monitor/metrics
+    scheme: https
+    tls_config:
+      ca_file: /etc/prometheus/titan-ca.pem
     authorization:
       credentials_file: /etc/prometheus/titan-monitor-token
     static_configs:
       - targets: ["titan-1:7777"]
 ```
 
-Leave out `authorization` if the monitor has no token. Each scrape reads the
-same values as one `/monitor/snapshot` request. If reading them fails, the
-endpoint answers 500 and the scrape shows as `up == 0`.
+Leave out `scheme` and `tls_config` if the monitor serves plain HTTP, and
+`authorization` if it has no token. `ca_file` is needed when the monitor's
+certificate is not signed by a CA the Prometheus host already trusts.
+
+Each scrape reads the same values as one `/monitor/snapshot` request. If reading
+them fails, the endpoint answers 500 and the scrape shows as `up == 0`.
 
 ## Names
 

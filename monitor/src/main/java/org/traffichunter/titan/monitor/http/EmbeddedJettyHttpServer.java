@@ -26,7 +26,12 @@ import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.ThreadPool;
+import org.jspecify.annotations.Nullable;
+import org.traffichunter.titan.core.net.JdkTlsContext;
+import org.traffichunter.titan.core.net.TlsOptions;
+import org.traffichunter.titan.core.net.TlsVersion;
 import org.traffichunter.titan.core.util.Pooling;
 
 /**
@@ -60,7 +65,7 @@ public class EmbeddedJettyHttpServer implements HttpServer {
         registerServletInstances(this.handler, builder.contextServletInstances);
 
         this.server = new Server(builder.threadPool);
-        this.connector = new ServerConnector(server);
+        this.connector = builder.tls == null ? new ServerConnector(server) : tlsConnector(server, builder.tls);
         this.connector.setHost(host);
         this.connector.setPort(port);
         this.server.addConnector(connector);
@@ -102,6 +107,21 @@ public class EmbeddedJettyHttpServer implements HttpServer {
         }
     }
 
+    private static ServerConnector tlsConnector(final Server server, final TlsOptions options) {
+        SslContextFactory.Server ssl = new SslContextFactory.Server();
+        ssl.setSslContext(new JdkTlsContext(options).sslContext());
+        ssl.setIncludeProtocols(TlsVersion.values(options.versions()));
+        if (options.ciphers().length > 0) {
+            ssl.setIncludeCipherSuites(options.ciphers());
+        }
+        switch (options.clientAuth()) {
+            case NONE -> { }
+            case WANT -> ssl.setWantClientAuth(true);
+            case NEED -> ssl.setNeedClientAuth(true);
+        }
+        return new ServerConnector(server, ssl);
+    }
+
     private void registerServlets(final ServletContextHandler servletContextHandler,
                                   final List<ContextServlet> contextServlets) {
 
@@ -137,6 +157,8 @@ public class EmbeddedJettyHttpServer implements HttpServer {
         private final List<ContextServletInstance> contextServletInstances = new ArrayList<>();
 
         private boolean isGracefulShutdown = false;
+
+        private @Nullable TlsOptions tls;
 
         @CanIgnoreReturnValue
         public Builder threadPool(final JettyThreadPool threadPool) {
@@ -178,6 +200,13 @@ public class EmbeddedJettyHttpServer implements HttpServer {
         @CanIgnoreReturnValue
         public Builder contextHandler(final int options) {
             this.handler = new ServletContextHandler(options);
+            return this;
+        }
+
+        /** Serves HTTPS with these options instead of plain HTTP. */
+        @CanIgnoreReturnValue
+        public Builder tls(final @Nullable TlsOptions tls) {
+            this.tls = tls;
             return this;
         }
 
