@@ -12,6 +12,7 @@ import org.traffichunter.titan.monitor.model.ChannelWriteSnapshot;
 import org.traffichunter.titan.monitor.model.ConnectionSnapshot;
 import org.traffichunter.titan.monitor.model.CpuMetricModel;
 import org.traffichunter.titan.monitor.model.DispatchSnapshot;
+import org.traffichunter.titan.monitor.model.EventLoopSnapshot;
 import org.traffichunter.titan.monitor.model.HeapMetricModel;
 import org.traffichunter.titan.monitor.model.JvmSnapshot;
 import org.traffichunter.titan.monitor.model.MeterValues;
@@ -25,7 +26,7 @@ import org.traffichunter.titan.monitor.model.ThreadMetricModel;
  * Builds a monitoring snapshot from a list of collectors.
  *
  * <p>A section whose collector is not in the list is left empty. The channel write, connection,
- * dispatch, and STOMP sections are all read from the one {@link MeterCollector}.</p>
+ * dispatch, STOMP, and event loop sections are all read from the one {@link MeterCollector}.</p>
  */
 public final class MonitoringSnapshotService {
 
@@ -79,7 +80,8 @@ public final class MonitoringSnapshotService {
                 queues.queues(),
                 meters == null ? ConnectionSnapshot.EMPTY : connections(meters),
                 meters == null ? DispatchSnapshot.EMPTY : dispatch(meters),
-                meters == null ? StompSnapshot.EMPTY : stomp(meters)
+                meters == null ? StompSnapshot.EMPTY : stomp(meters),
+                meters == null ? Map.of() : eventLoops(meters)
         );
     }
 
@@ -109,6 +111,18 @@ public final class MonitoringSnapshotService {
         }
         errorsSent.put(StompProtocolMetrics.OTHER, errorSent(meters, StompProtocolMetrics.OTHER));
         return new StompSnapshot(errorsSent);
+    }
+
+    private static Map<String, EventLoopSnapshot> eventLoops(MeterValues meters) {
+        Map<String, EventLoopSnapshot> eventLoops = new LinkedHashMap<>();
+        for (String type : List.of("primary", "secondary", "task")) {
+            eventLoops.put(type, new EventLoopSnapshot(
+                    meters.value("titan.eventloop.count{type=" + type + "}"),
+                    meters.value("titan.eventloop.pending.tasks.max{type=" + type + "}"),
+                    meters.value("titan.eventloop.busy.time{type=" + type + "}")
+            ));
+        }
+        return eventLoops;
     }
 
     private static long errorSent(MeterValues meters, String reason) {

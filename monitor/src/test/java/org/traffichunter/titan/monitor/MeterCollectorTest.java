@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.core.util.management.meter.Counter;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Counter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.model.MeterValues;
 
@@ -78,6 +78,7 @@ class MeterCollectorTest {
         assertThat(collector.metrics()).extracting(MetricDefinition::name)
                 .contains("titan.message.received", "titan.message.refused", "titan.export.failed",
                         "titan.connection.count", "titan.session.count", "titan.stomp.error.sent",
-                        "titan.channel.write.pending.bytes");
+                        "titan.channel.write.pending.bytes", "titan.eventloop.count",
+                        "titan.eventloop.pending.tasks.max", "titan.eventloop.busy.time");
     }
 }

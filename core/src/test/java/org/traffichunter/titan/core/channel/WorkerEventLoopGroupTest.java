@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.traffichunter.titan.core.util.concurrent.Promise;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 import java.util.concurrent.TimeUnit;
 
@@ -87,5 +88,51 @@ class WorkerEventLoopGroupTest {
 
         group.gracefullyShutdown(1, TimeUnit.SECONDS);
         Awaitility.await().atMost(3, TimeUnit.SECONDS).until(group::isShutdown);
+    }
+
+    @Test
+    void report_the_running_loops_and_their_longest_queue() {
+        Meters meters = new Meters();
+        EventLoopMetrics metrics = new EventLoopMetrics(meters);
+        group = new WorkerEventLoopGroup(2);
+        TaskEventLoop first = group.next();
+        TaskEventLoop second = group.next();
+        first.execute(() -> { });
+        for (int i = 0; i < 3; i++) {
+            second.execute(() -> { });
+        }
+
+        metrics.started(first);
+        metrics.started(second);
+
+        assertThat(value(meters, "titan.eventloop.count{type=task}")).isEqualTo(2);
+        assertThat(value(meters, "titan.eventloop.pending.tasks.max{type=task}")).isEqualTo(3);
+        assertThat(value(meters, "titan.eventloop.count{type=secondary}")).isZero();
+
+        metrics.stopped(second);
+
+        assertThat(value(meters, "titan.eventloop.count{type=task}")).isOne();
+        assertThat(value(meters, "titan.eventloop.pending.tasks.max{type=task}")).isOne();
+    }
+
+    @Test
+    void add_up_busy_time_per_loop_type() {
+        Meters meters = new Meters();
+        EventLoopMetrics metrics = new EventLoopMetrics(meters);
+        group = new WorkerEventLoopGroup(2);
+
+        metrics.busy(group.next(), 300);
+        metrics.busy(group.next(), 200);
+
+        assertThat(value(meters, "titan.eventloop.busy.time{type=task}")).isEqualTo(500);
+        assertThat(value(meters, "titan.eventloop.busy.time{type=secondary}")).isZero();
+    }
+
+    private static long value(Meters meters, String id) {
+        return meters.meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

@@ -23,11 +23,20 @@ import org.traffichunter.titan.core.channel.EventLoop;
 import org.traffichunter.titan.core.channel.TaskEventLoop;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 import org.traffichunter.titan.core.util.concurrent.ScheduledPromise;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 /**
  * @author yungwang-o
  */
 class TaskEventLoopTest {
+
+    private static long meter(String id) {
+        return Meters.global().meters().stream()
+                .filter(meter -> meter.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .value();
+    }
 
     @Nested
     class TaskTest {
@@ -117,6 +126,23 @@ class TaskEventLoopTest {
             });
 
             result.get(3, TimeUnit.SECONDS);
+        }
+
+        @Test
+        void time_spent_in_a_task_counts_as_busy_time() throws Exception {
+            long before = meter("titan.eventloop.busy.time{type=task}");
+
+            eventLoop.submit(() -> {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }).get(5, TimeUnit.SECONDS);
+
+            Awaitility.await().atMost(5, TimeUnit.SECONDS)
+                    .until(() -> meter("titan.eventloop.busy.time{type=task}") - before
+                            >= TimeUnit.MILLISECONDS.toNanos(50));
         }
 
         @Test
@@ -277,6 +303,40 @@ class TaskEventLoopTest {
                     .atMost(500, TimeUnit.MILLISECONDS)
                     .untilAsserted(() -> assertTrue(eventLoop.isShutdown()));
             assertThat(System.nanoTime() - startedAt).isLessThan(TimeUnit.SECONDS.toNanos(1));
+        }
+
+        @Test
+        void loop_is_metered_from_start_until_shutdown() {
+            CountDownLatch releaseTask = new CountDownLatch(1);
+
+            eventLoop.start();
+            try {
+                eventLoop.execute(() -> {
+                    try {
+                        releaseTask.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                for (int i = 0; i < 3; i++) {
+                    eventLoop.execute(() -> { });
+                }
+
+                // Other loops in this JVM may still be stopping, so the values are compared, not matched.
+                Awaitility.await().atMost(5, TimeUnit.SECONDS)
+                        .until(() -> meter("titan.eventloop.pending.tasks.max{type=task}") >= 3);
+                long running = meter("titan.eventloop.count{type=task}");
+                assertThat(running).isPositive();
+
+                releaseTask.countDown();
+                eventLoop.gracefullyShutdown(5, TimeUnit.SECONDS);
+                Awaitility.await().atMost(5, TimeUnit.SECONDS).until(eventLoop::isTerminated);
+
+                assertThat(meter("titan.eventloop.count{type=task}")).isLessThan(running);
+            } finally {
+                releaseTask.countDown();
+                eventLoop.shutdownNow();
+            }
         }
 
         @Test

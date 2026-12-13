@@ -18,8 +18,10 @@ package org.traffichunter.titan.core.transport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.concurrent.TimeUnit;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 class InetServerTest {
 
@@ -31,5 +33,36 @@ class InetServerTest {
 
         assertThat(server.isShutdown()).isTrue();
         assertThat(server.channel().isOpen()).isFalse();
+    }
+
+    @Test
+    void secondary_loop_counts_time_in_a_task_as_busy_time() throws Exception {
+        EventLoopGroups groups = EventLoopGroups.group(1, 1);
+        groups.start();
+        try {
+            long before = busyNanos();
+
+            groups.secondaryGroup().submit(() -> {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }).get(5, TimeUnit.SECONDS);
+
+            // The loop adds the time when it goes back to the selector, shortly after the task returns.
+            Awaitility.await().atMost(5, TimeUnit.SECONDS)
+                    .until(() -> busyNanos() - before >= TimeUnit.MILLISECONDS.toNanos(50));
+        } finally {
+            groups.gracefullyShutdown(1, TimeUnit.SECONDS);
+        }
+    }
+
+    private static long busyNanos() {
+        return Meters.global().meters().stream()
+                .filter(meter -> meter.id().equals("titan.eventloop.busy.time{type=secondary}"))
+                .findFirst()
+                .orElseThrow()
+                .value();
     }
 }

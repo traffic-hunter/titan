@@ -5,6 +5,6 @@
  * types are public so other Titan modules can record; they are not a stable application API.</p>
  */
 @NullMarked
-package org.traffichunter.titan.core.util.management.meter;
+package org.traffichunter.titan.core.util.management.instrument;
 
 import org.jspecify.annotations.NullMarked;

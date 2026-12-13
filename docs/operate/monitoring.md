@@ -45,6 +45,12 @@ The `stomp` section counts the `ERROR` frames sent since the process started, by
 [error code](../reference/error-codes.md) name, with `other` for frames that
 carry no Titan code.
 
+The `eventLoops` section has one entry per loop type (`primary`, `secondary`,
+`task`) with the number of running loops, the task queue length of the loop
+that is furthest behind, and the nanoseconds the loops spent working instead of
+waiting. See the
+[OpenTelemetry event loop metrics](opentelemetry.md#metrics).
+
 A queue is named by its destination **group** and its destination together, so
 `/orders` in `market` and `/orders` in `default` are two queues. Without a
 `group` parameter the queues endpoint lists every group. With one it lists that

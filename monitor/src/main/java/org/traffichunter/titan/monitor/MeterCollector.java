@@ -19,13 +19,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.traffichunter.titan.core.channel.AggregateChannelWriteBufferMetrics;
+import org.traffichunter.titan.core.channel.EventLoopMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
-import org.traffichunter.titan.core.util.management.meter.Counter;
-import org.traffichunter.titan.core.util.management.meter.Gauge;
-import org.traffichunter.titan.core.util.management.meter.Meter;
-import org.traffichunter.titan.core.util.management.meter.Meters;
-import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
+import org.traffichunter.titan.core.util.management.instrument.Counter;
+import org.traffichunter.titan.core.util.management.instrument.Gauge;
+import org.traffichunter.titan.core.util.management.instrument.Meter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
+import org.traffichunter.titan.core.util.management.instrument.UpDownCounter;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.model.MeterValues;
@@ -80,6 +81,7 @@ public final class MeterCollector implements MetricCollector<MeterValues> {
     private static Meters loadedGlobal() {
         // Each class registers its meters when it loads, so load them all before the meters are listed.
         AggregateChannelWriteBufferMetrics.processWide();
+        EventLoopMetrics.processWide();
         SlowConsumerMetrics.global();
         DispatchMetrics.global();
         StompConnectionMetrics.processWide();

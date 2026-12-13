@@ -16,9 +16,9 @@
 package org.traffichunter.titan.core.channel.stomp;
 
 import java.util.Map;
-import org.traffichunter.titan.core.util.management.meter.Counter;
-import org.traffichunter.titan.core.util.management.meter.Meters;
-import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
+import org.traffichunter.titan.core.util.management.instrument.Counter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
+import org.traffichunter.titan.core.util.management.instrument.UpDownCounter;
 
 /**
  * Counts STOMP server connections, sessions, and subscriptions across every server in the process.

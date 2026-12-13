@@ -52,8 +52,12 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
 
     private static final String TASK_PENDING_CAPACITY_PROPERTY = "titan.eventloop.pending.capacity";
     private static final int INITIAL_TASK_QUEUE_CAPACITY = 16;
+    private static final long BUSY_REPORT_STEP_NANOS = TimeUnit.MILLISECONDS.toNanos(1);
     private static final Comparator<ScheduledPromise<?>> SCHEDULE_PROMISE_COMPARATOR = ScheduledPromise::compareTo;
     private final AtomicLong taskId = new AtomicLong();
+    private final EventLoopMetrics metrics = EventLoopMetrics.processWide();
+    // Touched only by the loop thread.
+    private long unreportedBusyNanos;
 
     private final PriorityQueue<ScheduledPromise<?>> scheduleQueue;
     private boolean shutdownTimeoutEnabled;
@@ -77,12 +81,15 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
 
         executeEventLoop(() -> {
             thread = Thread.currentThread();
+            metrics.started(this);
 
             try {
                 doRun();
             } catch (Exception e) {
                 log.error("An event loop terminated with unexpected exception. Exception:", e);
             } finally {
+                reportBusyTime();
+                metrics.stopped(this);
                 while (true) {
                     if (getStatus().compareTo(EventLoopStatus.SHUTTING_DOWN) >= 0
                             || trySetStatus(getStatus(), EventLoopStatus.SHUTTING_DOWN)) {
@@ -224,6 +231,28 @@ public abstract class SingleThreadEventLoop extends AbstractEventLoop {
         if (!taskQueue.offer(task)) {
             throw new RejectedExecutionException("Failed to add task!!");
         }
+    }
+
+    EventLoopMetrics.Type metricType() {
+        return EventLoopMetrics.Type.TASK;
+    }
+
+    /** Safe to call from any thread. */
+    final int pendingTasks() {
+        return taskQueue.size();
+    }
+
+    final void recordBusySince(long startNanos) {
+        unreportedBusyNanos += Time.currentNanos() - startNanos;
+        // Reported in steps so the loops do not all write the one shared counter on every pass.
+        if (unreportedBusyNanos >= BUSY_REPORT_STEP_NANOS) {
+            reportBusyTime();
+        }
+    }
+
+    private void reportBusyTime() {
+        metrics.busy(this, unreportedBusyNanos);
+        unreportedBusyNanos = 0;
     }
 
     @CanIgnoreReturnValue

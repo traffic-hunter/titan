@@ -76,6 +76,9 @@ Per-queue detail is still available from `/monitor/snapshot` and the CLI.
 | `titan.delivery.attempted` | Counter | `{message}` | Messages handed to subscribers, one per subscriber |
 | `titan.export.failed` | Counter | `{export}` | Exports that timed out or failed, by `reason` |
 | `titan.stomp.error.sent` | Counter | `{frame}` | STOMP `ERROR` frames sent, by `reason` |
+| `titan.eventloop.count` | UpDownCounter | `{loop}` | Running event loops, by `type` |
+| `titan.eventloop.pending.tasks.max` | Gauge | `{task}` | Tasks waiting in the longest event loop queue, by `type` |
+| `titan.eventloop.busy.time` | Counter | `ns` | Time event loops spent running tasks and I/O instead of waiting, by `type` |
 
 A connection counts once its TCP, TLS, or WebSocket handshake finishes, and
 becomes a session once Titan sends CONNECTED. The difference between
@@ -95,6 +98,20 @@ failed. Messages that reached subscribers are `titan.delivery.attempted` minus
 `too_many_subscriptions` for `3001`, `invalid_frame` for `2101`, and so on. An
 `ERROR` without a Titan code, sent by a handler you installed, counts as `other`.
 Queue refusals appear both here and in `titan.message.refused`.
+
+The event loop metrics carry a `type` attribute: `primary` loops accept
+connections, `secondary` loops read and write them, and `task` loops run work
+kept off the I/O loops. Loops of one type are reported together.
+`titan.eventloop.pending.tasks.max` is the queue length of the loop that is
+furthest behind. A value that keeps growing means a secondary loop cannot keep
+up with the writes handed to it, or is stuck inside one task.
+
+`titan.eventloop.busy.time` adds up the time loops spend outside the selector
+wait. Its rate divided by `titan.eventloop.count` is the average utilization of
+that loop type, between 0 and 1. A loop adds its time once a millisecond of
+work has gathered and only between tasks, so a loop stuck inside one task does
+not move this value until the task returns;
+`titan.eventloop.pending.tasks.max` shows that case.
 
 Metric names may change before Titan 1.0.
 

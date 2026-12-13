@@ -1,6 +1,7 @@
 package org.traffichunter.titan.monitor.model;
 
 import java.util.List;
+import java.util.Map;
 
 public record MonitoringSnapshot(
         ServerSnapshot server,
@@ -9,7 +10,8 @@ public record MonitoringSnapshot(
         List<QueueSnapshot> queues,
         ConnectionSnapshot connections,
         DispatchSnapshot dispatch,
-        StompSnapshot stomp
+        StompSnapshot stomp,
+        Map<String, EventLoopSnapshot> eventLoops
 ) {
 
     public MonitoringSnapshot(
@@ -19,7 +21,7 @@ public record MonitoringSnapshot(
             List<QueueSnapshot> queues
     ) {
         this(server, jvm, channelWrites, queues, ConnectionSnapshot.EMPTY, DispatchSnapshot.EMPTY,
-                StompSnapshot.EMPTY);
+                StompSnapshot.EMPTY, Map.of());
     }
 
     public MonitoringSnapshot(ServerSnapshot server, JvmSnapshot jvm, List<QueueSnapshot> queues) {

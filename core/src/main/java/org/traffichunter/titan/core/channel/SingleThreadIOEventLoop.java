@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.util.Assert;
+import org.traffichunter.titan.core.util.Time;
 
 /**
  * Single-threaded event loop that combines queued tasks with Java NIO selector polling.
@@ -68,10 +69,13 @@ public abstract class SingleThreadIOEventLoop extends SingleThreadEventLoop impl
 
         log.info("Event loop start!!");
 
+        long busyStartNanos = Time.currentNanos();
         while (!checkShutdown()) {
             runAllTasks();
 
             long delayNanos = delayNanosUntilNextScheduledTask();
+            // Everything between two selector waits counts as busy time.
+            recordBusySince(busyStartNanos);
             int ioEventCnt;
             if (delayNanos < 0) {
                 ioEventCnt = ioSelector.invokeEvent();
@@ -81,6 +85,7 @@ public abstract class SingleThreadIOEventLoop extends SingleThreadEventLoop impl
                 long timeoutMillis = Math.max(1L, TimeUnit.NANOSECONDS.toMillis(delayNanos));
                 ioEventCnt = ioSelector.invokeEvent(timeoutMillis);
             }
+            busyStartNanos = Time.currentNanos();
 
             if (ioEventCnt == 0) {
                 continue;
@@ -104,6 +109,11 @@ public abstract class SingleThreadIOEventLoop extends SingleThreadEventLoop impl
         } catch (IOException e) {
             log.error("Failed to close selector: {}", e.getMessage());
         }
+    }
+
+    @Override
+    EventLoopMetrics.Type metricType() {
+        return EventLoopMetrics.Type.SECONDARY;
     }
 
     @Override
