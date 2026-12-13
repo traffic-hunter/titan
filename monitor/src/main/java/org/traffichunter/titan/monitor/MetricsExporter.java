@@ -6,7 +6,7 @@ import java.util.ServiceLoader;
 /**
  * Pushes the metrics that {@link MetricCollector#metrics()} defines to an external system.
  *
- * <p>{@link MonitorRuntimeLauncher} starts every exporter found on the classpath when
+ * <p>Bootstrap starts every exporter found on the classpath when
  * {@code titan.monitor.otel.enabled} is set.</p>
  */
 public interface MetricsExporter {

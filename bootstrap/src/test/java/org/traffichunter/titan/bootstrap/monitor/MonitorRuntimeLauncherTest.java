@@ -1,4 +1,4 @@
-package org.traffichunter.titan.monitor;
+package org.traffichunter.titan.bootstrap.monitor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

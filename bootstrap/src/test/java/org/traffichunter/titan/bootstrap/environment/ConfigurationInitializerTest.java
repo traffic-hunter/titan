@@ -7,6 +7,8 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.ServerSettings.Transport;
 import org.traffichunter.titan.bootstrap.Settings;
@@ -360,6 +362,19 @@ class ConfigurationInitializerTest {
                 """))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("lower than max pending bytes");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, 16384, max-message-block-size",
+            "65, 16384, max-message-block-size",
+            "1, 0, max-message-block-bytes",
+            "1, 32769, max-message-block-bytes"
+    })
+    void stomp_settings_reject_a_message_block_option_out_of_range(int size, int bytes, String option) {
+        assertThatThrownBy(() -> new ServerSettings.StompSettings(1024, 0, 0, 0, 1, size, bytes, Map.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(option);
     }
 
     private static Settings load(String yaml) {

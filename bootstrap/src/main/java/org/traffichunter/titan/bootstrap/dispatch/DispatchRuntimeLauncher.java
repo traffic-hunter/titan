@@ -1,4 +1,4 @@
-package org.traffichunter.titan.dispatch;
+package org.traffichunter.titan.bootstrap.dispatch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,11 +14,19 @@ import org.traffichunter.titan.bootstrap.spi.ManagedServer;
 import org.traffichunter.titan.bootstrap.spi.RuntimeLauncher;
 import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlConfiguration;
 import org.traffichunter.titan.core.resilience.flowcontrol.MemoryPressureDamper;
+import org.traffichunter.titan.dispatch.Dispatcher;
+import org.traffichunter.titan.dispatch.DispatcherQueueManager;
+import org.traffichunter.titan.dispatch.DispatcherQueueManagers;
+import org.traffichunter.titan.dispatch.FanoutDispatcher;
+import org.traffichunter.titan.dispatch.FlowControlDispatchChainHandler;
+import org.traffichunter.titan.dispatch.Gateway;
+import org.traffichunter.titan.dispatch.PathFinder;
+import org.traffichunter.titan.dispatch.StompSendToFanoutHandler;
 
 /**
  * Runtime launcher that installs fanout into managed STOMP servers.
  *
- * <p>The bootstrap SPI discovers this class as a {@link RuntimeLauncher}. Before the STOMP server
+ * <p>{@link java.util.ServiceLoader} finds this class as a {@link RuntimeLauncher}. Before the STOMP server
  * starts, the launcher builds a gateway and a dispatcher on one path finder. A {@link ManagedServerFanoutAdapter} connects them to the server's STOMP
  * connections and registers {@link StompSendToFanoutHandler} as the SEND handler.</p>
  *
@@ -71,13 +79,9 @@ public final class DispatchRuntimeLauncher implements RuntimeLauncher {
                         dispatchExporter -> {
                             Settings.FlowControlSettings flowControl = settings.flowControl();
                             Settings.QueueFlowControlSettings queue = flowControl.queue();
-                            long maxPendingBytes = queue.enabled()
-                                    ? queue.maxPendingBytes()
-                                    : DispatcherQueue.DEFAULT_MAX_PENDING_BYTES;
-                            long resumePendingBytes = queue.enabled()
-                                    ? queue.resumePendingBytes()
-                                    : DestinationQueueMetadata.defaultResumePendingBytes(maxPendingBytes);
-                            PathFinder pathFinder = PathFinder.getDefault(maxPendingBytes, resumePendingBytes);
+                            PathFinder pathFinder = queue.enabled()
+                                    ? PathFinder.getDefault(queue.maxPendingBytes(), queue.resumePendingBytes())
+                                    : PathFinder.getDefault();
                             Gateway gateway = Gateway.of(pathFinder);
                             Dispatcher dispatcher = new FanoutDispatcher(
                                     dispatchExporter,

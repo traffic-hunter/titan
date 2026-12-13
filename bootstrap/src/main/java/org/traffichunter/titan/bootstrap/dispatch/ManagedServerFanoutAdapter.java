@@ -13,9 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.dispatch;
+package org.traffichunter.titan.bootstrap.dispatch;
 
 import org.traffichunter.titan.bootstrap.spi.ManagedServer;
+import org.traffichunter.titan.dispatch.Gateway;
 import org.traffichunter.titan.dispatch.exporter.DispatchExporter;
 
 import java.util.Comparator;
