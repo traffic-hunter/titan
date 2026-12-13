@@ -50,6 +50,11 @@ public final class MonitoringSnapshotService {
         this.collectors = List.copyOf(collectors);
     }
 
+    /** The collectors this snapshot reads, for other views of the same values. */
+    public List<MetricCollector<?>> collectors() {
+        return collectors;
+    }
+
     public MonitoringSnapshot snapshot() {
         Instant timestamp = clock.instant();
         CpuMetricModel cpu = null;

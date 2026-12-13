@@ -10,7 +10,7 @@ runtime layers they actually use.
 | `titan-stomp` | STOMP codec, TCP/WebSocket server, and low-level client drivers |
 | `titan-client` | `TitanClient` facade for Titan's native client |
 | `titan-dispatch` | Routing, queue management, and one-to-many dispatch gateways and exporters |
-| `titan-monitor` | JVM and dispatcher monitoring snapshots and HTTP endpoints |
+| `titan-monitor` | JVM and dispatcher monitoring snapshots, HTTP endpoints, and the Prometheus scrape endpoint |
 | `titan-monitor-otel` | OTLP export of the monitor's metrics |
 | `titan-spring-client` | Spring Boot auto-configuration, `TitanTemplate`, and `@TitanListener` |
 

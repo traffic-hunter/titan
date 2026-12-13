@@ -110,6 +110,43 @@ class MonitoringHttpServerTest {
     }
 
     @Test
+    void exposes_metrics_for_a_prometheus_scrape_with_the_bearer_token() throws Exception {
+        int port = availablePort();
+        MonitoringHttpServer server = MonitoringHttpServer.builder(new MonitoringSnapshotService("test"))
+                .host("127.0.0.1")
+                .port(port)
+                .token("secret")
+                .build();
+        Thread thread = new Thread(server::start, "monitor-http-metrics-test");
+        thread.setDaemon(true);
+        thread.start();
+
+        try {
+            HttpClient client = HttpClient.newHttpClient();
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                HttpResponse<String> rejected = client.send(
+                        request(port, MonitoringHttpServer.METRICS_PATH),
+                        HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(rejected.statusCode()).isEqualTo(401);
+            });
+
+            HttpResponse<String> metrics = client.send(
+                    request(port, MonitoringHttpServer.METRICS_PATH, "secret"),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertThat(metrics.statusCode()).isEqualTo(200);
+            // Prometheus 3 fails a scrape whose Content-Type it cannot read.
+            assertThat(metrics.headers().firstValue("Content-Type"))
+                    .hasValue("text/plain; version=0.0.4; charset=utf-8");
+            assertThat(metrics.body()).contains("# TYPE titan_message_received_total counter");
+        } finally {
+            server.close();
+        }
+    }
+
+    @Test
     void rejects_queue_mutation_when_token_is_not_configured() throws Exception {
         int port = availablePort();
         MonitoringHttpServer server = MonitoringHttpServer.builder(new MonitoringSnapshotService("test"))

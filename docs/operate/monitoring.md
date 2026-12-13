@@ -2,7 +2,8 @@
 
 Titan exposes a local HTTP monitor and a terminal-first CLI for inspecting a
 running node. To send metrics to an OpenTelemetry collector instead, see
-[OpenTelemetry metrics](opentelemetry.md).
+[OpenTelemetry metrics](opentelemetry.md). To let Prometheus scrape the monitor,
+see [Prometheus metrics](prometheus.md).
 
 ## Enable the monitor
 
@@ -23,6 +24,7 @@ appropriate network controls and authentication.
 ```bash
 curl http://localhost:7777/titan/monitor/health
 curl http://localhost:7777/titan/monitor/snapshot
+curl http://localhost:7777/titan/monitor/metrics
 curl http://localhost:7777/titan/monitor/queues
 curl 'http://localhost:7777/titan/monitor/queues?group=market'
 ```
