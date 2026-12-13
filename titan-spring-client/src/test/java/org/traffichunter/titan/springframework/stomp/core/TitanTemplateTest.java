@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
+import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -11,6 +12,8 @@ import org.traffichunter.titan.springframework.stomp.TitanProperties;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -80,26 +84,70 @@ class TitanTemplateTest {
     }
 
     @Test
-    void async_send_buffer_returns_connection_future() {
+    void async_send_returns_connection_future() {
         CompletableFuture<StompFrames> expected = CompletableFuture.completedFuture(frame);
-        Buffer payload = Buffer.heap().alloc("hello".getBytes(StandardCharsets.UTF_8));
-        when(client.send("/topic/test", payload)).thenReturn(expected);
+        when(client.send(eq("/topic/test"), any(Buffer.class))).thenReturn(expected);
 
-        CompletableFuture<StompFrames> result = template.send("/topic/test", payload);
+        CompletableFuture<StompFrames> result = template.sendAsync("/topic/test", "hello");
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        verify(client).send(eq("/topic/test"), payload.capture());
+        assertThat(result).isSameAs(expected);
+        assertThat(new String(payload.getValue().getBytes(), StandardCharsets.UTF_8)).isEqualTo("hello");
+    }
+
+    @Test
+    void async_send_byte_buffer_copies_remaining_bytes_and_keeps_the_position() {
+        when(client.send(eq("/topic/test"), any(Buffer.class)))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+        ByteBuffer buffer = ByteBuffer.wrap("prefix-hello".getBytes(StandardCharsets.UTF_8));
+        buffer.position("prefix-".length());
+
+        template.sendAsync("/topic/test", buffer);
+
+        ArgumentCaptor<Buffer> payload = ArgumentCaptor.forClass(Buffer.class);
+        verify(client).send(eq("/topic/test"), payload.capture());
+        assertThat(new String(payload.getValue().getBytes(), StandardCharsets.UTF_8)).isEqualTo("hello");
+        assertThat(buffer.position()).isEqualTo("prefix-".length());
+    }
+
+    @Test
+    void async_send_with_a_group_and_headers_delegates_to_the_group_api() {
+        Map<Elements, String> headers = Map.of(Elements.RECEIPT, "r-1");
+        CompletableFuture<StompFrames> expected = CompletableFuture.completedFuture(frame);
+        when(client.send(eq("market"), eq("/topic/test"), any(Buffer.class), eq(headers))).thenReturn(expected);
+
+        CompletableFuture<StompFrames> result =
+                template.sendAsync("market", "/topic/test", "hello".getBytes(StandardCharsets.UTF_8), headers);
 
         assertThat(result).isSameAs(expected);
     }
 
     @Test
-    void send_consumes_payload_when_connection_resolution_fails() {
+    void blocking_send_with_headers_waits_for_the_connection_result() throws Exception {
+        Map<Elements, String> headers = Map.of(Elements.RECEIPT, "r-1");
+        when(client.send(eq("/topic/test"), any(Buffer.class), eq(headers)))
+                .thenReturn(CompletableFuture.completedFuture(frame));
+
+        assertThat(template.send("/topic/test", "hello", headers)).isSameAs(frame);
+    }
+
+    @Test
+    void send_does_not_reach_the_client_when_connection_resolution_fails() {
         when(client.isConnected()).thenReturn(false);
         when(client.connect()).thenReturn(CompletableFuture.failedFuture(new IllegalStateException("unavailable")));
-        Buffer payload = Buffer.heap().alloc("hello");
 
-        assertThatThrownBy(() -> template.send("/topic/test", payload))
+        assertThatThrownBy(() -> template.sendAsync("/topic/test", "hello"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Failed to resolve active STOMP connection");
-        assertThat(payload.byteBuf().refCnt()).isZero();
+        verify(client, never()).send(any(String.class), any(Buffer.class));
+    }
+
+    @Test
+    void operations_take_no_titan_buffer() {
+        assertThat(StompOperations.class.getMethods())
+                .flatExtracting(method -> List.of(method.getParameterTypes()))
+                .doesNotContain(Buffer.class);
     }
 
     @Test

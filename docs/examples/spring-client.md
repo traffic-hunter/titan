@@ -81,7 +81,6 @@ public class NotificationPublisher {
 import java.util.concurrent.CompletableFuture;
 import org.springframework.stereotype.Service;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
-import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
 
 @Service
@@ -94,7 +93,7 @@ public class AsyncNotificationPublisher {
     }
 
     public CompletableFuture<StompFrames> publish(String payload) {
-        return titanTemplate.send("/notifications", Buffer.heap().alloc(payload));
+        return titanTemplate.sendAsync("/notifications", payload);
     }
 }
 ```
@@ -115,10 +114,13 @@ public class NotificationListener {
 }
 ```
 
-`TitanTemplate` implements the asynchronous `StompOperations` contract directly.
-Operations accepting a Titan `Buffer` return `CompletableFuture`; the String,
-byte-array, and `ByteBuffer` send overloads are blocking conveniences. Use
-`@TitanListener` for annotation-driven message handling.
+A payload is a `String` (sent as UTF-8), a `byte[]`, or the remaining bytes of
+a `ByteBuffer`. `send` waits for the result and `sendAsync` returns it as a
+`CompletableFuture`; both take the same payload types, headers, and destination
+group. `TitanTemplate` copies the payload before the call returns, so the
+caller may reuse it, and a `ByteBuffer` keeps its position. `send` waits up to
+`spring.titan.connect-timeout-millis`. Use `@TitanListener` for annotation-driven
+message handling.
 
 ## Destination Groups
 
