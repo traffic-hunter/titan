@@ -23,7 +23,6 @@ import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.util.Assert;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.springframework.stomp.annotation.TitanListener;
 import org.traffichunter.titan.springframework.stomp.listener.TitanListenerEndpoint;
@@ -112,8 +111,11 @@ public class TitanListenerAnnotationBeanPostProcessor implements BeanPostProcess
 
     @Override
     public void afterSingletonsInstantiated() {
-        Assert.notNull(beanFactory, "beanFactory must not be null");
+        BeanFactory factory = beanFactory;
+        if (factory == null) {
+            throw new IllegalStateException("beanFactory must not be null");
+        }
 
-        endpoints.forEach(endpoint -> registry.register(endpoint, beanFactory));
+        endpoints.forEach(endpoint -> registry.register(endpoint, factory));
     }
 }

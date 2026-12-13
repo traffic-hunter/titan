@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.util;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.helpers.MessageFormatter;
 
 /**
@@ -34,7 +35,7 @@ public class TitanException extends RuntimeException {
        super(message);
     }
 
-    public TitanException(String message, Throwable cause) {
+    public TitanException(@Nullable String message, @Nullable Throwable cause) {
        super(message, cause);
     }
 
@@ -42,7 +43,7 @@ public class TitanException extends RuntimeException {
        super(cause);
     }
 
-    protected TitanException(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
+    protected TitanException(String message, @Nullable Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
        super(message, cause, enableSuppression, writableStackTrace);
     }
 }

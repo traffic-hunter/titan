@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.transport.websocket;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.TitanException;
 
 /**
@@ -33,7 +34,7 @@ public class WebSocketHandshakeException extends TitanException {
         this(BAD_REQUEST, message);
     }
 
-    public WebSocketHandshakeException(String message, Throwable cause) {
+    public WebSocketHandshakeException(@Nullable String message, Throwable cause) {
         super(message, cause);
         this.status = BAD_REQUEST;
     }

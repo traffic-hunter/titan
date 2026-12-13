@@ -1,5 +1,6 @@
 package org.traffichunter.titan.core.channel;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.TitanException;
 
 public class ChannelException extends TitanException {
@@ -20,7 +21,7 @@ public class ChannelException extends TitanException {
         super(cause);
     }
 
-    protected ChannelException(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
+    protected ChannelException(String message, @Nullable Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
         super(message, cause, enableSuppression, writableStackTrace);
     }
 }

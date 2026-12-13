@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.stomp;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.TitanException;
 
 /**
@@ -29,7 +30,7 @@ public class StompException extends TitanException {
         super(message);
     }
 
-    public StompException(final String message, final Throwable cause) {
+    public StompException(final String message, final @Nullable Throwable cause) {
         super(message, cause);
     }
 

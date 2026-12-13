@@ -18,6 +18,7 @@ package org.traffichunter.titan.monitor.http;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import org.traffichunter.titan.monitor.MetricCollector;
 import org.traffichunter.titan.monitor.MetricDefinition;
@@ -86,7 +87,8 @@ final class PrometheusText {
         T value = collector.collect();
         for (MetricDefinition<T> definition : collector.metrics()) {
             StringBuilder line = samples.computeIfAbsent(definition.name(), name -> new StringBuilder());
-            line.append(families.get(definition.name()).name);
+            // The constructor adds a family for every definition.
+            line.append(Objects.requireNonNull(families.get(definition.name())).name);
             appendLabels(line, definition.attributes());
             line.append(' ').append(definition.value().applyAsLong(value)).append('\n');
         }

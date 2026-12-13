@@ -53,8 +53,8 @@ public class UsernamePasswordCredentials implements Credentials {
 
     public static final class UsernamePasswordCredentialsBuilder {
 
-        private String username;
-        private String password;
+        private String username = "";
+        private String password = "";
 
         private UsernamePasswordCredentialsBuilder() {
         }

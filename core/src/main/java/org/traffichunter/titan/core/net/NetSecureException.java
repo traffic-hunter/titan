@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.core.net;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * @author yun
  */
@@ -28,7 +30,7 @@ public class NetSecureException extends NetException {
         super(message);
     }
 
-    public NetSecureException(String message, Throwable cause) {
+    public NetSecureException(String message, @Nullable Throwable cause) {
         super(message, cause);
     }
 

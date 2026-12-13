@@ -1,6 +1,8 @@
 import com.github.jengelman.gradle.plugins.shadow.ShadowExtension
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import me.champeau.gradle.japicmp.JapicmpTask
+import net.ltgt.gradle.errorprone.CheckSeverity
+import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.jvm.tasks.Jar
 import org.gradle.language.jvm.tasks.ProcessResources
@@ -10,6 +12,7 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.36.0" apply false
     id("com.gradleup.shadow") version "9.4.1" apply false
     id("me.champeau.gradle.japicmp") version "0.4.6" apply false
+    id("net.ltgt.errorprone") version "5.2.0" apply false
 }
 
 group = "org.traffichunter.titan"
@@ -91,6 +94,7 @@ tasks.register("updateReleaseDocsVersion") {
 subprojects {
     apply(plugin = "java")
     apply(plugin = "checkstyle")
+    apply(plugin = "net.ltgt.errorprone")
 
     extensions.configure<CheckstyleExtension> {
         toolVersion = rootProject.libs.versions.checkstyle.get()
@@ -123,6 +127,10 @@ subprojects {
         // Buffer ownership checks
         implementation(rootProject.libs.checkerframework.qual)
         annotationProcessor(rootProject.libs.checkerframework.checker)
+
+        // Null checks
+        add("errorprone", rootProject.libs.errorprone.core)
+        add("errorprone", rootProject.libs.nullaway)
 
         // assertJ
         testImplementation(rootProject.libs.assertj)
@@ -160,6 +168,19 @@ subprojects {
             "api", "code", "comp", "file", "main", "model", "parser", "processing", "tree", "util",
         ).map { "--add-exports=jdk.compiler/com.sun.tools.javac.$it=ALL-UNNAMED" } +
             "--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"
+
+        // NullAway fails the build when a value that may be null reaches code that expects
+        // non-null, in packages marked @NullMarked.
+        options.errorprone {
+            disableAllChecks.set(true)
+            check("NullAway", CheckSeverity.ERROR)
+            option("NullAway:OnlyNullMarked", "true")
+            option("NullAway:JSpecifyMode", "true")
+        }
+    }
+
+    tasks.withType<JavaCompile>().matching { it.name != "compileJava" }.configureEach {
+        options.errorprone.enabled.set(false)
     }
 }
 
