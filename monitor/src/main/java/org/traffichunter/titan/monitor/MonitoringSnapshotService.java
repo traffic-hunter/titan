@@ -118,7 +118,8 @@ public final class MonitoringSnapshotService {
         for (String type : List.of("primary", "secondary", "task")) {
             eventLoops.put(type, new EventLoopSnapshot(
                     meters.value("titan.eventloop.count{type=" + type + "}"),
-                    meters.value("titan.eventloop.pending.tasks.max{type=" + type + "}")
+                    meters.value("titan.eventloop.pending.tasks.max{type=" + type + "}"),
+                    meters.value("titan.eventloop.busy.time{type=" + type + "}")
             ));
         }
         return eventLoops;

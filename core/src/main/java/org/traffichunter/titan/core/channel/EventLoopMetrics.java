@@ -20,11 +20,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.traffichunter.titan.core.util.management.meter.Counter;
 import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
 
 /**
- * Counts running event loops and reads their task queues, one set of meters per loop type.
+ * Counts running event loops, reads their task queues and adds up the time they spend working,
+ * one set of meters per loop type.
  *
  * <p>A loop is held from the moment its thread starts until it begins to shut down. Loops of
  * one type are reported together, so the values do not say which loop is behind.</p>
@@ -61,6 +63,10 @@ public final class EventLoopMetrics {
         }
     }
 
+    void busy(SingleThreadEventLoop eventLoop, long nanos) {
+        types.get(eventLoop.metricType()).busyTime.add(nanos);
+    }
+
     enum Type {
         PRIMARY,
         SECONDARY,
@@ -71,6 +77,7 @@ public final class EventLoopMetrics {
 
         private final Set<SingleThreadEventLoop> eventLoops = ConcurrentHashMap.newKeySet();
         private final UpDownCounter count;
+        private final Counter busyTime;
 
         private TypeMeters(Meters meters, Type type) {
             Map<String, String> attributes = Map.of("type", type.name().toLowerCase(Locale.ROOT));
@@ -78,6 +85,8 @@ public final class EventLoopMetrics {
                     "Running event loops", attributes);
             meters.gauge("titan.eventloop.pending.tasks.max", "{task}",
                     "Tasks waiting in the longest event loop queue", attributes, this::maxPendingTasks);
+            busyTime = meters.counter("titan.eventloop.busy.time", "ns",
+                    "Time event loops spent running tasks and I/O instead of waiting", attributes);
         }
 
         private long maxPendingTasks() {

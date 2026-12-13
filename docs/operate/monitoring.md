@@ -46,8 +46,9 @@ The `stomp` section counts the `ERROR` frames sent since the process started, by
 carry no Titan code.
 
 The `eventLoops` section has one entry per loop type (`primary`, `secondary`,
-`task`) with the number of running loops and the task queue length of the loop
-that is furthest behind. See the
+`task`) with the number of running loops, the task queue length of the loop
+that is furthest behind, and the nanoseconds the loops spent working instead of
+waiting. See the
 [OpenTelemetry event loop metrics](opentelemetry.md#metrics).
 
 A queue is named by its destination **group** and its destination together, so

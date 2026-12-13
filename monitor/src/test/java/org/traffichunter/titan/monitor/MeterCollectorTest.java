@@ -79,6 +79,6 @@ class MeterCollectorTest {
                 .contains("titan.message.received", "titan.message.refused", "titan.export.failed",
                         "titan.connection.count", "titan.session.count", "titan.stomp.error.sent",
                         "titan.channel.write.pending.bytes", "titan.eventloop.count",
-                        "titan.eventloop.pending.tasks.max");
+                        "titan.eventloop.pending.tasks.max", "titan.eventloop.busy.time");
     }
 }

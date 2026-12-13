@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -15,6 +16,7 @@ import org.traffichunter.titan.core.channel.stomp.StompProtocolMetrics;
 import org.traffichunter.titan.core.codec.json.Json;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.message.DispatchResult;
+import org.traffichunter.titan.core.util.management.meter.Counter;
 import org.traffichunter.titan.core.util.management.meter.Meters;
 import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
 import org.traffichunter.titan.dispatch.DispatchMetrics;
@@ -46,6 +48,7 @@ class MonitoringSnapshotServiceTest {
     private final StompConnectionMetrics connections = new StompConnectionMetrics(meters);
     private final StompProtocolMetrics stomp = new StompProtocolMetrics(meters);
     private final AtomicLong secondaryMaxPendingTasks = new AtomicLong();
+    private final Map<String, Counter> eventLoopBusyTime = new HashMap<>();
     private final UpDownCounter primaryEventLoops = eventLoopMeters("primary", () -> 0);
     private final UpDownCounter secondaryEventLoops = eventLoopMeters("secondary", secondaryMaxPendingTasks::get);
     private final UpDownCounter taskEventLoops = eventLoopMeters("task", () -> 0);
@@ -162,19 +165,21 @@ class MonitoringSnapshotServiceTest {
         primaryEventLoops.increment();
         secondaryEventLoops.add(4);
         secondaryMaxPendingTasks.set(3500);
+        eventLoopBusyTime.get("secondary").add(2_400_000_000L);
         taskEventLoops.add(2);
 
         Map<String, EventLoopSnapshot> eventLoops = meterSnapshot().eventLoops();
 
         assertThat(eventLoops).containsOnlyKeys("primary", "secondary", "task");
-        assertThat(eventLoops.get("primary")).isEqualTo(new EventLoopSnapshot(1, 0));
-        assertThat(eventLoops.get("secondary")).isEqualTo(new EventLoopSnapshot(4, 3500));
-        assertThat(eventLoops.get("task")).isEqualTo(new EventLoopSnapshot(2, 0));
+        assertThat(eventLoops.get("primary")).isEqualTo(new EventLoopSnapshot(1, 0, 0));
+        assertThat(eventLoops.get("secondary")).isEqualTo(new EventLoopSnapshot(4, 3500, 2_400_000_000L));
+        assertThat(eventLoops.get("task")).isEqualTo(new EventLoopSnapshot(2, 0, 0));
     }
 
     private UpDownCounter eventLoopMeters(String type, LongSupplier maxPendingTasks) {
         Map<String, String> attributes = Map.of("type", type);
         meters.gauge("titan.eventloop.pending.tasks.max", "{task}", "", attributes, maxPendingTasks);
+        eventLoopBusyTime.put(type, meters.counter("titan.eventloop.busy.time", "ns", "", attributes));
         return meters.upDownCounter("titan.eventloop.count", "{loop}", "", attributes);
     }
 

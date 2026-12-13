@@ -115,6 +115,19 @@ class WorkerEventLoopGroupTest {
         assertThat(value(meters, "titan.eventloop.pending.tasks.max{type=task}")).isOne();
     }
 
+    @Test
+    void add_up_busy_time_per_loop_type() {
+        Meters meters = new Meters();
+        EventLoopMetrics metrics = new EventLoopMetrics(meters);
+        group = new WorkerEventLoopGroup(2);
+
+        metrics.busy(group.next(), 300);
+        metrics.busy(group.next(), 200);
+
+        assertThat(value(meters, "titan.eventloop.busy.time{type=task}")).isEqualTo(500);
+        assertThat(value(meters, "titan.eventloop.busy.time{type=secondary}")).isZero();
+    }
+
     private static long value(Meters meters, String id) {
         return meters.meters().stream()
                 .filter(meter -> meter.id().equals(id))

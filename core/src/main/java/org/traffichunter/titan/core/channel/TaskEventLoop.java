@@ -1,6 +1,7 @@
 package org.traffichunter.titan.core.channel;
 
 import org.traffichunter.titan.core.util.Noop;
+import org.traffichunter.titan.core.util.Time;
 
 /**
  * @author yun
@@ -29,7 +30,9 @@ public class TaskEventLoop extends SingleThreadEventLoop {
                 // shutdownNow() interrupts the wait; the loop condition decides whether to stop.
                 continue;
             }
+            long startNanos = Time.currentNanos();
             task.run();
+            recordBusySince(startNanos);
         }
     }
 

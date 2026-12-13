@@ -129,6 +129,23 @@ class TaskEventLoopTest {
         }
 
         @Test
+        void time_spent_in_a_task_counts_as_busy_time() throws Exception {
+            long before = meter("titan.eventloop.busy.time{type=task}");
+
+            eventLoop.submit(() -> {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }).get(5, TimeUnit.SECONDS);
+
+            Awaitility.await().atMost(5, TimeUnit.SECONDS)
+                    .until(() -> meter("titan.eventloop.busy.time{type=task}") - before
+                            >= TimeUnit.MILLISECONDS.toNanos(50));
+        }
+
+        @Test
         void taskCallablePromiseTest() throws Exception {
             AtomicInteger count = new AtomicInteger();
 
