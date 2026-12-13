@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel.stomp;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.channel.ChannelHandShakeEventListener;
 import org.traffichunter.titan.core.channel.NetServerChannel;
 import org.traffichunter.titan.core.codec.stomp.StompFrame;
@@ -46,7 +47,7 @@ public interface StompServerChannel extends StompChannel {
         return write(frame.toBuffer());
     }
 
-    Promise<Void> write(Buffer buffer);
+    Promise<Void> write(@Owning Buffer buffer);
 
     void register(StompClientChannel connection);
 

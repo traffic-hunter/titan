@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Destination;
@@ -73,10 +74,12 @@ public interface DispatchExporter {
     CompletionStage<@Nullable Void> export(String group, Destination destination, Buffer payload);
 
     /** Exports a buffer allocated here and releases it when the export finishes. */
+    // The release runs in a completion callback, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
     private CompletionStage<@Nullable Void> exportOwned(
             String group,
             Destination destination,
-            Buffer payload
+            @Owning Buffer payload
     ) {
         CompletionStage<@Nullable Void> completion;
         try {

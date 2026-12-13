@@ -16,6 +16,7 @@
 package org.traffichunter.titan.client;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -47,7 +48,7 @@ interface StompConnection {
      * @param payload message payload whose ownership is transferred to this connection
      * @return future completed with the resulting transport frame
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload);
 
     /**
      * Sends a message with explicit STOMP headers.
@@ -60,7 +61,7 @@ interface StompConnection {
      * @param headers additional STOMP headers
      * @return future completed with the resulting transport frame
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload, Map<Elements, String> headers);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers);
 
     /**
      * Creates a subscription using connection defaults.

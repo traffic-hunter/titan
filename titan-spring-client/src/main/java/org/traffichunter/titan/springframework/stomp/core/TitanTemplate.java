@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
@@ -33,7 +34,7 @@ public final class TitanTemplate implements StompOperations {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, Buffer payload) {
+    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload) {
         TitanClient client;
         try {
             client = connection();
@@ -45,7 +46,7 @@ public final class TitanTemplate implements StompOperations {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, Buffer payload, Map<Elements, String> headers) {
+    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers) {
         TitanClient client;
         try {
             client = connection();
@@ -57,7 +58,7 @@ public final class TitanTemplate implements StompOperations {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String group, String destination, Buffer payload) {
+    public CompletableFuture<StompFrames> send(String group, String destination, @Owning Buffer payload) {
         TitanClient client;
         try {
             client = connection();
@@ -72,7 +73,7 @@ public final class TitanTemplate implements StompOperations {
     public CompletableFuture<StompFrames> send(
             String group,
             String destination,
-            Buffer payload,
+            @Owning Buffer payload,
             Map<Elements, String> headers
     ) {
         TitanClient client;
