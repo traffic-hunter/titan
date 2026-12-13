@@ -205,5 +205,6 @@ off, heap pressure is not checked.
 | `otel.enabled` | Export metrics over OTLP, independently of `enabled` | `false` |
 
 See [Monitoring and CLI](../operate/monitoring.md) for endpoint and client
-examples, and [OpenTelemetry metrics](../operate/opentelemetry.md) for exporter
-settings.
+examples, [OpenTelemetry metrics](../operate/opentelemetry.md) for exporter
+settings, and [Prometheus metrics](../operate/prometheus.md) for the scrape
+endpoint.

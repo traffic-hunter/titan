@@ -23,6 +23,7 @@
 
 * [Monitoring and CLI](operate/monitoring.md)
 * [OpenTelemetry metrics](operate/opentelemetry.md)
+* [Prometheus metrics](operate/prometheus.md)
 
 ## Reference
 

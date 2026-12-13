@@ -2,6 +2,8 @@
 
 Titan can push its runtime metrics to an OpenTelemetry collector over OTLP. The
 exporter is part of the standalone server and stays off until you turn it on.
+Prometheus can also [scrape the same metrics](prometheus.md) from the HTTP
+monitor without a collector.
 
 ## Enable the exporter
 
