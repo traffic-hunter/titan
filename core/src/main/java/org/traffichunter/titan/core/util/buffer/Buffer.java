@@ -19,6 +19,9 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.netty.buffer.ByteBuf;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
+import org.checkerframework.checker.mustcall.qual.InheritableMustCall;
+import org.checkerframework.checker.mustcall.qual.NotOwning;
+import org.checkerframework.common.returnsreceiver.qual.This;
 import org.traffichunter.titan.core.util.Clearable;
 
 /**
@@ -45,6 +48,7 @@ import org.traffichunter.titan.core.util.Clearable;
  *
  * @author yungwang-o
  */
+@InheritableMustCall("release")
 public interface Buffer extends Clearable {
 
     /**
@@ -145,112 +149,112 @@ public interface Buffer extends Clearable {
     Buffer getBuffer(int start, int length);
 
     @CanIgnoreReturnValue
-    Buffer setByte(int idx, byte value);
+    @This Buffer setByte(int idx, byte value);
 
     @CanIgnoreReturnValue
-    Buffer setBytes(int idx, ByteBuffer value);
+    @This Buffer setBytes(int idx, ByteBuffer value);
 
     @CanIgnoreReturnValue
-    Buffer setBytes(int idx, byte[] value);
+    @This Buffer setBytes(int idx, byte[] value);
 
     @CanIgnoreReturnValue
-    Buffer setBytes(int idx, byte[] value, int offset, int length);
+    @This Buffer setBytes(int idx, byte[] value, int offset, int length);
 
     @CanIgnoreReturnValue
-    Buffer setUnsignedByte(int idx, short value);
+    @This Buffer setUnsignedByte(int idx, short value);
 
     @CanIgnoreReturnValue
-    Buffer setBoolean(int idx, boolean value);
+    @This Buffer setBoolean(int idx, boolean value);
 
     @CanIgnoreReturnValue
-    Buffer setShort(int idx, short value);
+    @This Buffer setShort(int idx, short value);
 
     @CanIgnoreReturnValue
-    Buffer setShortLE(int idx, short value);
+    @This Buffer setShortLE(int idx, short value);
 
     @CanIgnoreReturnValue
-    Buffer setInt(int idx, int value);
+    @This Buffer setInt(int idx, int value);
 
     @CanIgnoreReturnValue
-    Buffer setIntLE(int idx, int value);
+    @This Buffer setIntLE(int idx, int value);
 
     @CanIgnoreReturnValue
-    Buffer setLong(int idx, long value);
+    @This Buffer setLong(int idx, long value);
 
     @CanIgnoreReturnValue
-    Buffer setLongLE(int idx, long value);
+    @This Buffer setLongLE(int idx, long value);
 
     @CanIgnoreReturnValue
-    Buffer setBuffer(int idx, Buffer buffer);
+    @This Buffer setBuffer(int idx, Buffer buffer);
 
     @CanIgnoreReturnValue
-    Buffer setBuffer(int idx, Buffer buffer, int offset, int length);
+    @This Buffer setBuffer(int idx, Buffer buffer, int offset, int length);
 
     @CanIgnoreReturnValue
-    Buffer accumulateByte(byte value);
+    @This Buffer accumulateByte(byte value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateUnsignedByte(short value);
+    @This Buffer accumulateUnsignedByte(short value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateBoolean(boolean value);
+    @This Buffer accumulateBoolean(boolean value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateBytes(byte[] value);
+    @This Buffer accumulateBytes(byte[] value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateBytes(byte[] value, int offset, int length);
+    @This Buffer accumulateBytes(byte[] value, int offset, int length);
 
     @CanIgnoreReturnValue
-    Buffer accumulateShort(short value);
+    @This Buffer accumulateShort(short value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateUnsignedShort(int value);
+    @This Buffer accumulateUnsignedShort(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateShortLE(short value);
+    @This Buffer accumulateShortLE(short value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateUnsignedShortLE(int value);
+    @This Buffer accumulateUnsignedShortLE(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateInt(int value);
+    @This Buffer accumulateInt(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateUnsignedInt(long value);
+    @This Buffer accumulateUnsignedInt(long value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateIntLE(int value);
+    @This Buffer accumulateIntLE(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateUnsignedIntLE(long value);
+    @This Buffer accumulateUnsignedIntLE(long value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateLong(long value);
+    @This Buffer accumulateLong(long value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateLongLE(long value);
+    @This Buffer accumulateLongLE(long value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateMedium(int value);
+    @This Buffer accumulateMedium(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateMediumLE(int value);
+    @This Buffer accumulateMediumLE(int value);
 
     @CanIgnoreReturnValue
-    Buffer accumulateString(String str);
+    @This Buffer accumulateString(String str);
 
     @CanIgnoreReturnValue
-    Buffer accumulateString(String str, Charset charset);
+    @This Buffer accumulateString(String str, Charset charset);
 
     /**
      * Appends another buffer's readable bytes to this buffer.
      */
     @CanIgnoreReturnValue
-    Buffer accumulateBuffer(Buffer buffer);
+    @This Buffer accumulateBuffer(Buffer buffer);
 
     @CanIgnoreReturnValue
-    Buffer accumulateBuffer(Buffer buffer, int offset, int length);
+    @This Buffer accumulateBuffer(Buffer buffer, int offset, int length);
 
     default boolean hasRemaining() {
         return length() > 0;
@@ -268,7 +272,7 @@ public interface Buffer extends Clearable {
      * <p>The slice must not outlive this buffer.</p>
      */
     @CanIgnoreReturnValue
-    Buffer slice();
+    @NotOwning Buffer slice();
 
     /**
      * Creates a retained slice with an independently releasable reference to shared storage.
@@ -277,7 +281,7 @@ public interface Buffer extends Clearable {
     Buffer retainSlice();
 
     @CanIgnoreReturnValue
-    Buffer slice(int start, int length);
+    @NotOwning Buffer slice(int start, int length);
 
     @CanIgnoreReturnValue
     Buffer retainSlice(int start, int length);
@@ -288,16 +292,16 @@ public interface Buffer extends Clearable {
      * @return new buffer
      */
     @CanIgnoreReturnValue
-    Buffer readSlice(int length);
+    @NotOwning Buffer readSlice(int length);
 
     @CanIgnoreReturnValue
     Buffer readRetainedSlice(int length);
 
     @CanIgnoreReturnValue
-    Buffer skipBytes(int length);
+    @This Buffer skipBytes(int length);
 
     @CanIgnoreReturnValue
-    Buffer expand(int size);
+    @This Buffer expand(int size);
 
     /**
      * @return {@code true} if and only if {@code (this.writerIndex - this.readerIndex)} is greater than {@code 0}.

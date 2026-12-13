@@ -120,6 +120,10 @@ subprojects {
         // IntelliJ nullability contracts
         implementation(rootProject.libs.jetbrains.annotations)
 
+        // Buffer ownership checks
+        implementation(rootProject.libs.checkerframework.qual)
+        annotationProcessor(rootProject.libs.checkerframework.checker)
+
         // assertJ
         testImplementation(rootProject.libs.assertj)
         testImplementation(rootProject.libs.awaitility)
@@ -127,6 +131,25 @@ subprojects {
 
     tasks.test {
         useJUnitPlatform()
+    }
+
+    // The Resource Leak Checker reports buffers that are never released. It reports
+    // warnings for now, until the existing ownership transfers are annotated.
+    tasks.named<JavaCompile>("compileJava") {
+        options.compilerArgs.addAll(listOf(
+            "-processor", "org.checkerframework.checker.resourceleak.ResourceLeakChecker",
+            "-AenableReturnsReceiverForRlc",
+            // The checker cannot follow ownership through a collection, so a List of buffers is
+            // allowed and the code that moves buffers in and out of one is reviewed by hand.
+            "-AsuppressWarnings=type.anno.before.modifier,mustcall:type.argument,mustcall:type.arguments.not.inferred",
+            "-Awarns",
+        ))
+        // The checker reaches into javac internals, which needs a forked compiler.
+        options.isFork = true
+        options.forkOptions.jvmArgs = listOf(
+            "api", "code", "comp", "file", "main", "model", "parser", "processing", "tree", "util",
+        ).map { "--add-exports=jdk.compiler/com.sun.tools.javac.$it=ALL-UNNAMED" } +
+            "--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"
     }
 }
 
