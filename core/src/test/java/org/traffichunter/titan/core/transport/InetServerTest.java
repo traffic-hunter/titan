@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 class InetServerTest {
 

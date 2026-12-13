@@ -20,9 +20,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import org.traffichunter.titan.core.util.management.meter.Counter;
-import org.traffichunter.titan.core.util.management.meter.Meters;
-import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
+import org.traffichunter.titan.core.util.management.instrument.Counter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
+import org.traffichunter.titan.core.util.management.instrument.UpDownCounter;
 
 /**
  * Counts running event loops, reads their task queues and adds up the time they spend working,

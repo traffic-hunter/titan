@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.traffichunter.titan.core.util.management.meter.Counter;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Counter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 import org.traffichunter.titan.dispatch.SlowConsumerMetrics;
 import org.traffichunter.titan.monitor.model.MeterValues;
 

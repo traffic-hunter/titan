@@ -20,7 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.traffichunter.titan.core.util.concurrent.Promise;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 import java.util.concurrent.TimeUnit;
 

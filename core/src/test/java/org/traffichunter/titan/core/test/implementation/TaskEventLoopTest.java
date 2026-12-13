@@ -23,7 +23,7 @@ import org.traffichunter.titan.core.channel.EventLoop;
 import org.traffichunter.titan.core.channel.TaskEventLoop;
 import org.traffichunter.titan.core.util.concurrent.Promise;
 import org.traffichunter.titan.core.util.concurrent.ScheduledPromise;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 /**
  * @author yungwang-o

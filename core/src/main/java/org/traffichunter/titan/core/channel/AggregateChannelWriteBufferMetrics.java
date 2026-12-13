@@ -16,8 +16,8 @@
 package org.traffichunter.titan.core.channel;
 
 import java.util.Map;
-import org.traffichunter.titan.core.util.management.meter.Meters;
-import org.traffichunter.titan.core.util.management.meter.UpDownCounter;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
+import org.traffichunter.titan.core.util.management.instrument.UpDownCounter;
 
 /**
  * Aggregates write buffer state without retaining channel references.

@@ -40,7 +40,7 @@ import org.traffichunter.titan.core.transport.stomp.option.StompSessionOption;
 import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
 import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
 import org.traffichunter.titan.core.util.concurrent.Promise;
-import org.traffichunter.titan.core.util.management.meter.Meters;
+import org.traffichunter.titan.core.util.management.instrument.Meters;
 
 /**
  * @author yun
