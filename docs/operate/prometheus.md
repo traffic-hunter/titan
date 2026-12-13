@@ -29,6 +29,9 @@ curl -H 'Authorization: Bearer change-me' http://localhost:7777/titan/monitor/me
 The response uses the Prometheus text format, version 0.0.4, with
 `Content-Type: text/plain; version=0.0.4; charset=utf-8`.
 
+Titan's smoke tests check that Prometheus 3.17 scrapes this endpoint. Earlier
+versions have not been tested.
+
 ## Scrape configuration
 
 ```yaml
