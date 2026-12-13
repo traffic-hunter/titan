@@ -70,9 +70,8 @@ final class TitanStompConnection implements StompConnection {
             payload.release();
             throw error;
         }
-        return connection.send(destination, payload)
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.send(destination, payload)
+                .map(StompFrames::from));
     }
 
     @Override
@@ -85,9 +84,8 @@ final class TitanStompConnection implements StompConnection {
             payload.release();
             throw error;
         }
-        return connection.send(destination, payload, stompHeaders)
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.send(destination, payload, stompHeaders)
+                .map(StompFrames::from));
     }
 
     @Override
@@ -104,9 +102,8 @@ final class TitanStompConnection implements StompConnection {
         validateDestination(destination);
         StompHeaders stompHeaders = toHeaders(headers);
         String subscriptionId = subscriptionId(stompHeaders);
-        return connection.subscribe(destination, stompHeaders, handler::handle)
-                .map(frame -> subscriptionId)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.subscribe(destination, stompHeaders, handler::handle)
+                .map(frame -> subscriptionId));
     }
 
     @Override
@@ -118,30 +115,26 @@ final class TitanStompConnection implements StompConnection {
     public CompletableFuture<StompFrames> unsubscribe(String subscriptionId, Map<Elements, String> headers) {
         StompHeaders stompHeaders = toHeaders(headers);
         stompHeaders.put(Elements.ID, subscriptionId);
-        return connection.unsubscribe(subscriptionId, stompHeaders)
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.unsubscribe(subscriptionId, stompHeaders)
+                .map(StompFrames::from));
     }
 
     @Override
     public CompletableFuture<StompFrames> ack(String messageId) {
-        return connection.ack(messageId)
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.ack(messageId)
+                .map(StompFrames::from));
     }
 
     @Override
     public CompletableFuture<StompFrames> nack(String messageId) {
-        return connection.nack(messageId)
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.nack(messageId)
+                .map(StompFrames::from));
     }
 
     @Override
     public CompletableFuture<StompFrames> disconnect() {
-        return connection.disconnect()
-                .map(StompFrames::from)
-                .toCompletableFuture();
+        return Promises.toFuture(connection.disconnect()
+                .map(StompFrames::from));
     }
 
     @Override

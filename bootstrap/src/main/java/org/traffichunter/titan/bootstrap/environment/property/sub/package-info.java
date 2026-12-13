@@ -7,4 +7,7 @@
  *
  * @author yun
  */
+@NullMarked
 package org.traffichunter.titan.bootstrap.environment.property.sub;
+
+import org.jspecify.annotations.NullMarked;

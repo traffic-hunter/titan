@@ -12,6 +12,7 @@ it and agree that it may be distributed under the project's
 ## Code Style
 
 - Titan generally uses JSpecify for nullness annotations. Avoid `Optional` unless it clearly improves the API, and prefer explicit nullness control.
+- Every main package outside the benchmarks and `test-support` is `@NullMarked`, and NullAway fails the build when a value that may be null reaches code that expects non-null. A new package gets a `package-info.java` with `@NullMarked`. Mark what may be null with `@Nullable`. Tests are not checked.
 - Add a space before control-flow parentheses such as `if` and `while`.
 ```java
 class Foo {

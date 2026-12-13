@@ -15,22 +15,24 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * YAML binding for the {@code tls} block. Its presence turns TLS on.
  */
 public class TlsProperty {
 
-    private String path;
+    private @Nullable String path;
     private String type = "PKCS12";
     private String storePassword = "";
     private String keyPassword = "";
     private String clientAuth = "none";
 
-    public String getPath() {
+    public @Nullable String getPath() {
         return path;
     }
 
-    public void setPath(String path) {
+    public void setPath(@Nullable String path) {
         this.path = path;
     }
 

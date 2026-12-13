@@ -8,4 +8,7 @@
  *
  * @author yun
  */
+@NullMarked
 package org.traffichunter.titan.client;
+
+import org.jspecify.annotations.NullMarked;

@@ -45,7 +45,7 @@ final class TitanWorker implements Worker {
 
     @Override
     public <T> CompletableFuture<T> submit(Callable<T> task) {
-        return worker.submit(task).toCompletableFuture();
+        return Promises.toFuture(worker.submit(task));
     }
 
     @Override

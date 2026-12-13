@@ -15,13 +15,15 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * YAML binding for the {@code tcp} block. The {@code websocket} block adds {@code path}.
  */
 public class TransportProperty {
 
     private SocketOptionsProperty options = new SocketOptionsProperty();
-    private TlsProperty tls;
+    private @Nullable TlsProperty tls;
     private StompProperty stomp = new StompProperty();
 
     public SocketOptionsProperty getOptions() {
@@ -32,11 +34,11 @@ public class TransportProperty {
         this.options = options == null ? new SocketOptionsProperty() : options;
     }
 
-    public TlsProperty getTls() {
+    public @Nullable TlsProperty getTls() {
         return tls;
     }
 
-    public void setTls(TlsProperty tls) {
+    public void setTls(@Nullable TlsProperty tls) {
         this.tls = tls == null ? new TlsProperty() : tls;
     }
 

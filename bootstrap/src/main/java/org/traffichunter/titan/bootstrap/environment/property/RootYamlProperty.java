@@ -16,6 +16,7 @@
 package org.traffichunter.titan.bootstrap.environment.property;
 
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Root object used only for YAML binding.
@@ -26,7 +27,7 @@ import java.util.Objects;
  */
 public class RootYamlProperty {
 
-    private TitanSubProperty titan;
+    private @Nullable TitanSubProperty titan;
 
     public RootYamlProperty() {
     }
@@ -35,11 +36,11 @@ public class RootYamlProperty {
         this.titan = titan;
     }
 
-    public TitanSubProperty getTitan() {
+    public @Nullable TitanSubProperty getTitan() {
         return titan;
     }
 
-    public void setTitan(TitanSubProperty titan) {
+    public void setTitan(@Nullable TitanSubProperty titan) {
         this.titan = titan;
     }
 

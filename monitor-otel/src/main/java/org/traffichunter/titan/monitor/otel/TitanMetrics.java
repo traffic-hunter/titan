@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.monitor.MetricCollector;
@@ -91,7 +92,9 @@ final class TitanMetrics {
         T value = collector.collect();
         return () -> {
             for (MetricDefinition<T> definition : collector.metrics()) {
-                instruments.get(definition.name()).record(definition.value().applyAsLong(value), attributes(definition));
+                // register() created an instrument for every definition.
+                ObservableLongMeasurement instrument = Objects.requireNonNull(instruments.get(definition.name()));
+                instrument.record(definition.value().applyAsLong(value), attributes(definition));
             }
         };
     }
