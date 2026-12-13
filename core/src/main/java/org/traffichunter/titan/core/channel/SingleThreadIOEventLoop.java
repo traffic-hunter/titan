@@ -107,6 +107,11 @@ public abstract class SingleThreadIOEventLoop extends SingleThreadEventLoop impl
     }
 
     @Override
+    EventLoopMetrics.Type metricType() {
+        return EventLoopMetrics.Type.SECONDARY;
+    }
+
+    @Override
     public IOSelector ioSelector() {
         return ioSelector;
     }

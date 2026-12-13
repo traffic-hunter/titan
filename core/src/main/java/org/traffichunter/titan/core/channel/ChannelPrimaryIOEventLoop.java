@@ -41,6 +41,11 @@ public class ChannelPrimaryIOEventLoop extends SingleThreadIOEventLoop {
     }
 
     @Override
+    EventLoopMetrics.Type metricType() {
+        return EventLoopMetrics.Type.PRIMARY;
+    }
+
+    @Override
     protected void processIO(final Set<SelectionKey> keySet) {
         Iterator<SelectionKey> iter = keySet.iterator();
         while (iter.hasNext()) {

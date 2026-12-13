@@ -78,6 +78,7 @@ class MeterCollectorTest {
         assertThat(collector.metrics()).extracting(MetricDefinition::name)
                 .contains("titan.message.received", "titan.message.refused", "titan.export.failed",
                         "titan.connection.count", "titan.session.count", "titan.stomp.error.sent",
-                        "titan.channel.write.pending.bytes");
+                        "titan.channel.write.pending.bytes", "titan.eventloop.count",
+                        "titan.eventloop.pending.tasks.max");
     }
 }
