@@ -30,7 +30,7 @@ import org.traffichunter.titan.core.resilience.flowcontrol.FlowControlRejectExce
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.Settings;
 import org.traffichunter.titan.bootstrap.spi.ConfiguredServer;
-import org.traffichunter.titan.core.spi.StompManagedServer;
+import org.traffichunter.titan.bootstrap.stomp.StompManagedServer;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
 import org.traffichunter.titan.core.transport.stomp.StompServer;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;

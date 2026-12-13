@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.traffichunter.titan.core.spi;
+package org.traffichunter.titan.bootstrap.stomp;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.traffichunter.titan.bootstrap.Configurations;
 import org.traffichunter.titan.bootstrap.ServerSettings;
 import org.traffichunter.titan.bootstrap.spi.ManagedServer;
 import org.traffichunter.titan.bootstrap.spi.NetworkServerEngineProvider;
@@ -151,6 +152,7 @@ public class StompServerEngineProvider implements NetworkServerEngineProvider {
                 .heartbeatY(stomp.heartbeatReceiveMillis())
                 .connectTimeoutMillis(stomp.connectTimeoutMillis())
                 .maxSubscriptionsByClient(stomp.maxSubscriptionsByClient())
+                .serverName(Configurations.name())
                 .inetServerOption(inetOption);
         if (!stomp.users().isEmpty()) {
             builder.authentication(new StompUserAuthentication(stomp.users()));

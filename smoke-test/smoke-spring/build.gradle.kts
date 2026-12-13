@@ -25,6 +25,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 
     // The smoke tests start a whole server in process; the client does not bring these modules.
+    testImplementation(project(":bootstrap"))
     testRuntimeOnly(project(":dispatch"))
     testRuntimeOnly(project(":monitor"))
     testRuntimeOnly(project(":monitor-otel"))

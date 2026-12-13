@@ -121,6 +121,21 @@ class StompConnectGateTest {
         verify(client, never()).close();
     }
 
+    @Test
+    void connected_frame_carries_the_configured_server_name() {
+        when(client.version()).thenReturn("1.2");
+        when(client.option()).thenReturn(StompSessionOption.builder().build());
+        StompServerChannel server = mock(StompServerChannel.class);
+        when(server.option()).thenReturn(StompServerOption.builder().serverName("edge-1").build());
+        when(server.subscriptions()).thenReturn(subscriptions);
+
+        new StompServerHandlerImpl(server, metrics).handle(connect("app", "app-secret"), client);
+
+        ArgumentCaptor<StompFrame> sent = ArgumentCaptor.forClass(StompFrame.class);
+        verify(client).send(sent.capture());
+        assertThat(sent.getValue().getHeader(Elements.SERVER)).isEqualTo("edge-1");
+    }
+
     @ParameterizedTest
     @CsvSource(value = {"app,wrong", "nobody,app-secret", "app,NULL", "NULL,app-secret", "NULL,NULL"}, nullValues = "NULL")
     void reject_connect_that_fails_authentication(String login, String passcode) {

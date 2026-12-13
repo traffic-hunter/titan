@@ -15,9 +15,9 @@ configurations.testRuntimeClasspath { extendsFrom(serverModule) }
 
 dependencies {
     api(project(":core"))
+    api(project(":titan-stomp"))
     implementation(project.libs.snakeyaml)
 
-    serverModule(project(":titan-stomp"))
     serverModule(project(":dispatch"))
     serverModule(project(":monitor"))
     serverModule(project(":monitor-otel"))

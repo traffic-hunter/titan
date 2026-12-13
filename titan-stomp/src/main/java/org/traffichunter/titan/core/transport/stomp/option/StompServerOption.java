@@ -29,7 +29,8 @@ public record StompServerOption(
         int maxSubscriptionsByClient,
         StompVersion stompVersion,
         InetServerOption inetServerOption,
-        Authentication authentication
+        Authentication authentication,
+        String serverName
 ) {
 
     public static final int DEFAULT_MAX_FRAME_LENGTH = 1024 * 1024;
@@ -37,6 +38,7 @@ public record StompServerOption(
     public static final long DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000L;
 
     public static final String SUPPORTED_VERSION = "1.2";
+    public static final String DEFAULT_SERVER_NAME = "titan";
 
     /** Accepts every CONNECT. Used when no authentication is configured. */
     public static final Authentication NO_AUTHENTICATION = credentials -> true;
@@ -71,7 +73,8 @@ public record StompServerOption(
             Long connectTimeoutMillis,
             Integer maxSubscriptionsByClient,
             InetServerOption inetServerOption,
-            Authentication authentication
+            Authentication authentication,
+            String serverName
     ) {
         return new StompServerOption(
                 maxFrameLength == null ? DEFAULT_MAX_FRAME_LENGTH : maxFrameLength,
@@ -83,7 +86,8 @@ public record StompServerOption(
                 maxSubscriptionsByClient == null ? DEFAULT_MAX_SUBSCRIPTIONS_BY_CLIENT : maxSubscriptionsByClient,
                 StompVersion.STOMP_1_2,
                 inetServerOption == null ? InetServerOption.DEFAULT_INET_SERVER_OPTION : inetServerOption,
-                authentication == null ? NO_AUTHENTICATION : authentication
+                authentication == null ? NO_AUTHENTICATION : authentication,
+                serverName == null || serverName.isBlank() ? DEFAULT_SERVER_NAME : serverName
         );
     }
 
@@ -102,6 +106,7 @@ public record StompServerOption(
         private Integer maxSubscriptionsByClient;
         private InetServerOption inetServerOption;
         private Authentication authentication;
+        private String serverName;
 
         private StompServerOptionBuilder() {
         }
@@ -151,6 +156,12 @@ public record StompServerOption(
             return this;
         }
 
+        /** Sets the value of the {@code server} header in CONNECTED frames. */
+        public StompServerOptionBuilder serverName(String value) {
+            this.serverName = value;
+            return this;
+        }
+
         public StompServerOption build() {
             return StompServerOption.of(
                     maxFrameLength,
@@ -161,7 +172,8 @@ public record StompServerOption(
                     connectTimeoutMillis,
                     maxSubscriptionsByClient,
                     inetServerOption,
-                    authentication
+                    authentication,
+                    serverName
             );
         }
     }

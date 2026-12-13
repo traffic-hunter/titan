@@ -17,7 +17,6 @@ package org.traffichunter.titan.core.channel.stomp;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.traffichunter.titan.bootstrap.Configurations;
 import org.traffichunter.titan.core.codec.stomp.*;
 import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
@@ -244,7 +243,7 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                 StompFrame frame = create(StompHeaders.create(), StompCommand.CONNECTED);
                 frame.addHeader(StompHeaders.Elements.SESSION, sc.session());
                 frame.addHeader(StompHeaders.Elements.VERSION, sc.version());
-                frame.addHeader(StompHeaders.Elements.SERVER, Configurations.name());
+                frame.addHeader(StompHeaders.Elements.SERVER, context.option().serverName());
                 frame.addHeader(StompHeaders.Elements.HEART_BEAT, offered.value());
                 sc.send(frame);
                 log.info(
