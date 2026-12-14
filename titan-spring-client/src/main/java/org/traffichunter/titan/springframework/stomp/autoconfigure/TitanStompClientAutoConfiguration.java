@@ -14,6 +14,8 @@ import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.ssl.SslManagerBundle;
 import org.springframework.context.annotation.Bean;
+import org.springframework.messaging.converter.MessageConverter;
+import org.springframework.messaging.converter.SmartMessageConverter;
 import org.traffichunter.titan.client.StompEndpoint;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.channel.EventLoopGroups;
@@ -23,6 +25,7 @@ import org.traffichunter.titan.core.net.TlsVersion;
 import org.traffichunter.titan.springframework.stomp.core.TitanClientManager;
 import org.traffichunter.titan.springframework.stomp.TitanProperties;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 
 /**
  * Autoconfiguration for Titan's Spring STOMP client integration.
@@ -82,8 +85,18 @@ public class TitanStompClientAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TitanTemplate titanTemplate(TitanClientManager titanClientManager) {
-        return new TitanTemplate(titanClientManager);
+    public TitanTemplate titanTemplate(TitanClientManager titanClientManager, MessageConverter titanMessageConverter) {
+        return new TitanTemplate(titanClientManager, titanMessageConverter);
+    }
+
+    /**
+     * Converts payloads for {@link TitanTemplate} and {@code @TitanListener} methods.
+     * An application bean with the same name replaces it on both sides.
+     */
+    @Bean
+    @ConditionalOnMissingBean(name = "titanMessageConverter")
+    public SmartMessageConverter titanMessageConverter() {
+        return TitanMessageConverters.create();
     }
 
     private static @Nullable TlsOptions resolveTlsOptions(

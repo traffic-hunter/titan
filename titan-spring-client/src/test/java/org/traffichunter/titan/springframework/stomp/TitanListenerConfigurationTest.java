@@ -18,6 +18,7 @@ import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.springframework.stomp.annotation.TitanListener;
 import org.traffichunter.titan.springframework.stomp.listener.TitanListenerConfiguration;
 import org.traffichunter.titan.springframework.stomp.messaging.TitanSpringMessageAdapter;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 
 class TitanListenerConfigurationTest {
 
@@ -33,7 +34,7 @@ class TitanListenerConfigurationTest {
     @Test
     void resolver_composite_resolves_stomp_frame_and_payload() throws Exception {
         TitanListenerConfiguration configuration = new TitanListenerConfiguration();
-        SmartMessageConverter converter = configuration.titanMessageConverter();
+        SmartMessageConverter converter = TitanMessageConverters.create();
         HandlerMethodArgumentResolverComposite composite = configuration.titanResolverComposite(converter);
 
         StompFrame frame = StompFrame.create(
@@ -54,7 +55,7 @@ class TitanListenerConfigurationTest {
     void resolver_composite_resolves_message_parameter() throws Exception {
         TitanListenerConfiguration configuration = new TitanListenerConfiguration();
         HandlerMethodArgumentResolverComposite composite =
-                configuration.titanResolverComposite(configuration.titanMessageConverter());
+                configuration.titanResolverComposite(TitanMessageConverters.create());
         Message<byte[]> message = MessageBuilder.withPayload("hello".getBytes(StandardCharsets.UTF_8)).build();
 
         Object resolvedMessage = composite.resolveArgument(parameter("onMessage", Message.class), message);

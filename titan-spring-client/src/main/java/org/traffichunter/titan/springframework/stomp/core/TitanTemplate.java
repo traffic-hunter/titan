@@ -1,24 +1,29 @@
 package org.traffichunter.titan.springframework.stomp.core;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import org.checkerframework.checker.mustcall.qual.Owning;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageHeaders;
+import org.springframework.messaging.converter.MessageConversionException;
+import org.springframework.messaging.converter.MessageConverter;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.core.util.Handler;
 import org.traffichunter.titan.core.util.buffer.Buffer;
+import org.traffichunter.titan.springframework.stomp.messaging.converter.TitanMessageConverters;
 
 /**
  * Default {@link StompOperations} implementation.
  * Delegates every operation to the active {@link TitanClient} resolved through
  * {@link TitanClientManager}, connecting on demand when no connection exists yet.
  *
- * <p>{@link StompOperations} methods return {@link CompletableFuture} results.
- * The blocking send and subscribe overloads wait up to
+ * <p>{@code convertAndSend} payloads go through the given message converter, by default
+ * {@link TitanMessageConverters#create()}. {@code send}, {@code convertAndSend} and the blocking
+ * subscribe overload wait up to
  * {@link TitanClientManager#connectTimeoutMillis()}.
  *
  * @author yun
@@ -28,62 +33,110 @@ public final class TitanTemplate implements StompOperations {
     private static final Handler<StompFrames> NOOP_HANDLER = frame -> { };
 
     private final TitanClientManager clientManager;
+    private final MessageConverter messageConverter;
 
     public TitanTemplate(TitanClientManager clientManager) {
+        this(clientManager, TitanMessageConverters.create());
+    }
+
+    public TitanTemplate(TitanClientManager clientManager, MessageConverter messageConverter) {
         this.clientManager = clientManager;
+        this.messageConverter = messageConverter;
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload) {
-        TitanClient client;
-        try {
-            client = connection();
-        } catch (RuntimeException error) {
-            payload.release();
-            throw error;
-        }
-        return client.send(destination, payload);
+    public CompletableFuture<StompFrames> sendAsync(String destination, byte[] payload) {
+        return connection().send(destination, Buffer.heap().alloc(payload));
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers) {
-        TitanClient client;
-        try {
-            client = connection();
-        } catch (RuntimeException error) {
-            payload.release();
-            throw error;
-        }
-        return client.send(destination, payload, headers);
+    public CompletableFuture<StompFrames> sendAsync(String destination, byte[] payload, Map<Elements, String> headers) {
+        return connection().send(destination, Buffer.heap().alloc(payload), headers);
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String group, String destination, @Owning Buffer payload) {
-        TitanClient client;
-        try {
-            client = connection();
-        } catch (RuntimeException error) {
-            payload.release();
-            throw error;
-        }
-        return client.send(group, destination, payload);
+    public CompletableFuture<StompFrames> sendAsync(String group, String destination, byte[] payload) {
+        return connection().send(group, destination, Buffer.heap().alloc(payload));
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(
+    public CompletableFuture<StompFrames> sendAsync(
             String group,
             String destination,
-            @Owning Buffer payload,
+            byte[] payload,
             Map<Elements, String> headers
     ) {
-        TitanClient client;
-        try {
-            client = connection();
-        } catch (RuntimeException error) {
-            payload.release();
-            throw error;
-        }
-        return client.send(group, destination, payload, headers);
+        return connection().send(group, destination, Buffer.heap().alloc(payload), headers);
+    }
+
+    @Override
+    public StompFrames send(String destination, byte[] payload) throws Exception {
+        return await(sendAsync(destination, payload));
+    }
+
+    @Override
+    public StompFrames send(String destination, byte[] payload, Map<Elements, String> headers) throws Exception {
+        return await(sendAsync(destination, payload, headers));
+    }
+
+    @Override
+    public StompFrames send(String group, String destination, byte[] payload) throws Exception {
+        return await(sendAsync(group, destination, payload));
+    }
+
+    @Override
+    public StompFrames send(
+            String group,
+            String destination,
+            byte[] payload,
+            Map<Elements, String> headers
+    ) throws Exception {
+        return await(sendAsync(group, destination, payload, headers));
+    }
+
+    @Override
+    public CompletableFuture<StompFrames> convertAndSendAsync(String destination, Object payload) {
+        Map<Elements, String> headers = new EnumMap<>(Elements.class);
+        byte[] body = convert(payload, headers);
+        return sendAsync(destination, body, headers);
+    }
+
+    @Override
+    public CompletableFuture<StompFrames> convertAndSendAsync(String group, String destination, Object payload) {
+        return convertAndSendAsync(group, destination, payload, Map.of());
+    }
+
+    @Override
+    public CompletableFuture<StompFrames> convertAndSendAsync(
+            String group,
+            String destination,
+            Object payload,
+            Map<Elements, String> headers
+    ) {
+        Map<Elements, String> merged = new EnumMap<>(Elements.class);
+        merged.putAll(headers);
+        byte[] body = convert(payload, merged);
+        return sendAsync(group, destination, body, merged);
+    }
+
+    @Override
+    public StompFrames convertAndSend(String destination, Object payload) throws Exception {
+        return await(convertAndSendAsync(destination, payload));
+    }
+
+    @Override
+    public StompFrames convertAndSend(String group, String destination, Object payload) throws Exception {
+        return await(convertAndSendAsync(group, destination, payload));
+    }
+
+    @Override
+    public StompFrames convertAndSend(
+            String group,
+            String destination,
+            Object payload,
+            Map<Elements, String> headers
+    ) throws Exception {
+        return await(convertAndSendAsync(group, destination, payload, headers));
     }
 
     @Override
@@ -136,65 +189,32 @@ public final class TitanTemplate implements StompOperations {
         return connection().disconnect();
     }
 
-    public StompFrames send(String destination, String payload) throws Exception {
-        return send(destination, payload.getBytes(StandardCharsets.UTF_8));
-    }
-
-    public StompFrames send(String destination, ByteBuffer byteBuffer) throws Exception {
-        ByteBuffer copied = byteBuffer.slice();
-        byte[] payload = new byte[copied.remaining()];
-        copied.get(payload);
-        return send(destination, payload);
-    }
-
-    public StompFrames send(String destination, byte[] payload) throws Exception {
-        return await(send(destination, Buffer.heap().alloc(payload)));
-    }
-
     public String subscribe(String destination) throws Exception {
         return await(subscribe(destination, NOOP_HANDLER));
     }
 
-    /**
-     * Sends a UTF-8 string payload to a destination group and waits for the transport result.
-     *
-     * @param group destination group; blank means the default group
-     * @param destination target STOMP destination
-     * @param payload string payload
-     * @return the resulting transport frame
-     * @throws Exception when the send fails or the wait times out
-     */
-    public StompFrames send(String group, String destination, String payload) throws Exception {
-        return send(group, destination, payload.getBytes(StandardCharsets.UTF_8));
-    }
+    /** Writes the payload with the converters and adds their content type unless one is set. */
+    private byte[] convert(Object payload, Map<Elements, String> headers) {
+        if (payload instanceof Buffer) {
+            throw new IllegalArgumentException("convertAndSend does not take a Titan Buffer");
+        }
+        Object body = payload;
+        if (payload instanceof ByteBuffer buffer) {
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.duplicate().get(bytes);
+            body = bytes;
+        }
 
-    /**
-     * Sends the remaining bytes of {@code byteBuffer} to a destination group.
-     *
-     * @param group destination group; blank means the default group
-     * @param destination target STOMP destination
-     * @param byteBuffer payload source, left with its position unchanged
-     * @return the resulting transport frame
-     * @throws Exception when the send fails or the wait times out
-     */
-    public StompFrames send(String group, String destination, ByteBuffer byteBuffer) throws Exception {
-        ByteBuffer copied = byteBuffer.slice();
-        byte[] payload = new byte[copied.remaining()];
-        copied.get(payload);
-        return send(group, destination, payload);
-    }
-
-    /**
-     * Sends a byte payload to a destination group and waits for the transport result.
-     *
-     * @param group destination group; blank means the default group
-     * @param destination target STOMP destination
-     * @param payload payload bytes
-     * @return the resulting transport frame
-     * @throws Exception when the send fails or the wait times out
-     */
-    public StompFrames send(String group, String destination, byte[] payload) throws Exception {
-        return await(send(group, destination, Buffer.heap().alloc(payload)));
+        Message<?> message = messageConverter.toMessage(body, null);
+        if (message == null || !(message.getPayload() instanceof byte[] bytes)) {
+            throw new MessageConversionException("No message converter can write "
+                    + payload.getClass().getName() + "; add Jackson to the application or register a titanMessageConverter bean");
+        }
+        Object contentType = message.getHeaders().get(MessageHeaders.CONTENT_TYPE);
+        if (contentType != null) {
+            headers.putIfAbsent(Elements.CONTENT_TYPE, contentType.toString());
+        }
+        return bytes;
     }
 
     private <T> T await(CompletableFuture<T> future) throws Exception {

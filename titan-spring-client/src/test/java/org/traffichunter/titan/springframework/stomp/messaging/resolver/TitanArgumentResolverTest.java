@@ -87,10 +87,11 @@ class TitanArgumentResolverTest {
         TitanPayloadHandlerMethodArgumentResolver resolver = new TitanPayloadHandlerMethodArgumentResolver(CONVERTER);
         Message<byte[]> message = MessageBuilder.withPayload("hello".getBytes(StandardCharsets.UTF_8)).build();
 
-        assertThrows(
+        MessageConversionException error = assertThrows(
                 MessageConversionException.class,
                 () -> resolver.resolveArgument(parameter("onNumber", Integer.class), message)
         );
+        assertTrue(error.getMessage().contains("titanMessageConverter"));
     }
 
     private static MethodParameter parameter(String name, Class<?> type) throws NoSuchMethodException {

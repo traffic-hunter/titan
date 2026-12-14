@@ -81,7 +81,6 @@ public class NotificationPublisher {
 import java.util.concurrent.CompletableFuture;
 import org.springframework.stereotype.Service;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
-import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
 
 @Service
@@ -94,7 +93,7 @@ public class AsyncNotificationPublisher {
     }
 
     public CompletableFuture<StompFrames> publish(String payload) {
-        return titanTemplate.send("/notifications", Buffer.heap().alloc(payload));
+        return titanTemplate.sendAsync("/notifications", payload);
     }
 }
 ```
@@ -115,10 +114,66 @@ public class NotificationListener {
 }
 ```
 
-`TitanTemplate` implements the asynchronous `StompOperations` contract directly.
-Operations accepting a Titan `Buffer` return `CompletableFuture`; the String,
-byte-array, and `ByteBuffer` send overloads are blocking conveniences. Use
-`@TitanListener` for annotation-driven message handling.
+A payload is a `String` (sent as UTF-8), a `byte[]`, or the remaining bytes of
+a `ByteBuffer`. `send` waits for the result and `sendAsync` returns it as a
+`CompletableFuture`; both take the same payload types, headers, and destination
+group. `TitanTemplate` copies the payload before the call returns, so the
+caller may reuse it, and a `ByteBuffer` keeps its position. `send` waits up to
+`spring.titan.connect-timeout-millis`. Use `@TitanListener` for annotation-driven
+message handling.
+
+## Send Objects
+
+`convertAndSend` and `convertAndSendAsync` take any object and write it with the
+same message converters `@TitanListener` uses to read payloads:
+
+```java
+public record Order(long id, String item) { }
+
+titanTemplate.convertAndSend("/orders", new Order(42, "book"));
+titanTemplate.convertAndSendAsync("market", "/orders", new Order(42, "book"));
+```
+
+A `String`, `byte[]`, or `ByteBuffer` is written as the same bytes `send` sends.
+Other objects become JSON through Spring's Jackson message converter, and a
+listener method can take the same type back. The converter's content type, such
+as `application/json`, goes in the `content-type` header unless the headers you
+pass already set one. To send headers without a group, pass the `default` group:
+
+```java
+titanTemplate.convertAndSend("default", "/orders", order, Map.of(Elements.RECEIPT, "r-1"));
+```
+
+Which Jackson writes the JSON depends on the Spring version:
+
+| Application | JSON converter |
+| --- | --- |
+| Spring Boot 4 / Spring 7 | Jackson 3, which the Titan client already depends on |
+| Spring Boot 3 / Spring 6 | Jackson 2 from the application, usually through `spring-boot-starter-json` or `spring-boot-starter-web` |
+
+A Spring Boot 3 application without Jackson 2 can still send and receive
+`String`, `byte[]`, and `ByteBuffer` payloads. An object then fails with
+`MessageConversionException` before anything is sent, or before the listener
+method runs.
+
+`TitanTemplate` and `@TitanListener` both use the `titanMessageConverter` bean.
+Titan registers a default one unless the application defines a bean with that
+name, for example to use the application's own Jackson settings:
+
+```java
+@Bean
+SmartMessageConverter titanMessageConverter(ObjectMapper objectMapper) {
+    return new CompositeMessageConverter(List.of(
+            new StompFrameMessageConverter(),
+            new ByteArrayMessageConverter(),
+            new StringMessageConverter(),
+            new MappingJackson2MessageConverter(objectMapper)));
+}
+```
+
+Keep `StompFrameMessageConverter` in the list if a listener method takes
+`StompFrames`. On Spring 7 with Jackson 3, use `JacksonJsonMessageConverter`
+with the application's `JsonMapper` instead.
 
 ## Destination Groups
 
