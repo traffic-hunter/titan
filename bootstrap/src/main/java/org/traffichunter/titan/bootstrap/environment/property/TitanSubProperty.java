@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.bootstrap.environment.property.sub.FlowControlProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.MonitorProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.TransportProperty;
@@ -28,9 +29,9 @@ public class TitanSubProperty {
 
     private String host = "0.0.0.0";
     private int port = 0;
-    private Integer worker;
-    private TransportProperty tcp;
-    private WebSocketProperty websocket;
+    private @Nullable Integer worker;
+    private @Nullable TransportProperty tcp;
+    private @Nullable WebSocketProperty websocket;
     private MonitorProperty monitor = new MonitorProperty();
     private FlowControlProperty flowControl = new FlowControlProperty();
 
@@ -50,27 +51,27 @@ public class TitanSubProperty {
         this.port = port;
     }
 
-    public Integer getWorker() {
+    public @Nullable Integer getWorker() {
         return worker;
     }
 
-    public void setWorker(Integer worker) {
+    public void setWorker(@Nullable Integer worker) {
         this.worker = worker;
     }
 
-    public TransportProperty getTcp() {
+    public @Nullable TransportProperty getTcp() {
         return tcp;
     }
 
-    public void setTcp(TransportProperty tcp) {
+    public void setTcp(@Nullable TransportProperty tcp) {
         this.tcp = tcp == null ? new TransportProperty() : tcp;
     }
 
-    public WebSocketProperty getWebsocket() {
+    public @Nullable WebSocketProperty getWebsocket() {
         return websocket;
     }
 
-    public void setWebsocket(WebSocketProperty websocket) {
+    public void setWebsocket(@Nullable WebSocketProperty websocket) {
         this.websocket = websocket == null ? new WebSocketProperty() : websocket;
     }
 
@@ -78,7 +79,7 @@ public class TitanSubProperty {
         return monitor;
     }
 
-    public void setMonitor(MonitorProperty monitor) {
+    public void setMonitor(@Nullable MonitorProperty monitor) {
         this.monitor = monitor == null ? new MonitorProperty() : monitor;
     }
 
@@ -86,7 +87,7 @@ public class TitanSubProperty {
         return flowControl;
     }
 
-    public void setFlowControl(FlowControlProperty flowControl) {
+    public void setFlowControl(@Nullable FlowControlProperty flowControl) {
         this.flowControl = flowControl == null ? new FlowControlProperty() : flowControl;
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.transport.stomp.option;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.codec.stomp.StompVersion;
 
 /**
@@ -38,14 +39,14 @@ import org.traffichunter.titan.core.codec.stomp.StompVersion;
  * @author yun
  */
 public record StompSessionOption(
-        String login,
-        String passcode,
+        @Nullable String login,
+        @Nullable String passcode,
         boolean autoComputeContentLength,
         boolean useStompFrame,
         boolean bypassHostHeader,
         long heartbeatX,
         long heartbeatY,
-        String virtualHost,
+        @Nullable String virtualHost,
         int maxFrameLength,
         StompVersion version
 ) {
@@ -70,16 +71,16 @@ public record StompSessionOption(
      * the record's canonical constructor after defaults have been applied.</p>
      */
     public static StompSessionOption of(
-            StompVersion version,
-            String login,
-            String passcode,
-            Boolean autoComputeContentLength,
-            Boolean useStompFrame,
-            Boolean bypassHostHeader,
-            Long heartbeatX,
-            Long heartbeatY,
-            String virtualHost,
-            Integer maxFrameLength
+            @Nullable StompVersion version,
+            @Nullable String login,
+            @Nullable String passcode,
+            @Nullable Boolean autoComputeContentLength,
+            @Nullable Boolean useStompFrame,
+            @Nullable Boolean bypassHostHeader,
+            @Nullable Long heartbeatX,
+            @Nullable Long heartbeatY,
+            @Nullable String virtualHost,
+            @Nullable Integer maxFrameLength
     ) {
         StompVersion resolvedVersion = version == null ? StompVersion.STOMP_1_2 : version;
         if (resolvedVersion != StompVersion.STOMP_1_2) {
@@ -106,16 +107,16 @@ public record StompSessionOption(
 
     public static final class StompSessionOptionBuilder {
 
-        private StompVersion version;
-        private String login;
-        private String passcode;
-        private Boolean autoComputeContentLength;
-        private Boolean useStompFrame;
-        private Boolean bypassHostHeader;
-        private Long heartbeatX;
-        private Long heartbeatY;
-        private String virtualHost;
-        private Integer maxFrameLength;
+        private @Nullable StompVersion version;
+        private @Nullable String login;
+        private @Nullable String passcode;
+        private @Nullable Boolean autoComputeContentLength;
+        private @Nullable Boolean useStompFrame;
+        private @Nullable Boolean bypassHostHeader;
+        private @Nullable Long heartbeatX;
+        private @Nullable Long heartbeatY;
+        private @Nullable String virtualHost;
+        private @Nullable Integer maxFrameLength;
 
         private StompSessionOptionBuilder() {
         }

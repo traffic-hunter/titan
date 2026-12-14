@@ -39,6 +39,7 @@ import org.traffichunter.titan.bootstrap.environment.property.sub.SocketOptionsP
 import org.traffichunter.titan.bootstrap.environment.property.sub.StompProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.TlsProperty;
 import org.traffichunter.titan.bootstrap.environment.property.sub.TransportProperty;
+import org.traffichunter.titan.bootstrap.environment.property.sub.WebSocketProperty;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
@@ -118,21 +119,22 @@ final class YamlConfigurationInitializer implements ConfigurationInitializer {
     }
 
     private static ServerSettings mapServer(final TitanSubProperty titan) {
-        if (titan.getTcp() != null && titan.getWebsocket() != null) {
+        TransportProperty tcp = titan.getTcp();
+        WebSocketProperty websocket = titan.getWebsocket();
+        if (tcp != null && websocket != null) {
             throw new IllegalArgumentException("Set either titan.tcp or titan.websocket, not both");
         }
-        if (titan.getTcp() == null && titan.getWebsocket() == null) {
+        TransportProperty transport = websocket != null ? websocket : tcp;
+        if (transport == null) {
             throw new IllegalArgumentException("Set titan.tcp or titan.websocket");
         }
 
-        boolean webSocket = titan.getWebsocket() != null;
-        TransportProperty transport = webSocket ? titan.getWebsocket() : titan.getTcp();
         return new ServerSettings(
-                webSocket ? ServerSettings.Transport.WEBSOCKET : ServerSettings.Transport.TCP,
+                websocket != null ? ServerSettings.Transport.WEBSOCKET : ServerSettings.Transport.TCP,
                 titan.getHost(),
                 titan.getPort(),
                 titan.getWorker() == null ? 0 : titan.getWorker(),
-                webSocket ? titan.getWebsocket().getPath() : null,
+                websocket != null ? websocket.getPath() : null,
                 mapOptions(transport.getOptions()),
                 mapTls(transport.getTls()),
                 mapStomp(transport.getStomp())

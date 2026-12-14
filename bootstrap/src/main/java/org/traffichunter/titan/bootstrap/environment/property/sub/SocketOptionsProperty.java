@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * YAML binding for the TCP socket options of the server.
  */
@@ -23,8 +25,8 @@ public class SocketOptionsProperty {
     private boolean reuseAddress = true;
     private boolean tcpNoDelay = true;
     private boolean keepAlive = false;
-    private Integer sendBufferSize;
-    private Integer receiveBufferSize;
+    private @Nullable Integer sendBufferSize;
+    private @Nullable Integer receiveBufferSize;
 
     public boolean isReuseAddress() {
         return reuseAddress;
@@ -50,19 +52,19 @@ public class SocketOptionsProperty {
         this.keepAlive = keepAlive;
     }
 
-    public Integer getSendBufferSize() {
+    public @Nullable Integer getSendBufferSize() {
         return sendBufferSize;
     }
 
-    public void setSendBufferSize(Integer sendBufferSize) {
+    public void setSendBufferSize(@Nullable Integer sendBufferSize) {
         this.sendBufferSize = sendBufferSize;
     }
 
-    public Integer getReceiveBufferSize() {
+    public @Nullable Integer getReceiveBufferSize() {
         return receiveBufferSize;
     }
 
-    public void setReceiveBufferSize(Integer receiveBufferSize) {
+    public void setReceiveBufferSize(@Nullable Integer receiveBufferSize) {
         this.receiveBufferSize = receiveBufferSize;
     }
 }

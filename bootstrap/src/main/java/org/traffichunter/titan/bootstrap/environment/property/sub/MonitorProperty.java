@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
+import org.jspecify.annotations.Nullable;
+
 public class MonitorProperty {
 
     private boolean enabled = false;
@@ -22,8 +24,8 @@ public class MonitorProperty {
     private int port = 7777;
     private String token = "";
     private int threadPoolSize = 8;
-    private MonitorOtelProperty otel;
-    private TlsProperty tls;
+    private @Nullable MonitorOtelProperty otel;
+    private @Nullable TlsProperty tls;
 
     public boolean isEnabled() {
         return enabled;
@@ -65,19 +67,19 @@ public class MonitorProperty {
         this.threadPoolSize = threadPoolSize;
     }
 
-    public MonitorOtelProperty getOtel() {
+    public @Nullable MonitorOtelProperty getOtel() {
         return otel;
     }
 
-    public void setOtel(MonitorOtelProperty otel) {
+    public void setOtel(@Nullable MonitorOtelProperty otel) {
         this.otel = otel;
     }
 
-    public TlsProperty getTls() {
+    public @Nullable TlsProperty getTls() {
         return tls;
     }
 
-    public void setTls(TlsProperty tls) {
+    public void setTls(@Nullable TlsProperty tls) {
         this.tls = tls;
     }
 }

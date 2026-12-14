@@ -77,9 +77,9 @@ public enum StompErrorCode {
         return message;
     }
 
-    /** Builds the ERROR frame for this code with {@code detail} as its body. */
-    public StompFrame frame(String detail) {
-        return StompFrame.errorFrame(code + " " + message, detail);
+    /** Builds the ERROR frame for this code with {@code detail} as its body, or an empty body. */
+    public StompFrame frame(@Nullable String detail) {
+        return StompFrame.errorFrame(code + " " + message, detail == null ? "" : detail);
     }
 
     /**

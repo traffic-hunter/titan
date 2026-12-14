@@ -126,7 +126,10 @@ public class StompDispatchExporter implements DispatchExporter {
             writes.add(export(group, destination, subscription, messages, deadlineNanos));
         }
 
-        return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
+        // allOf completes with null but is declared without @Nullable.
+        @SuppressWarnings("NullAway")
+        CompletionStage<@Nullable Void> all = CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
+        return all;
     }
 
     private CompletableFuture<@Nullable Void> export(

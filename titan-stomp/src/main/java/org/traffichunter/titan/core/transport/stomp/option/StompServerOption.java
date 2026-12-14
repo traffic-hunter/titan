@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.transport.stomp.option;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.codec.stomp.StompVersion;
 import org.traffichunter.titan.core.transport.option.InetServerOption;
 import org.traffichunter.titan.core.util.secure.auth.authentication.Authentication;
@@ -65,16 +66,16 @@ public record StompServerOption(
     }
 
     public static StompServerOption of(
-            Integer maxFrameLength,
-            String supportedVersions,
-            Boolean sendErrorOnNoSubscriptions,
-            Long heartbeatX,
-            Long heartbeatY,
-            Long connectTimeoutMillis,
-            Integer maxSubscriptionsByClient,
-            InetServerOption inetServerOption,
-            Authentication authentication,
-            String serverName
+            @Nullable Integer maxFrameLength,
+            @Nullable String supportedVersions,
+            @Nullable Boolean sendErrorOnNoSubscriptions,
+            @Nullable Long heartbeatX,
+            @Nullable Long heartbeatY,
+            @Nullable Long connectTimeoutMillis,
+            @Nullable Integer maxSubscriptionsByClient,
+            @Nullable InetServerOption inetServerOption,
+            @Nullable Authentication authentication,
+            @Nullable String serverName
     ) {
         return new StompServerOption(
                 maxFrameLength == null ? DEFAULT_MAX_FRAME_LENGTH : maxFrameLength,
@@ -97,16 +98,16 @@ public record StompServerOption(
 
     public static final class StompServerOptionBuilder {
 
-        private Integer maxFrameLength;
-        private String supportedVersions;
-        private Boolean sendErrorOnNoSubscriptions;
-        private Long heartbeatX;
-        private Long heartbeatY;
-        private Long connectTimeoutMillis;
-        private Integer maxSubscriptionsByClient;
-        private InetServerOption inetServerOption;
-        private Authentication authentication;
-        private String serverName;
+        private @Nullable Integer maxFrameLength;
+        private @Nullable String supportedVersions;
+        private @Nullable Boolean sendErrorOnNoSubscriptions;
+        private @Nullable Long heartbeatX;
+        private @Nullable Long heartbeatY;
+        private @Nullable Long connectTimeoutMillis;
+        private @Nullable Integer maxSubscriptionsByClient;
+        private @Nullable InetServerOption inetServerOption;
+        private @Nullable Authentication authentication;
+        private @Nullable String serverName;
 
         private StompServerOptionBuilder() {
         }

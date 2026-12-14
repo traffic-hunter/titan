@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.stomp;
 
+import java.util.Objects;
 import org.traffichunter.titan.core.channel.Subscription;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.jspecify.annotations.Nullable;
@@ -76,10 +77,10 @@ public class StompServerSubscription extends Subscription implements StompSubscr
     public static final class StompServerSubscriptionBuilder {
 
         private @Nullable String group;
-        private Destination destination;
-        private String id;
-        private String ackMode;
-        private StompClientChannel connection;
+        private @Nullable Destination destination;
+        private @Nullable String id;
+        private @Nullable String ackMode;
+        private @Nullable StompClientChannel connection;
 
         private StompServerSubscriptionBuilder() {
         }
@@ -112,7 +113,11 @@ public class StompServerSubscription extends Subscription implements StompSubscr
 
         public StompServerSubscription build() {
             return new StompServerSubscription(
-                    DestinationGroups.normalize(group), destination, id, ackMode, connection);
+                    DestinationGroups.normalize(group),
+                    Objects.requireNonNull(destination, "destination"),
+                    Objects.requireNonNull(id, "id"),
+                    Objects.requireNonNull(ackMode, "ackMode"),
+                    Objects.requireNonNull(connection, "connection"));
         }
     }
 }

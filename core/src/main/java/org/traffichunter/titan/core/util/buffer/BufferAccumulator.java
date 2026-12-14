@@ -56,6 +56,9 @@ public final class BufferAccumulator implements Clearable {
         if (!buffer.hasRemaining()) {
             return;
         }
+        if (accumulator == null) {
+            throw new IllegalStateException("Accumulator is empty");
+        }
 
         int incomingLength = buffer.length();
         int currentLength = accumulator.length();

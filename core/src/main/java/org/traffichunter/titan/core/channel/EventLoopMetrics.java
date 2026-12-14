@@ -18,6 +18,7 @@ package org.traffichunter.titan.core.channel;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.traffichunter.titan.core.util.management.instrument.Counter;
@@ -50,21 +51,26 @@ public final class EventLoopMetrics {
     }
 
     void started(SingleThreadEventLoop eventLoop) {
-        TypeMeters type = types.get(eventLoop.metricType());
+        TypeMeters type = meters(eventLoop);
         if (type.eventLoops.add(eventLoop)) {
             type.count.increment();
         }
     }
 
     void stopped(SingleThreadEventLoop eventLoop) {
-        TypeMeters type = types.get(eventLoop.metricType());
+        TypeMeters type = meters(eventLoop);
         if (type.eventLoops.remove(eventLoop)) {
             type.count.decrement();
         }
     }
 
     void busy(SingleThreadEventLoop eventLoop, long nanos) {
-        types.get(eventLoop.metricType()).busyTime.add(nanos);
+        meters(eventLoop).busyTime.add(nanos);
+    }
+
+    private TypeMeters meters(SingleThreadEventLoop eventLoop) {
+        // The constructor fills every type.
+        return Objects.requireNonNull(types.get(eventLoop.metricType()));
     }
 
     enum Type {

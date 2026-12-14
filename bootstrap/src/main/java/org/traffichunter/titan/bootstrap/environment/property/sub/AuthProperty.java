@@ -17,6 +17,7 @@ package org.traffichunter.titan.bootstrap.environment.property.sub;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * YAML binding for the {@code auth} block under {@code stomp}. Its presence turns
@@ -30,28 +31,28 @@ public class AuthProperty {
         return users;
     }
 
-    public void setUsers(List<User> users) {
+    public void setUsers(@Nullable List<User> users) {
         this.users = users == null ? new ArrayList<>() : users;
     }
 
     public static class User {
 
-        private String login;
-        private String passcode;
+        private @Nullable String login;
+        private @Nullable String passcode;
 
-        public String getLogin() {
+        public @Nullable String getLogin() {
             return login;
         }
 
-        public void setLogin(String login) {
+        public void setLogin(@Nullable String login) {
             this.login = login;
         }
 
-        public String getPasscode() {
+        public @Nullable String getPasscode() {
             return passcode;
         }
 
-        public void setPasscode(String passcode) {
+        public void setPasscode(@Nullable String passcode) {
             this.passcode = passcode;
         }
     }

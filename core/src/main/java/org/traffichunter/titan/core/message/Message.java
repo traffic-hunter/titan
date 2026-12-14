@@ -45,7 +45,7 @@ public final class Message {
 
     private final Instant createdAt;
 
-    private Instant dispatchedAt;
+    private @Nullable Instant dispatchedAt;
 
     private final String producerId;
 
@@ -96,7 +96,7 @@ public final class Message {
         return createdAt;
     }
 
-    public Instant getDispatchedAt() {
+    public @Nullable Instant getDispatchedAt() {
         return dispatchedAt;
     }
 
@@ -162,10 +162,10 @@ public final class Message {
     public static final class MessageBuilder {
 
         private @Nullable String group;
-        private Destination destination;
-        private Instant createdAt;
-        private String producerId;
-        private byte[] body;
+        private @Nullable Destination destination;
+        private @Nullable Instant createdAt;
+        private @Nullable String producerId;
+        private byte @Nullable [] body;
 
         private MessageBuilder() {
         }
@@ -197,7 +197,12 @@ public final class Message {
         }
 
         public Message build() {
-            return new Message(DestinationGroups.normalize(group), destination, createdAt, producerId, body);
+            return new Message(
+                    DestinationGroups.normalize(group),
+                    Objects.requireNonNull(destination, "routingKey"),
+                    Objects.requireNonNull(createdAt, "createdAt"),
+                    Objects.requireNonNull(producerId, "producerId"),
+                    Objects.requireNonNull(body, "body"));
         }
     }
 }

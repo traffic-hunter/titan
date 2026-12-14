@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.net;
 
+import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.TitanException;
 
 /**
@@ -29,7 +30,7 @@ public class NetException extends TitanException {
         super(message);
     }
 
-    public NetException(String message, Throwable cause) {
+    public NetException(String message, @Nullable Throwable cause) {
         super(message, cause);
     }
 

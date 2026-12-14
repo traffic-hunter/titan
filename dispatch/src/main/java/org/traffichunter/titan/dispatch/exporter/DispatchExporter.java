@@ -61,7 +61,10 @@ public interface DispatchExporter {
         for (int i = 0; i < exports.length; i++) {
             exports[i] = export(group, destination, block.get(i)).toCompletableFuture();
         }
-        return CompletableFuture.allOf(exports);
+        // allOf completes with null but is declared without @Nullable.
+        @SuppressWarnings("NullAway")
+        CompletionStage<@Nullable Void> all = CompletableFuture.allOf(exports);
+        return all;
     }
 
     /**

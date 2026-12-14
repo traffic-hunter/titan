@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.bootstrap.environment.property.sub;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * YAML binding for the {@code stomp} block.
  */
@@ -27,7 +29,7 @@ public class StompProperty {
     private int maxSubscriptionsByClient = 1000;
     private int maxMessageBlockSize = 1;
     private int maxMessageBlockBytes = 16 * 1024;
-    private AuthProperty auth;
+    private @Nullable AuthProperty auth;
 
     public int getMaxFrameLength() {
         return maxFrameLength;
@@ -85,11 +87,11 @@ public class StompProperty {
         this.maxMessageBlockBytes = maxMessageBlockBytes;
     }
 
-    public AuthProperty getAuth() {
+    public @Nullable AuthProperty getAuth() {
         return auth;
     }
 
-    public void setAuth(AuthProperty auth) {
+    public void setAuth(@Nullable AuthProperty auth) {
         this.auth = auth == null ? new AuthProperty() : auth;
     }
 }

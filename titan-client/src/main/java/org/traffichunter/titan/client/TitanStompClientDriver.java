@@ -127,7 +127,7 @@ final class TitanStompClientDriver implements StompClientDriver {
 
         long timeout = configuration.connectTimeout().toMillis();
         StompFrame connectFrame = createConnectFrame(remoteAddress.getHostString());
-        return connect0(remoteAddress, timeout)
+        return Promises.toFuture(connect0(remoteAddress, timeout)
                 .map(channel -> {
                     StompClientChannel connection = StompClientChannel.wrap(channel, configuration.session());
                     stompClientHandler.handle(connection.handler());
@@ -144,8 +144,7 @@ final class TitanStompClientDriver implements StompClientDriver {
                     this.connection = connection;
                     return (StompConnection) new TitanStompConnection(connection);
                 })
-                .onFailure(error -> log.error("Failed to connect to {}", remoteAddress, error))
-                .toCompletableFuture();
+                .onFailure(error -> log.error("Failed to connect to {}", remoteAddress, error)));
     }
 
     @Override

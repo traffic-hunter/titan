@@ -286,6 +286,6 @@ public final class MonitoringQueueServlet extends HttpServlet {
     private record ActionResponse(String status, String group, String destination) {
     }
 
-    private record ErrorResponse(String error) {
+    private record ErrorResponse(@Nullable String error) {
     }
 }

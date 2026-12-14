@@ -20,6 +20,7 @@ import jakarta.servlet.Servlet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
@@ -59,7 +60,7 @@ public class EmbeddedJettyHttpServer implements HttpServer {
     // The Jetty server stops the connector it was given.
     @SuppressWarnings("resourceleak")
     private EmbeddedJettyHttpServer(final Builder builder) {
-        this.handler = builder.handler;
+        this.handler = Objects.requireNonNull(builder.handler, "contextHandler must be set");
         this.handler.setContextPath(ROOT_PATH);
         this.port = builder.port;
         this.host = builder.host;
@@ -146,13 +147,14 @@ public class EmbeddedJettyHttpServer implements HttpServer {
     @SuppressWarnings("unused")
     public static final class Builder {
 
-        private ThreadPool threadPool;
+        // Null lets Jetty create its default pool.
+        private @Nullable ThreadPool threadPool;
 
         private String host = "0.0.0.0";
 
         private int port = DEFAULT_PORT;
 
-        private ServletContextHandler handler;
+        private @Nullable ServletContextHandler handler;
 
         private final List<ContextServlet> contextServlets = new ArrayList<>();
 
