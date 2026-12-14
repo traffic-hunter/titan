@@ -381,6 +381,36 @@ class DispatchExporterTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void stomp_exporter_copies_the_content_type_the_producer_sent() {
+        IOEventLoop loop = immediateEventLoop();
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        when(serverConnection.subscriptions()).thenReturn(subscriptions);
+        Destination destination = Destination.create("/topic/orders");
+        StompClientChannel connection = writableConnection(loop, "session-1");
+        subscriptions.register(subscription(null, destination, "sub-1", connection));
+        Message json = Message.builder()
+                .destination(destination)
+                .createdAt(Instant.now())
+                .producerId("producer")
+                .body("{}".getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .contentType("application/json")
+                .build();
+
+        StompDispatchExporter exporter = new StompDispatchExporter(serverConnection);
+        exporter.export(DestinationGroups.DEFAULT, destination, List.of(json, message("plain")));
+        exporter.export(DestinationGroups.DEFAULT, destination, json);
+
+        ArgumentCaptor<List<StompFrame>> block = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<StompFrame> single = ArgumentCaptor.forClass(StompFrame.class);
+        verify(connection).send(block.capture());
+        verify(connection).send(single.capture());
+        assertThat(block.getValue()).extracting(frame -> frame.getHeader(Elements.CONTENT_TYPE))
+                .containsExactly("application/json", null);
+        assertThat(single.getValue().getHeader(Elements.CONTENT_TYPE)).isEqualTo("application/json");
+    }
+
+    @Test
     void stomp_exporter_sends_a_block_of_one_as_a_single_frame() {
         IOEventLoop loop = immediateEventLoop();
         StompServerSubscriptions subscriptions = new StompServerSubscriptions();

@@ -37,8 +37,8 @@ import org.traffichunter.titan.core.util.Exceptions;
 /**
  * Converts inbound STOMP {@code SEND} frames into fanout messages.
  *
- * <p>Validates the required destination header, reads the optional group header,
- * converts the frame body to a Titan {@link Message}, and passes it to
+ * <p>Validates the required destination header, reads the optional group and
+ * content-type headers, converts the frame body to a Titan {@link Message}, and passes it to
  * {@link Gateway} for routing. Exporters handle protocol-specific writes
  * to subscribers.</p>
  *
@@ -77,6 +77,7 @@ public final class StompSendToFanoutHandler implements StompServerCommandHandler
                     .createdAt(Instant.now())
                     .producerId(connection.session())
                     .body(sf.body())
+                    .contentType(sf.getHeader(Elements.CONTENT_TYPE))
                     .build();
         } catch (IllegalArgumentException e) {
             log.warn(

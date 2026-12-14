@@ -8,7 +8,8 @@ dependencies {
     implementation(project.libs.spring.boot.autoconfigure)
     implementation(project.libs.spring.context)
     implementation(project.libs.spring.beans)
-    implementation(project.libs.spring.messaging)
+    // TitanTemplate and the titanMessageConverter bean expose Spring's MessageConverter types.
+    api(project.libs.spring.messaging)
 
     testImplementation(project.libs.spring.boot.test)
     // Spring 6 writes JSON messages with Jackson 2, which a Boot 3 application brings.

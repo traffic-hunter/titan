@@ -70,6 +70,18 @@ class StompSendToFanoutHandlerTest {
     }
 
     @Test
+    void content_type_header_is_kept_on_the_message() {
+        StompFrame send = send(null);
+        send.addHeader(Elements.CONTENT_TYPE, "application/json");
+
+        handler.handle(new StompServerEvent(send, connection), context);
+
+        ArgumentCaptor<Message> dispatched = ArgumentCaptor.forClass(Message.class);
+        verify(gateway).sparkDispatch(dispatched.capture());
+        assertThat(dispatched.getValue().getContentType()).isEqualTo("application/json");
+    }
+
+    @Test
     void missing_group_header_defaults() {
         handler.handle(new StompServerEvent(send(null), connection), context);
 

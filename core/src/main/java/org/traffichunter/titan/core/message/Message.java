@@ -33,6 +33,9 @@ import org.traffichunter.titan.core.util.IdGenerator;
  * <p>Every message belongs to a destination group. Messages built without one belong to
  * {@link DestinationGroups#DEFAULT}.</p>
  *
+ * <p>The content type is the MIME type the producer gave the body, or {@code null} when it gave
+ * none. Titan does not read it; exporters hand it on to subscribers.</p>
+ *
  * @author yungwang-o
  */
 public final class Message {
@@ -53,6 +56,8 @@ public final class Message {
 
     private final byte[] body;
 
+    private final @Nullable String contentType;
+
     /** Message in the default group. */
     public Message(final Destination destination,
                    final Instant createdAt,
@@ -68,12 +73,23 @@ public final class Message {
                    final String producerId,
                    final byte[] body
     ) {
+        this(group, destination, createdAt, producerId, body, null);
+    }
+
+    public Message(final String group,
+                   final Destination destination,
+                   final Instant createdAt,
+                   final String producerId,
+                   final byte[] body,
+                   final @Nullable String contentType
+    ) {
         this.group = Objects.requireNonNull(group, "group");
         this.destination = Objects.requireNonNull(destination, "routingKey");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.producerId = Objects.requireNonNull(producerId, "producerId");
         this.body = Objects.requireNonNull(body, "body").clone();
         this.size = this.body.length;
+        this.contentType = contentType;
     }
 
     public static MessageBuilder builder() {
@@ -112,6 +128,10 @@ public final class Message {
         return body;
     }
 
+    public @Nullable String getContentType() {
+        return contentType;
+    }
+
     public void setDispatchAt(final Instant dispatchedAt) {
         this.dispatchedAt = dispatchedAt;
     }
@@ -129,7 +149,8 @@ public final class Message {
                 getGroup(), message.getGroup()) && Objects.equals(
                 getDestination(), message.getDestination()) && Objects.equals(getCreatedAt(),
                 message.getCreatedAt()) && Objects.equals(getDispatchedAt(), message.getDispatchedAt())
-                && Objects.equals(getProducerId(), message.getProducerId()) && Objects.deepEquals(
+                && Objects.equals(getProducerId(), message.getProducerId())
+                && Objects.equals(getContentType(), message.getContentType()) && Objects.deepEquals(
                 getBody(), message.getBody());
     }
 
@@ -141,7 +162,7 @@ public final class Message {
                 getDestination(),
                 getCreatedAt(),
                 getDispatchedAt(),
-                getProducerId(), getSize(), Arrays.hashCode(getBody())
+                getProducerId(), getContentType(), getSize(), Arrays.hashCode(getBody())
         );
     }
 
@@ -154,6 +175,7 @@ public final class Message {
                 ", createdAt:" + createdAt +
                 ", dispatchedAt:" + dispatchedAt +
                 ", producerId:'" + producerId + '\'' +
+                ", contentType:" + contentType +
                 ", size:" + size +
                 ", body:" + Arrays.toString(body) +
                 '}';
@@ -166,6 +188,7 @@ public final class Message {
         private @Nullable Instant createdAt;
         private @Nullable String producerId;
         private byte @Nullable [] body;
+        private @Nullable String contentType;
 
         private MessageBuilder() {
         }
@@ -196,13 +219,19 @@ public final class Message {
             return this;
         }
 
+        public MessageBuilder contentType(@Nullable String contentType) {
+            this.contentType = contentType;
+            return this;
+        }
+
         public Message build() {
             return new Message(
                     DestinationGroups.normalize(group),
                     Objects.requireNonNull(destination, "routingKey"),
                     Objects.requireNonNull(createdAt, "createdAt"),
                     Objects.requireNonNull(producerId, "producerId"),
-                    Objects.requireNonNull(body, "body"));
+                    Objects.requireNonNull(body, "body"),
+                    contentType);
         }
     }
 }
