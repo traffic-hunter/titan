@@ -15,6 +15,8 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.NotOwning;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.ChannelWriteException.Reason;
 import org.traffichunter.titan.core.util.Assert;
@@ -81,7 +83,9 @@ public final class ChannelWriteBuffer {
      *
      * @see #append(List, ChannelPromise)
      */
-    public void append(Buffer buffer, ChannelPromise promise) {
+    // List.of hands the buffer to append(List), which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
+    public void append(@Owning Buffer buffer, ChannelPromise promise) {
         append(List.of(buffer), promise);
     }
 
@@ -96,6 +100,8 @@ public final class ChannelWriteBuffer {
      * @param buffers the request's buffers in wire order
      * @param promise completion for the whole request
      */
+    // The buffers move from the list into the queue, which the checker cannot follow.
+    @SuppressWarnings("resourceleak")
     public void append(List<Buffer> buffers, ChannelPromise promise) {
         if (isClosed) {
             buffers.forEach(Buffer::release);
@@ -152,7 +158,7 @@ public final class ChannelWriteBuffer {
      *
      * @return the first pending buffer, or {@code null} when the queue is empty
      */
-    public @Nullable Buffer current() {
+    public @NotOwning @Nullable Buffer current() {
         Entry head = writeBuffer.peek();
         return head == null ? null : head.buffer;
     }

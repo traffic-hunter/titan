@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -195,8 +196,9 @@ public class InetClient extends AbstractTransport<NetChannel> {
     }
 
     @Override
-    public Promise<Void> send(Buffer buffer) {
+    public Promise<Void> send(@Owning Buffer buffer) {
         if (channels().isEmpty()) {
+            buffer.release();
             log.error("Not ready to connect");
             return Promise.failedPromise(groups().secondaryGroup(), new ClientException("Not ready to connect"));
         }
@@ -206,8 +208,9 @@ public class InetClient extends AbstractTransport<NetChannel> {
         return send(channel, buffer);
     }
 
-    public Promise<Void> send(NetChannel channel, Buffer buffer) {
+    public Promise<Void> send(NetChannel channel, @Owning Buffer buffer) {
         if (state.get() != State.STARTED || channel.isClosed() || !channel.isConnected()) {
+            buffer.release();
             log.error("Not ready to connect");
             return Promise.failedPromise(groups().secondaryGroup(), new ClientException("Not ready to connect"));
         }

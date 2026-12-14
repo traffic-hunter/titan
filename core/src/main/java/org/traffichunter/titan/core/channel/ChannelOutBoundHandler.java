@@ -1,5 +1,6 @@
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
 
@@ -23,7 +24,7 @@ public interface ChannelOutBoundHandler {
     /** Passes the write onward unchanged, so a handler that ignores writes never stalls a promise. */
     default void sparkChannelWrite(
             NetChannel channel,
-            Buffer buffer,
+            @Owning Buffer buffer,
             ChannelPromise promise,
             ChannelOutBoundHandlerChain chain
     ) {

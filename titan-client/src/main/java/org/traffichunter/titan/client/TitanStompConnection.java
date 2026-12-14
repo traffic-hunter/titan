@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.client;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.codec.stomp.StompException;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
@@ -62,7 +63,7 @@ final class TitanStompConnection implements StompConnection {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, Buffer payload) {
+    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload) {
         try {
             validateDestination(destination);
         } catch (RuntimeException error) {
@@ -75,7 +76,7 @@ final class TitanStompConnection implements StompConnection {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, Buffer payload, Map<Elements, String> headers) {
+    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers) {
         StompHeaders stompHeaders;
         try {
             validateDestination(destination);

@@ -142,6 +142,7 @@ public class ClientToServerTest {
                     .producerId(IdGenerator.uuid())
                     .createdAt(Instant.now())
                     .build();
+            buffer.release();
 
             log.info("msg = {}", msg.toString());
 

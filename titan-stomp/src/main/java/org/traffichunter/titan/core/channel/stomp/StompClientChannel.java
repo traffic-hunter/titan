@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel.stomp;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.ChannelHandShakeEventListener;
 import org.traffichunter.titan.core.channel.NetChannel;
@@ -113,10 +114,10 @@ public interface StompClientChannel extends StompChannel {
     Promise<StompFrame> nack(String id, String txId);
 
     @CanIgnoreReturnValue
-    Promise<StompFrame> send(String destination, Buffer body);
+    Promise<StompFrame> send(String destination, @Owning Buffer body);
 
     @CanIgnoreReturnValue
-    Promise<StompFrame> send(String destination, Buffer body, StompHeaders headers);
+    Promise<StompFrame> send(String destination, @Owning Buffer body, StompHeaders headers);
 
     @CanIgnoreReturnValue
     Promise<StompFrame> send(StompFrame frame);

@@ -51,7 +51,6 @@ class ChannelOutBoundHandlerChainImplTest {
         assertThat(promise.isSuccess()).isTrue();
 
         written.release();
-        buffer.release();
     }
 
     @Test
@@ -68,7 +67,6 @@ class ChannelOutBoundHandlerChainImplTest {
 
         assertThat(order).containsExactly("first", "second");
         releaseWritten(channel);
-        buffer.release();
     }
 
     @Test
@@ -90,7 +88,6 @@ class ChannelOutBoundHandlerChainImplTest {
 
         assertThat(order).containsExactly("first", "last");
         releaseWritten(channel);
-        buffer.release();
     }
 
     @Test

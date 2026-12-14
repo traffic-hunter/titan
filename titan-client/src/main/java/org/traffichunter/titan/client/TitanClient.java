@@ -21,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
 import org.traffichunter.titan.core.net.TlsOptions;
 import org.traffichunter.titan.core.net.TlsSide;
@@ -95,7 +96,7 @@ public interface TitanClient {
      * @param payload message payload whose ownership is transferred to the client
      * @return the asynchronous transport result
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload);
 
     /**
      * Sends a STOMP message with additional headers.
@@ -113,7 +114,7 @@ public interface TitanClient {
      * @param headers additional STOMP headers
      * @return the asynchronous transport result
      */
-    CompletableFuture<StompFrames> send(String destination, Buffer payload, Map<Elements, String> headers);
+    CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload, Map<Elements, String> headers);
 
     /**
      * Subscribes with transport defaults and invokes the handler for delivered MESSAGE frames.
@@ -162,7 +163,7 @@ public interface TitanClient {
      * @param payload message payload whose ownership is transferred to the client
      * @return the asynchronous transport result
      */
-    default CompletableFuture<StompFrames> send(String group, String destination, Buffer payload) {
+    default CompletableFuture<StompFrames> send(String group, String destination, @Owning Buffer payload) {
         return send(group, destination, payload, Map.of());
     }
 
@@ -181,7 +182,7 @@ public interface TitanClient {
     default CompletableFuture<StompFrames> send(
             String group,
             String destination,
-            Buffer payload,
+            @Owning Buffer payload,
             Map<Elements, String> headers
     ) {
         Map<Elements, String> grouped;

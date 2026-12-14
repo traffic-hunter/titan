@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -213,11 +214,12 @@ public class InetServer extends AbstractTransport<NetServerChannel> {
     }
 
     @Override
-    public Promise<Void> send(Buffer buffer) {
+    public Promise<Void> send(@Owning Buffer buffer) {
         ChannelRegistry.ChannelSelector<NetChannel> selector = childChannels.selector();
 
         while (true) {
             if (childChannels.isEmpty()) {
+                buffer.release();
                 return ChannelPromise.failedPromise(channel, new ServerException("Channel is empty"));
             }
 

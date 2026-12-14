@@ -17,6 +17,7 @@ spring-boot = "3.3.5"
 opentelemetry = "1.68.0"
 checkstyle = "14.5.0"
 testcontainers = "2.0.5"
+checkerframework = "4.5.0"
 
 [libraries]
 mokito = { module = "org.mockito:mockito-core", version.ref = "mokito" }
@@ -37,6 +38,8 @@ logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 awaitility = { module = "org.awaitility:awaitility", version.ref = "awaitility" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml"}
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+checkerframework-qual = { module = "org.checkerframework:checker-qual", version.ref = "checkerframework" }
+checkerframework-checker = { module = "org.checkerframework:checker", version.ref = "checkerframework" }
 spring-context = { module = "org.springframework:spring-context", version.ref = "spring"}
 spring-beans = { module = "org.springframework:spring-beans", version.ref = "spring" }
 spring-messaging = { module = "org.springframework:spring-messaging", version.ref = "spring" }

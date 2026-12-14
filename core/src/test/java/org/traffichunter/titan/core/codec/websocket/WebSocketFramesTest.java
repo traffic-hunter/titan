@@ -67,8 +67,7 @@ class WebSocketFramesTest {
         assertThatThrownBy(() -> WebSocketFrames.ping(payload, WebSocketSide.SERVER, Protocol.STOMP))
                 .isInstanceOf(WebSocketFrameException.class)
                 .hasMessageContaining("at most 125 bytes");
-
-        payload.release();
+        assertThat(payload.byteBuf().refCnt()).isZero();
     }
 
     @Test
@@ -78,7 +77,6 @@ class WebSocketFramesTest {
         assertThatThrownBy(() -> WebSocketFrames.close(payload, WebSocketSide.SERVER, Protocol.STOMP))
                 .isInstanceOf(WebSocketFrameException.class)
                 .hasMessageContaining("empty or at least 2 bytes");
-
-        payload.release();
+        assertThat(payload.byteBuf().refCnt()).isZero();
     }
 }

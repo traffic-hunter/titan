@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.concurrent.ChannelPromise;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
@@ -66,7 +67,7 @@ public interface NetChannel extends Channel {
     ChannelPromise disconnect();
 
     @CanIgnoreReturnValue
-    ChannelPromise write(Buffer buffer);
+    ChannelPromise write(@Owning Buffer buffer);
 
     /**
      * Queues the buffer and attempts to write queued bytes to the socket.
@@ -75,7 +76,7 @@ public interface NetChannel extends Channel {
      * refused, dropped by an outbound handler, or still pending when the channel closes.</p>
      */
     @CanIgnoreReturnValue
-    ChannelPromise writeAndFlush(Buffer buffer);
+    ChannelPromise writeAndFlush(@Owning Buffer buffer);
 
     boolean isConnected();
 
@@ -101,7 +102,7 @@ public interface NetChannel extends Channel {
          * <p>Takes ownership of the buffer on every path, including a refused write. The promise
          * completes once the socket has taken every byte.</p>
          */
-        void write(Buffer buffer, ChannelPromise promise);
+        void write(@Owning Buffer buffer, ChannelPromise promise);
 
         /**
          * Queues one request made of several transport-ready buffers, admitted whole or not at
@@ -112,7 +113,7 @@ public interface NetChannel extends Channel {
         /**
          * Queues transport-ready bytes and attempts to flush them without entering the pipeline.
          */
-        void writeAndFlush(Buffer buffer, ChannelPromise promise);
+        void writeAndFlush(@Owning Buffer buffer, ChannelPromise promise);
 
         /**
          * Attempts to flush queued raw bytes to the underlying transport.

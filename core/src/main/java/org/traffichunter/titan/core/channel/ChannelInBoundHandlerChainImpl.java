@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.Noop;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -91,7 +92,7 @@ public final class ChannelInBoundHandlerChainImpl
     }
 
     @Override
-    public void sparkChannelRead(NetChannel channel, Buffer buffer) {
+    public void sparkChannelRead(NetChannel channel, @Owning Buffer buffer) {
         head().sparkChannelRead(channel, buffer);
     }
 
@@ -141,7 +142,7 @@ public final class ChannelInBoundHandlerChainImpl
         }
 
         @Override
-        public void sparkChannelRead(NetChannel channel, Buffer buffer) {
+        public void sparkChannelRead(NetChannel channel, @Owning Buffer buffer) {
             Node chain = next;
             if (chain == null) {
                 buffer.release();

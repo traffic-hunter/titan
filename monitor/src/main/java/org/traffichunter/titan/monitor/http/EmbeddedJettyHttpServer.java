@@ -56,6 +56,8 @@ public class EmbeddedJettyHttpServer implements HttpServer {
 
     private final String host;
 
+    // The Jetty server stops the connector it was given.
+    @SuppressWarnings("resourceleak")
     private EmbeddedJettyHttpServer(final Builder builder) {
         this.handler = builder.handler;
         this.handler.setContextPath(ROOT_PATH);

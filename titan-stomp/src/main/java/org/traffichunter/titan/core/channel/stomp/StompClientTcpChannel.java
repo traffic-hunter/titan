@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -257,12 +258,12 @@ public class StompClientTcpChannel implements StompClientChannel {
     }
 
     @Override
-    public Promise<StompFrame> send(String destination, Buffer body) {
+    public Promise<StompFrame> send(String destination, @Owning Buffer body) {
         return send(destination, body, StompHeaders.create());
     }
 
     @Override
-    public Promise<StompFrame> send(String destination, Buffer body, StompHeaders headers) {
+    public Promise<StompFrame> send(String destination, @Owning Buffer body, StompHeaders headers) {
         try {
             return send(destination, create(headers, StompCommand.SEND, body.getBytes()));
         } finally {

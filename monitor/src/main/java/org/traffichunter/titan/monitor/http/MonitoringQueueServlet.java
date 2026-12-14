@@ -267,6 +267,8 @@ public final class MonitoringQueueServlet extends HttpServlet {
         );
     }
 
+    // The servlet container owns the response writer and closes it.
+    @SuppressWarnings("resourceleak")
     private static void writeJson(HttpServletResponse response, int status, Object body) throws IOException {
         String json = Json.serialize(body);
         if (json == null) {

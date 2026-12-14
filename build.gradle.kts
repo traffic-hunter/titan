@@ -120,13 +120,46 @@ subprojects {
         // IntelliJ nullability contracts
         implementation(rootProject.libs.jetbrains.annotations)
 
+        // Buffer ownership checks
+        implementation(rootProject.libs.checkerframework.qual)
+        annotationProcessor(rootProject.libs.checkerframework.checker)
+
         // assertJ
         testImplementation(rootProject.libs.assertj)
         testImplementation(rootProject.libs.awaitility)
     }
 
+    if (name != "test-support") {
+        dependencies {
+            testImplementation(project(":test-support"))
+        }
+    }
+
     tasks.test {
         useJUnitPlatform()
+
+        // Netty tracks every buffer, and a test class fails once a buffer it leaked is collected.
+        systemProperty("io.netty.leakDetection.level", "paranoid")
+        systemProperty("io.netty.customResourceLeakDetector", "org.traffichunter.titan.testsupport.RecordingLeakDetector")
+        systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
+    }
+
+    // The Resource Leak Checker fails the build when a Buffer, or any other resource, can reach
+    // the end of its scope without being released.
+    tasks.named<JavaCompile>("compileJava") {
+        options.compilerArgs.addAll(listOf(
+            "-processor", "org.checkerframework.checker.resourceleak.ResourceLeakChecker",
+            "-AenableReturnsReceiverForRlc",
+            // The checker cannot follow ownership through a collection, so a List of buffers is
+            // allowed and the code that moves buffers in and out of one is reviewed by hand.
+            "-AsuppressWarnings=type.anno.before.modifier,mustcall:type.argument,mustcall:type.arguments.not.inferred",
+        ))
+        // The checker reaches into javac internals, which needs a forked compiler.
+        options.isFork = true
+        options.forkOptions.jvmArgs = listOf(
+            "api", "code", "comp", "file", "main", "model", "parser", "processing", "tree", "util",
+        ).map { "--add-exports=jdk.compiler/com.sun.tools.javac.$it=ALL-UNNAMED" } +
+            "--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"
     }
 }
 

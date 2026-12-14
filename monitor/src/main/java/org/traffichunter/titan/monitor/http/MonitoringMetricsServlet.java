@@ -39,7 +39,9 @@ final class MonitoringMetricsServlet extends HttpServlet {
         this.authorization = authorization;
     }
 
+    // The servlet container owns the response writer and closes it.
     @Override
+    @SuppressWarnings("resourceleak")
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         if (!authorization.permit(request)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

@@ -73,6 +73,8 @@ public final class StabilityFixture implements Closeable {
      * @return the running fixture
      * @throws Exception when the server cannot start or bind
      */
+    // closeQuietly closes the gateway on a failure; otherwise the fixture owns it.
+    @SuppressWarnings("resourceleak")
     public static StabilityFixture start(StabilityFixtureOptions options) throws Exception {
         EventLoopGroups groups = EventLoopGroups.group(1, options.ioWorkers());
         StompServer server = StompServer.open(
@@ -98,8 +100,8 @@ public final class StabilityFixture implements Closeable {
             server.onStomp(handler -> handler.sendHandler(sendHandler));
         }
 
-        server.start();
         try {
+            server.start();
             server.listen(options.host(), options.port()).get(LISTEN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception error) {
             closeQuietly(server, gateway, dispatcher);

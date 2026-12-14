@@ -21,6 +21,8 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
+import org.checkerframework.checker.mustcall.qual.NotOwning;
+import org.checkerframework.common.returnsreceiver.qual.This;
 import org.traffichunter.titan.core.util.Assert;
 
 /**
@@ -178,79 +180,79 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer setByte(final int idx, final byte value) {
+    public @This Buffer setByte(final int idx, final byte value) {
         buf.setByte(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setUnsignedByte(final int idx, final short value) {
+    public @This Buffer setUnsignedByte(final int idx, final short value) {
         buf.setByte(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setBytes(final int idx, final ByteBuffer value) {
+    public @This Buffer setBytes(final int idx, final ByteBuffer value) {
         buf.setBytes(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setBytes(final int idx, final byte[] value) {
+    public @This Buffer setBytes(final int idx, final byte[] value) {
         buf.setBytes(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setBytes(final int idx, final byte[] value, final int offset, final int length) {
+    public @This Buffer setBytes(final int idx, final byte[] value, final int offset, final int length) {
         buf.setBytes(idx, value, offset, length);
         return this;
     }
 
     @Override
-    public Buffer setBoolean(final int idx, final boolean value) {
+    public @This Buffer setBoolean(final int idx, final boolean value) {
         buf.setBoolean(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setShort(final int idx, final short value) {
+    public @This Buffer setShort(final int idx, final short value) {
         buf.setShort(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setShortLE(final int idx, final short value) {
+    public @This Buffer setShortLE(final int idx, final short value) {
         buf.setShortLE(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setInt(final int idx, final int value) {
+    public @This Buffer setInt(final int idx, final int value) {
         buf.setInt(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setIntLE(final int idx, final int value) {
+    public @This Buffer setIntLE(final int idx, final int value) {
         buf.setIntLE(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setLong(final int idx, final long value) {
+    public @This Buffer setLong(final int idx, final long value) {
         buf.setLong(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setLongLE(final int idx, final long value) {
+    public @This Buffer setLongLE(final int idx, final long value) {
         buf.setLongLE(idx, value);
         return this;
     }
 
     @Override
-    public Buffer setBuffer(final int idx, final Buffer buffer) {
+    public @This Buffer setBuffer(final int idx, final Buffer buffer) {
         InternalBuffer internal = (InternalBuffer) buffer;
         ByteBuf buf = internal.buf;
         this.buf.setBytes(idx, buf, buf.readerIndex(), buf.readableBytes());
@@ -258,7 +260,7 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer setBuffer(final int idx, final Buffer buffer, final int offset, final int length) {
+    public @This Buffer setBuffer(final int idx, final Buffer buffer, final int offset, final int length) {
         InternalBuffer internal = (InternalBuffer) buffer;
         ByteBuf buf = internal.buf;
         this.buf.setBytes(idx, buf, buf.readerIndex() + offset, length);
@@ -266,115 +268,114 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer accumulateByte(final byte value) {
+    public @This Buffer accumulateByte(final byte value) {
         buf.writeByte(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateUnsignedByte(final short value) {
+    public @This Buffer accumulateUnsignedByte(final short value) {
         buf.writeByte(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateBoolean(final boolean value) {
+    public @This Buffer accumulateBoolean(final boolean value) {
         buf.writeBoolean(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateBytes(final byte[] value) {
+    public @This Buffer accumulateBytes(final byte[] value) {
         buf.writeBytes(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateBytes(final byte[] value, final int offset, final int length) {
+    public @This Buffer accumulateBytes(final byte[] value, final int offset, final int length) {
         buf.writeBytes(value, offset, length);
         return this;
     }
 
     @Override
-    public Buffer accumulateShort(final short value) {
+    public @This Buffer accumulateShort(final short value) {
         buf.writeShort(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateUnsignedShort(final int value) {
+    public @This Buffer accumulateUnsignedShort(final int value) {
         buf.writeShort(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateShortLE(final short value) {
+    public @This Buffer accumulateShortLE(final short value) {
         buf.writeShortLE(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateUnsignedShortLE(final int value) {
+    public @This Buffer accumulateUnsignedShortLE(final int value) {
         buf.writeShortLE(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateInt(final int value) {
+    public @This Buffer accumulateInt(final int value) {
         buf.writeInt(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateUnsignedInt(final long value) {
+    public @This Buffer accumulateUnsignedInt(final long value) {
         buf.writeInt((int) value);
         return this;
     }
 
     @Override
-    public Buffer accumulateIntLE(final int value) {
+    public @This Buffer accumulateIntLE(final int value) {
         buf.writeIntLE(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateUnsignedIntLE(final long value) {
+    public @This Buffer accumulateUnsignedIntLE(final long value) {
         buf.writeIntLE((int) value);
         return this;
     }
 
     @Override
-    public Buffer accumulateLong(final long value) {
+    public @This Buffer accumulateLong(final long value) {
         buf.writeLong(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateLongLE(final long value) {
+    public @This Buffer accumulateLongLE(final long value) {
         buf.writeLongLE(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateMedium(final int value) {
+    public @This Buffer accumulateMedium(final int value) {
         buf.writeMedium(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateMediumLE(final int value) {
+    public @This Buffer accumulateMediumLE(final int value) {
         buf.writeMediumLE(value);
         return this;
     }
 
     @Override
-    public Buffer accumulateString(final String str) {
-        accumulateString(str, StandardCharsets.UTF_8);
-        return this;
+    public @This Buffer accumulateString(final String str) {
+        return accumulateString(str, StandardCharsets.UTF_8);
     }
 
     @Override
-    public Buffer accumulateString(final String str, final Charset charset) {
+    public @This Buffer accumulateString(final String str, final Charset charset) {
         byte[] bytes = str.getBytes(charset);
         ensureBufferAccumulation(bytes.length);
         buf.writeBytes(bytes);
@@ -382,7 +383,7 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer accumulateBuffer(final Buffer buffer) {
+    public @This Buffer accumulateBuffer(final Buffer buffer) {
         InternalBuffer internal = (InternalBuffer) buffer;
         ByteBuf buf = internal.buf;
         this.buf.writeBytes(buf, buf.readerIndex(), buf.readableBytes());
@@ -390,7 +391,7 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer accumulateBuffer(final Buffer buffer, final int offset, final int length) {
+    public @This Buffer accumulateBuffer(final Buffer buffer, final int offset, final int length) {
         InternalBuffer internal = (InternalBuffer) buffer;
         ByteBuf buf = internal.buf;
         int start = buf.readerIndex() + offset;
@@ -404,8 +405,8 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer slice() {
-        return new InternalBuffer(buf.slice());
+    public @NotOwning Buffer slice() {
+        return view(buf.slice());
     }
 
     @Override
@@ -414,8 +415,8 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer slice(int start, int length) {
-        return new InternalBuffer(buf.slice(start, length));
+    public @NotOwning Buffer slice(int start, int length) {
+        return view(buf.slice(start, length));
     }
 
     @Override
@@ -424,8 +425,8 @@ final class InternalBuffer implements Buffer {
     }
 
     @Override
-    public Buffer readSlice(int length) {
-        return new InternalBuffer(buf.readSlice(length));
+    public @NotOwning Buffer readSlice(int length) {
+        return view(buf.readSlice(length));
     }
 
     @Override
@@ -433,14 +434,20 @@ final class InternalBuffer implements Buffer {
         return new InternalBuffer(buf.readRetainedSlice(length));
     }
 
+    // A non-retained view shares the parent's reference, so releasing it is the parent's job.
+    @SuppressWarnings("resourceleak")
+    private static @NotOwning Buffer view(ByteBuf view) {
+        return new InternalBuffer(view);
+    }
+
     @Override
-    public Buffer skipBytes(int length) {
+    public @This Buffer skipBytes(int length) {
         buf.skipBytes(length);
         return this;
     }
 
     @Override
-    public Buffer expand(int size) {
+    public @This Buffer expand(int size) {
         buf.ensureWritable(size);
         return this;
     }

@@ -1,5 +1,6 @@
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
 /**
@@ -23,7 +24,9 @@ public interface ChannelInBoundHandler {
     default void sparkChannelAfterConnected(NetChannel channel, ChannelInBoundHandlerChain chain) {
     }
 
-    default void sparkChannelRead(NetChannel channel, Buffer buffer, ChannelInBoundHandlerChain chain) {
+    /** Passes the read onward unchanged, so a handler that ignores reads never leaks the buffer. */
+    default void sparkChannelRead(NetChannel channel, @Owning Buffer buffer, ChannelInBoundHandlerChain chain) {
+        chain.sparkChannelRead(channel, buffer);
     }
 
     /** Passes a write-buffer state transition onward. This does not reserve write capacity. */

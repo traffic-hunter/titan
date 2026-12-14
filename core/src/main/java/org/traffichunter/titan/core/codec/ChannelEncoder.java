@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.channel.*;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -33,7 +34,7 @@ public abstract class ChannelEncoder implements ChannelOutBoundHandler {
     @Override
     public void sparkChannelWrite(
             NetChannel channel,
-            Buffer buffer,
+            @Owning Buffer buffer,
             ChannelPromise promise,
             ChannelOutBoundHandlerChain chain
     ) {
@@ -56,5 +57,5 @@ public abstract class ChannelEncoder implements ChannelOutBoundHandler {
      *
      * @return the encoded buffer to forward, or {@code null} to stop propagation
      */
-    protected abstract @Nullable Buffer encode(NetChannel channel, Buffer buffer);
+    protected abstract @Nullable Buffer encode(NetChannel channel, @Owning Buffer buffer);
 }

@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.channel;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.traffichunter.titan.core.util.buffer.Buffer;
 
 /**
@@ -44,7 +45,7 @@ public interface ChannelInBoundHandlerChain {
      * <p>A handler that consumes or retains the buffer without forwarding it becomes responsible
      * for the corresponding buffer lifecycle.</p>
      */
-    void sparkChannelRead(NetChannel channel, Buffer buffer);
+    void sparkChannelRead(NetChannel channel, @Owning Buffer buffer);
 
     /** Propagates a write-buffer state transition to the next handler. */
     void sparkChannelWritabilityChanged(NetChannel channel, boolean writable);

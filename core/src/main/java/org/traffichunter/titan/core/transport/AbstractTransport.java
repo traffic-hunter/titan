@@ -18,6 +18,7 @@ package org.traffichunter.titan.core.transport;
 import java.net.SocketAddress;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.Channel;
 import org.traffichunter.titan.core.channel.ChannelHandShakeEventListener;
@@ -68,7 +69,7 @@ public abstract class AbstractTransport<C extends Channel> {
         return channel.localAddress();
     }
 
-    public abstract Promise<Void> send(Buffer buffer);
+    public abstract Promise<Void> send(@Owning Buffer buffer);
 
     public abstract void shutdown(long timeout, TimeUnit unit);
 

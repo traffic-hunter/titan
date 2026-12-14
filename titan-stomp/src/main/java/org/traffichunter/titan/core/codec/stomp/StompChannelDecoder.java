@@ -15,6 +15,7 @@
  */
 package org.traffichunter.titan.core.codec.stomp;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -82,8 +83,10 @@ public class StompChannelDecoder extends ChannelDecoder {
         this.handler = handler;
     }
 
+    // ChannelDecoder owns the buffer from the call on, even when decoding throws.
     @Override
-    public void sparkChannelRead(NetChannel channel, Buffer buffer, ChannelInBoundHandlerChain chain) {
+    @SuppressWarnings("resourceleak")
+    public void sparkChannelRead(NetChannel channel, @Owning Buffer buffer, ChannelInBoundHandlerChain chain) {
         try {
             super.sparkChannelRead(channel, buffer, chain);
         } catch (TooLongFrameException error) {

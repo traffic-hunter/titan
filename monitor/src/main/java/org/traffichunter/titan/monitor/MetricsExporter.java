@@ -2,6 +2,7 @@ package org.traffichunter.titan.monitor;
 
 import java.util.List;
 import java.util.ServiceLoader;
+import org.checkerframework.checker.mustcall.qual.MustCall;
 
 /**
  * Pushes the metrics that {@link MetricCollector#metrics()} defines to an external system.
@@ -18,5 +19,5 @@ public interface MetricsExporter {
                 .toList();
     }
 
-    AutoCloseable start(List<MetricCollector<?>> collectors);
+    @MustCall("close") AutoCloseable start(List<MetricCollector<?>> collectors);
 }

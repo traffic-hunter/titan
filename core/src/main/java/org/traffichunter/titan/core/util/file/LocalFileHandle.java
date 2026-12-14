@@ -23,6 +23,8 @@ import java.nio.file.Files;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.time.Instant;
+import org.checkerframework.checker.calledmethods.qual.EnsuresCalledMethods;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.Assert;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -36,7 +38,7 @@ import org.traffichunter.titan.core.util.buffer.Buffers;
 final class LocalFileHandle implements FileHandle {
 
     private final Path path;
-    private final FileChannel fileChannel;
+    private final @Owning FileChannel fileChannel;
 
     LocalFileHandle(Path path, OpenOption... options) {
         this.path = path;
@@ -166,6 +168,7 @@ final class LocalFileHandle implements FileHandle {
     }
 
     @Override
+    @EnsuresCalledMethods(value = "this.fileChannel", methods = "close")
     public void close() {
         try {
             fileChannel.close();

@@ -178,6 +178,7 @@ class WebSocketServerHandshakerTest {
         harness.read(REQUEST + "FRAME");
 
         assertThat(harness.promise.isSuccess()).isTrue();
+        assertThat(harness.written()).contains("HTTP/1.1 101 Switching Protocols");
         assertThat(harness.chain.reads).containsExactly("FRAME");
 
         harness.read("MORE");

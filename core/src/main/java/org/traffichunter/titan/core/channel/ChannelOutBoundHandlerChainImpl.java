@@ -16,6 +16,7 @@
 package org.traffichunter.titan.core.channel;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.util.Noop;
 import org.traffichunter.titan.core.util.buffer.Buffer;
@@ -77,7 +78,7 @@ public final class ChannelOutBoundHandlerChainImpl
 
     /** Starts write propagation from the sentinel head. */
     @Override
-    public void sparkChannelWrite(NetChannel channel, Buffer buffer, ChannelPromise promise) {
+    public void sparkChannelWrite(NetChannel channel, @Owning Buffer buffer, ChannelPromise promise) {
         head().sparkChannelWrite(channel, buffer, promise);
     }
 
@@ -111,7 +112,7 @@ public final class ChannelOutBoundHandlerChainImpl
         }
 
         @Override
-        public void sparkChannelWrite(NetChannel channel, Buffer buffer, ChannelPromise promise) {
+        public void sparkChannelWrite(NetChannel channel, @Owning Buffer buffer, ChannelPromise promise) {
             Node chain = next;
             if (chain == null) {
                 channel.internal().write(buffer, promise);

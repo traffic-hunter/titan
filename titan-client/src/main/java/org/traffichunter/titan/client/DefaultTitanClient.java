@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.checkerframework.checker.mustcall.qual.Owning;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -165,7 +166,7 @@ final class DefaultTitanClient implements TitanClient {
     }
 
     @Override
-    public CompletableFuture<StompFrames> send(String destination, Buffer payload) {
+    public CompletableFuture<StompFrames> send(String destination, @Owning Buffer payload) {
         StompConnection connection = activeConnection();
         if (connection == null) {
             payload.release();
@@ -178,7 +179,7 @@ final class DefaultTitanClient implements TitanClient {
     @Override
     public CompletableFuture<StompFrames> send(
             String destination,
-            Buffer payload,
+            @Owning Buffer payload,
             Map<Elements, String> headers
     ) {
         StompConnection connection = activeConnection();
