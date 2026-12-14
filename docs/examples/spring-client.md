@@ -138,7 +138,9 @@ A `String`, `byte[]`, or `ByteBuffer` is written as the same bytes `send` sends.
 Other objects become JSON through Spring's Jackson message converter, and a
 listener method can take the same type back. The converter's content type, such
 as `application/json`, goes in the `content-type` header unless the headers you
-pass already set one. To send headers without a group, pass the `default` group:
+pass already set one. Subscribers get the same `content-type` on the MESSAGE
+frame, whether they use Titan or another STOMP client. To send headers without a
+group, pass the `default` group:
 
 ```java
 titanTemplate.convertAndSend("default", "/orders", order, Map.of(Elements.RECEIPT, "r-1"));

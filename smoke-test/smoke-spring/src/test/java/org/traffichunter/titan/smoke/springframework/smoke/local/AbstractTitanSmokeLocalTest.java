@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -15,7 +16,12 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageHeaders;
+import org.springframework.messaging.converter.SmartMessageConverter;
+import org.springframework.messaging.support.MessageBuilder;
 import org.traffichunter.titan.core.codec.stomp.StompFrames;
+import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
 import org.traffichunter.titan.client.TitanClient;
 import org.traffichunter.titan.springframework.stomp.core.TitanClientManager;
 import org.traffichunter.titan.springframework.stomp.core.TitanTemplate;
@@ -39,6 +45,9 @@ public abstract class AbstractTitanSmokeLocalTest {
 
     @Autowired
     private TitanListenerEndpointRegistry listenerRegistry;
+
+    @Autowired
+    private SmartMessageConverter titanMessageConverter;
 
     protected abstract String clientName();
 
@@ -169,6 +178,35 @@ public abstract class AbstractTitanSmokeLocalTest {
                     titanTemplate.convertAndSend(SmokeListener.ORDER_DESTINATION, order);
                     assertThat(smokeListener.orders()).contains(order);
                 });
+    }
+
+    @Test
+    void converted_object_reaches_a_plain_subscriber_with_its_content_type_smoke() throws Exception {
+        String destination = destination("content-type");
+        BlockingQueue<StompFrames> received = new LinkedBlockingQueue<>();
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .ignoreExceptions()
+                .untilAsserted(() -> assertThat(clientManager.connection()
+                        .subscribe(destination, received::add)
+                        .get(clientManager.connectTimeoutMillis(), TimeUnit.MILLISECONDS)).isNotNull());
+        SmokeListener.Order order = new SmokeListener.Order(7, "pen");
+
+        // Sent until it arrives, since the subscription may reach the server after the SEND.
+        StompFrames frame = Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(200))
+                .until(() -> {
+                    titanTemplate.convertAndSend(destination, order);
+                    return received.poll(100, TimeUnit.MILLISECONDS);
+                }, Objects::nonNull);
+
+        String contentType = frame.getHeader(Elements.CONTENT_TYPE);
+        assertThat(contentType).startsWith("application/json");
+        Message<byte[]> message = MessageBuilder.withPayload(frame.body())
+                .setHeader(MessageHeaders.CONTENT_TYPE, contentType)
+                .build();
+        assertThat(titanMessageConverter.fromMessage(message, SmokeListener.Order.class)).isEqualTo(order);
     }
 
     @Test

@@ -50,7 +50,8 @@ import java.time.Duration;
  * can tell them apart. The {@code group} header is added
  * only for groups other than the default, so clients that never send the header
  * never see it. The {@code message-id} names the message, so every subscriber of
- * one message receives the same value.</p>
+ * one message receives the same value. The {@code content-type} the producer sent is
+ * copied when there was one.</p>
  *
  * <p>The frames for one message share its body as one byte array. No frame holds the
  * payload buffer.</p>
@@ -102,7 +103,12 @@ public class StompDispatchExporter implements DispatchExporter {
     @Override
     public CompletionStage<@Nullable Void> export(String group, Destination destination, Buffer message) {
         // The caller may release the message as soon as this returns, and the loop hops outlive it.
-        return fanout(group, destination, List.of(new Outgoing(IdGenerator.uuid(), message.getBytes())));
+        return fanout(group, destination, List.of(new Outgoing(IdGenerator.uuid(), message.getBytes(), null)));
+    }
+
+    @Override
+    public CompletionStage<@Nullable Void> export(String group, Destination destination, Message message) {
+        return fanout(group, destination, List.of(outgoing(message)));
     }
 
     /** Hands every subscriber the whole block with one attempt and one write. */
@@ -110,7 +116,7 @@ public class StompDispatchExporter implements DispatchExporter {
     public CompletionStage<@Nullable Void> export(String group, Destination destination, List<Message> block) {
         List<Outgoing> messages = new ArrayList<>(block.size());
         for (Message message : block) {
-            messages.add(new Outgoing(IdGenerator.uuid(), message.getBody()));
+            messages.add(outgoing(message));
         }
         return fanout(group, destination, messages);
     }
@@ -163,6 +169,10 @@ public class StompDispatchExporter implements DispatchExporter {
                     if (!DestinationGroups.isDefault(group)) {
                         frame.addHeader(StompHeaders.Elements.GROUP, group);
                     }
+                    String contentType = message.contentType();
+                    if (contentType != null) {
+                        frame.addHeader(StompHeaders.Elements.CONTENT_TYPE, contentType);
+                    }
                     frames.add(frame);
                 }
 
@@ -193,5 +203,9 @@ public class StompDispatchExporter implements DispatchExporter {
         return result;
     }
 
-    private record Outgoing(String messageId, byte[] body) { }
+    private static Outgoing outgoing(Message message) {
+        return new Outgoing(IdGenerator.uuid(), message.getBody(), message.getContentType());
+    }
+
+    private record Outgoing(String messageId, byte[] body, @Nullable String contentType) { }
 }
