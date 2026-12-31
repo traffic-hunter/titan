@@ -16,10 +16,18 @@
 package org.traffichunter.titan.dispatch;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.util.Assert;
+import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.Handler;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -52,6 +60,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 final class DefaultGateway implements Gateway {
 
+    private static final Logger log = LoggerFactory.getLogger(DefaultGateway.class);
+
     private final PathFinder pathFinder;
     private final AtomicBoolean closed = new AtomicBoolean();
     private DispatchHandlerChain handlerChain;
@@ -75,12 +85,59 @@ final class DefaultGateway implements Gateway {
     public CompletableFuture<@Nullable Void> sparkDispatch(Message message) {
         Assert.checkNotNull(message, "message");
 
+        if (message.getDestination().isPattern()) {
+            return sparkDispatch(message, List.of());
+        }
+        checkOpen();
+        return dispatch(message);
+    }
+
+    @Override
+    public CompletableFuture<@Nullable Void> sparkDispatch(Message message, Collection<Destination> subscribed) {
+        Assert.checkNotNull(message, "message");
+        Destination pattern = message.getDestination();
+        Assert.checkArgument(pattern.isPattern(), "Not a pattern: " + pattern.path());
+        checkOpen();
+
+        Set<Destination> destinations = new LinkedHashSet<>();
+        for (DispatcherQueue queue : pathFinder.searchAll(message.getGroup(), pattern)) {
+            destinations.add(queue.route());
+        }
+        destinations.addAll(subscribed);
+        if (destinations.isEmpty()) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        List<CompletableFuture<@Nullable Void>> results = new ArrayList<>(destinations.size());
+        for (Destination destination : destinations) {
+            results.add(dispatch(message.withDestination(destination)));
+        }
+
+        return CompletableFuture.allOf(results.toArray(CompletableFuture[]::new))
+                .handle((ignored, error) -> error)
+                .thenCompose(error -> {
+                    if (error == null) {
+                        return CompletableFuture.completedFuture(null);
+                    }
+                    long failed = results.stream().filter(CompletableFuture::isCompletedExceptionally).count();
+                    if (failed == results.size()) {
+                        return results.getFirst();
+                    }
+                    log.warn("Message did not reach every destination of the pattern. group={}, pattern={}, failed={}, total={}",
+                            message.getGroup(), pattern.path(), failed, results.size(), error);
+                    return CompletableFuture.completedFuture(null);
+                });
+    }
+
+    private CompletableFuture<@Nullable Void> dispatch(Message message) {
+        return handlerChain.sparkDispatch(new DispatchContext(message))
+                .thenApply(ignored -> null);
+    }
+
+    private void checkOpen() {
         if (closed.get()) {
             throw new IllegalStateException("Gateway is closed");
         }
-
-        return handlerChain.sparkDispatch(new DispatchContext(message))
-                .thenApply(ignored -> null);
     }
 
     @Override

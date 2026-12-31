@@ -92,6 +92,28 @@ class StompServerSubscriptionsTest {
     }
 
     @Test
+    void find_destinations_returns_the_subscribed_ones_of_the_group_until_they_are_gone() {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        Destination pattern = Destination.create("/topic/*");
+        Destination market = Destination.create("/topic/market");
+        StompServerSubscription first = subscription(null, "session-1", "sub-1");
+        StompServerSubscription second = subscription(null, "session-2", "sub-1");
+        subscriptions.register(first);
+        subscriptions.register(second);
+        subscriptions.register(subscription("market", market, "session-1", "sub-2"));
+        subscriptions.register(subscription(null, pattern, "session-1", "sub-3"));
+
+        assertThat(subscriptions.findDestinations(DestinationGroups.DEFAULT, pattern)).containsExactly(destination);
+        assertThat(subscriptions.findDestinations("market", pattern)).containsExactly(market);
+
+        subscriptions.unregister(first.getConnection(), "sub-1");
+        assertThat(subscriptions.findDestinations(DestinationGroups.DEFAULT, pattern)).containsExactly(destination);
+
+        subscriptions.unregisterAll(second.getConnection());
+        assertThat(subscriptions.findDestinations(DestinationGroups.DEFAULT, pattern)).isEmpty();
+    }
+
+    @Test
     void a_pattern_stays_matched_while_other_sessions_come_and_go() throws Exception {
         StompServerSubscriptions subscriptions = new StompServerSubscriptions();
         Destination pattern = Destination.create("/topic/*");

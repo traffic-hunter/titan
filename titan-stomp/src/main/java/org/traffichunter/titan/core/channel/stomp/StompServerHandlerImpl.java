@@ -25,6 +25,7 @@ import org.traffichunter.titan.core.util.IdGenerator;
 import org.traffichunter.titan.core.util.secure.auth.authentication.UsernamePasswordCredentials;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import static org.traffichunter.titan.core.codec.stomp.StompFrame.create;
@@ -415,8 +416,45 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                     context.sendErrorAndClose(sf, StompErrorCode.INVALID_SEND.frame(e.getMessage()), sc);
                     return;
                 }
-                var subscriptions = context.serverConnection().subscriptions().findByDestination(group, dest);
-                if (subscriptions.isEmpty()) {
+                StompServerSubscriptions subscriptions = context.serverConnection().subscriptions();
+                List<Destination> targets = dest.isPattern()
+                        ? subscriptions.findDestinations(group, dest)
+                        : List.of(dest);
+
+                int found = 0;
+                int success = 0;
+                for (Destination target : targets) {
+                    for (StompServerSubscription subscription : subscriptions.findByDestination(group, target)) {
+                        found++;
+                        try {
+                            StompFrame messageFrame = create(StompHeaders.create(), StompCommand.MESSAGE, sf.body());
+                            messageFrame.addHeader(StompHeaders.Elements.DESTINATION, target.path());
+                            messageFrame.addHeader(StompHeaders.Elements.SUBSCRIPTION, subscription.id());
+                            messageFrame.addHeader(StompHeaders.Elements.MESSAGE_ID, IdGenerator.uuid());
+                            if (!DestinationGroups.isDefault(group)) {
+                                messageFrame.addHeader(StompHeaders.Elements.GROUP, group);
+                            }
+
+                            String contentType = sf.getHeader(StompHeaders.Elements.CONTENT_TYPE);
+                            if (contentType != null) {
+                                messageFrame.addHeader(StompHeaders.Elements.CONTENT_TYPE, contentType);
+                            }
+
+                            subscription.getConnection().send(messageFrame);
+                            success++;
+                        } catch (Exception e) {
+                            log.error(
+                                    "Failed to fanout STOMP message. producerSession={}, consumerSession={}, destination={}",
+                                    sc.session(),
+                                    subscription.getConnection().session(),
+                                    target.path(),
+                                    e
+                            );
+                        }
+                    }
+                }
+
+                if (found == 0) {
                     if (context.option().sendErrorOnNoSubscriptions()) {
                         log.warn(
                                 "Failed to send due to no subscriptions. session={}, destination={}",
@@ -426,35 +464,6 @@ public final class StompServerHandlerImpl implements StompServerHandler {
                         context.sendErrorAndClose(sf, StompErrorCode.NO_SUBSCRIPTIONS.frame(formatString("No subscriptions found for destination = {}", destination)), sc);
                     }
                     return;
-                }
-
-                int success = 0;
-                for (StompServerSubscription subscription : subscriptions) {
-                    try {
-                        StompFrame messageFrame = create(StompHeaders.create(), StompCommand.MESSAGE, sf.body());
-                        messageFrame.addHeader(StompHeaders.Elements.DESTINATION, destination);
-                        messageFrame.addHeader(StompHeaders.Elements.SUBSCRIPTION, subscription.id());
-                        messageFrame.addHeader(StompHeaders.Elements.MESSAGE_ID, IdGenerator.uuid());
-                        if (!DestinationGroups.isDefault(group)) {
-                            messageFrame.addHeader(StompHeaders.Elements.GROUP, group);
-                        }
-
-                        String contentType = sf.getHeader(StompHeaders.Elements.CONTENT_TYPE);
-                        if (contentType != null) {
-                            messageFrame.addHeader(StompHeaders.Elements.CONTENT_TYPE, contentType);
-                        }
-
-                        subscription.getConnection().send(messageFrame);
-                        success++;
-                    } catch (Exception e) {
-                        log.error(
-                                "Failed to fanout STOMP message. producerSession={}, consumerSession={}, destination={}",
-                                sc.session(),
-                                subscription.getConnection().session(),
-                                destination,
-                                e
-                        );
-                    }
                 }
 
                 if (success == 0) {

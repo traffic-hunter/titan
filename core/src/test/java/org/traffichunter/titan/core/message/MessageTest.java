@@ -45,6 +45,25 @@ class MessageTest {
     }
 
     @Test
+    void with_destination_keeps_the_content_and_shares_the_body() {
+        Message message = Message.builder()
+                .group("market")
+                .destination(Destination.create("/queue/*"))
+                .createdAt(Instant.now())
+                .producerId("producer")
+                .body(new byte[]{1, 2, 3})
+                .contentType("text/plain")
+                .build();
+
+        Message other = message.withDestination(Destination.create("/queue/test"));
+
+        assertThat(other.getDestination().path()).isEqualTo("/queue/test");
+        assertThat(other.getUniqueId()).isNotEqualTo(message.getUniqueId());
+        assertThat(other.getBody()).isSameAs(message.getBody());
+        assertThat(other).usingRecursiveComparison().ignoringFields("uniqueId", "destination").isEqualTo(message);
+    }
+
+    @Test
     void message_without_group_lands_in_default_group() {
         Message message = Message.builder()
                 .destination(Destination.create("/queue/test"))

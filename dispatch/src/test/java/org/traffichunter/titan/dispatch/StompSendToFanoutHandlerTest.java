@@ -2,12 +2,14 @@ package org.traffichunter.titan.dispatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,10 +27,13 @@ import org.traffichunter.titan.core.codec.stomp.StompFrame;
 import org.traffichunter.titan.core.codec.stomp.StompErrorCode;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders;
 import org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements;
+import org.traffichunter.titan.core.codec.stomp.StompServerSubscription;
+import org.traffichunter.titan.core.codec.stomp.StompServerSubscriptions;
 import org.traffichunter.titan.core.message.DispatchRejectException;
 import org.traffichunter.titan.core.message.DispatchResult;
 import org.traffichunter.titan.core.message.Message;
 import org.traffichunter.titan.core.transport.stomp.option.StompServerOption;
+import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.DestinationGroups;
 import org.traffichunter.titan.core.util.concurrent.EventExecutorService;
 import org.traffichunter.titan.core.util.concurrent.Promise;
@@ -42,6 +47,7 @@ class StompSendToFanoutHandlerTest {
     private StompServerHandlerContext context;
     private StompClientChannel connection;
     private StompSendToFanoutHandler handler;
+    private final StompServerSubscriptions subscriptions = new StompServerSubscriptions();
 
     @BeforeEach
     void setUp() {
@@ -49,6 +55,7 @@ class StompSendToFanoutHandlerTest {
         when(gateway.sparkDispatch(any(Message.class))).thenReturn(CompletableFuture.completedFuture(null));
         StompServerChannel server = mock(StompServerChannel.class);
         when(server.option()).thenReturn(StompServerOption.builder().build());
+        when(server.subscriptions()).thenReturn(subscriptions);
         context = new StompServerHandlerContext(server);
         connection = mock(StompClientChannel.class);
         when(connection.session()).thenReturn("producer");
@@ -88,6 +95,25 @@ class StompSendToFanoutHandlerTest {
         ArgumentCaptor<Message> dispatched = ArgumentCaptor.forClass(Message.class);
         verify(gateway).sparkDispatch(dispatched.capture());
         assertThat(dispatched.getValue().getGroup()).isEqualTo(DestinationGroups.DEFAULT);
+    }
+
+    @Test
+    void a_pattern_is_dispatched_with_the_subscribed_destinations_it_matches() {
+        Destination subscribed = Destination.create("/topic/price");
+        subscriptions.register(StompServerSubscription.builder()
+                .id("sub-1")
+                .ackMode(StompFrame.AckMode.AUTO)
+                .destination(subscribed)
+                .connection(connection)
+                .build());
+        when(gateway.sparkDispatch(any(Message.class), any())).thenReturn(CompletableFuture.completedFuture(null));
+        StompFrame request = StompFrame.create(StompHeaders.create(), StompCommand.SEND, "hello".getBytes());
+        request.addHeader(Elements.DESTINATION, "/topic/*");
+
+        handler.handle(new StompServerEvent(request, connection), context);
+
+        verify(gateway).sparkDispatch(any(Message.class), eq(List.of(subscribed)));
+        verify(gateway, never()).sparkDispatch(any(Message.class));
     }
 
     @Test
