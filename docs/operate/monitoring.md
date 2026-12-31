@@ -97,7 +97,7 @@ with `400`.
 Prebuilt releases include `titan-cli-<version>-<os>-<arch>.tar.gz` archives.
 
 ```bash
-tar -xzf titan-cli-0.9.2-linux-amd64.tar.gz
+tar -xzf titan-cli-0.9.3-linux-amd64.tar.gz
 ./titan --addr http://localhost:7777
 ```
 

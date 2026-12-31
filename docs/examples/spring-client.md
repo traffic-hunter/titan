@@ -14,7 +14,7 @@ repositories {
 ```
 
 ```kotlin
-implementation("org.traffichunter.titan:titan-spring-client:0.9.2")
+implementation("org.traffichunter.titan:titan-spring-client:0.9.3")
 ```
 
 ## Enable Titan

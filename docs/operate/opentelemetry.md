@@ -31,7 +31,7 @@ environment variables (or the matching `otel.*` system properties):
 OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
 OTEL_METRIC_EXPORT_INTERVAL=15000 \
 OTEL_RESOURCE_ATTRIBUTES=deployment.environment=prod \
-java -jar titan-server-0.9.2.jar
+java -jar titan-server-0.9.3.jar
 ```
 
 Titan sets these defaults. A value you set yourself takes precedence.
