@@ -46,9 +46,10 @@ public final class StompServerSubscriptions {
     private final ConcurrentMap<Route, ConcurrentMap<Key, StompServerSubscription>> subscriptions =
             new ConcurrentHashMap<>();
 
-    // The routes above whose destination is a pattern, by group and path. Changed only while the
-    // map entry of the route is, so the two agree.
+    // The routes above by group and path, those whose destination is a pattern apart from the
+    // others. Changed only while the map entry of the route is, so they agree with the map.
     private final Trie<Route> patterns = new TrieImpl<>();
+    private final Trie<Route> paths = new TrieImpl<>();
 
     // session id -> number of subscriptions it holds, so the per-client limit needs no scan.
     private final ConcurrentMap<String, Integer> sessionCounts = new ConcurrentHashMap<>();
@@ -72,8 +73,8 @@ public final class StompServerSubscriptions {
         subscriptions.compute(Route.of(subscription), (route, routeSubscriptions) -> {
             ConcurrentMap<Key, StompServerSubscription> target =
                     routeSubscriptions == null ? new ConcurrentHashMap<>() : routeSubscriptions;
-            if (routeSubscriptions == null && route.destination().isPattern()) {
-                patterns.insert(route.path(), route);
+            if (routeSubscriptions == null) {
+                trieOf(route).insert(route.path(), route);
             }
             target.put(Key.of(subscription), subscription);
             return target;
@@ -156,6 +157,16 @@ public final class StompServerSubscriptions {
         return found;
     }
 
+    /**
+     * Destinations inside the given group that the pattern matches and that have a subscription.
+     * A subscription to a pattern does not count, since it names no single destination.
+     */
+    public List<Destination> findDestinations(String group, Destination pattern) {
+        return paths.findMatchingPaths(Route.path(group, pattern)).stream()
+                .map(Route::destination)
+                .toList();
+    }
+
     public List<StompServerSubscription> values() {
         return subscriptions.values().stream()
                 .flatMap(routeSubscriptions -> routeSubscriptions.values().stream())
@@ -180,10 +191,12 @@ public final class StompServerSubscriptions {
         if (!routeSubscriptions.isEmpty()) {
             return routeSubscriptions;
         }
-        if (route.destination().isPattern()) {
-            patterns.remove(route.path());
-        }
+        trieOf(route).remove(route.path());
         return null;
+    }
+
+    private Trie<Route> trieOf(Route route) {
+        return route.destination().isPattern() ? patterns : paths;
     }
 
     private record Route(String group, Destination destination) {

@@ -40,7 +40,8 @@ import org.traffichunter.titan.core.util.Exceptions;
  * <p>Validates the required destination header, reads the optional group and
  * content-type headers, converts the frame body to a Titan {@link Message}, and passes it to
  * {@link Gateway} for routing. Exporters handle protocol-specific writes
- * to subscribers.</p>
+ * to subscribers. A message to a pattern goes to every destination it matches that has a queue
+ * or a subscriber.</p>
  *
  * <p>Every ERROR starts its {@code message} header with a {@link StompErrorCode}. Errors
  * retain the request's receipt ID when present, and the connection closes after the ERROR
@@ -94,7 +95,10 @@ public final class StompSendToFanoutHandler implements StompServerCommandHandler
 
         CompletableFuture<@Nullable Void> dispatchResult;
         try {
-            dispatchResult = gateway.sparkDispatch(message);
+            dispatchResult = message.getDestination().isPattern()
+                    ? gateway.sparkDispatch(message, context.serverConnection().subscriptions()
+                            .findDestinations(message.getGroup(), message.getDestination()))
+                    : gateway.sparkDispatch(message);
         } catch (Exception error) {
             dispatchResult = CompletableFuture.failedFuture(error);
         }

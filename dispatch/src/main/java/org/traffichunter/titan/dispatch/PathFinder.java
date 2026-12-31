@@ -133,6 +133,20 @@ public interface PathFinder {
      */
     List<DispatcherQueue> searchAll(Destination destination);
 
+    /**
+     * Returns queues of the named group matching the destination pattern. Looking up a group
+     * never creates it.
+     *
+     * @throws UnsupportedOperationException when this path finder cannot serve the group
+     */
+    default List<DispatcherQueue> searchAll(String group, Destination destination) {
+        if (DestinationGroups.isDefault(group)) {
+            return searchAll(destination);
+        }
+        throw new UnsupportedOperationException(
+                getClass().getSimpleName() + " has no destination group " + group);
+    }
+
     boolean exists(Destination destination);
 
     void remove(Destination destination);

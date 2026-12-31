@@ -110,6 +110,12 @@ final class PathFinderDestinationGroup implements DestinationGroup {
     }
 
     @Override
+    public List<DispatcherQueue> searchAll(String group, Destination destination) {
+        requireOwnGroup(group);
+        return searchAll(destination);
+    }
+
+    @Override
     public boolean exists(Destination destination) {
         return pathFinder.exists(destination);
     }

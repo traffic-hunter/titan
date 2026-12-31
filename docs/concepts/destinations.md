@@ -36,8 +36,10 @@ A wildcard counts toward the eight segments, though `**` matches any number.
 | `/queue/**/ee` | `/queue/ee`, `/queue/a/ee`, `/queue/a/b/ee` | `/queue/a/ee/x` |
 
 A `SUBSCRIBE` to a pattern gets the messages of every destination it matches, as
-described in [How subscriptions match](#how-subscriptions-match). A `SEND` does
-not expand a pattern yet.
+described in [How subscriptions match](#how-subscriptions-match). A `SEND` to a
+pattern puts the message into the queue of every destination it matches, as
+described in [Sending to a pattern](#sending-to-a-pattern). A queue always
+belongs to one destination, never to a pattern.
 
 ## The publish path
 
@@ -87,8 +89,8 @@ pass on, or fails on, is dropped: the queue completes it and it is not exported.
 
 ## How a queue is selected
 
-`RouteDispatchChainHandler` does not search for the nearest path, a topic
-pattern, or every matching prefix. It performs this operation:
+`RouteDispatchChainHandler` does not search for the nearest path or every
+matching prefix. It performs this operation:
 
 ```java
 DispatcherQueue queue = pathFinder.getOrPut(message.getGroup(), message.getDestination());
@@ -106,12 +108,29 @@ Consequently:
 Even though these keys share a trie prefix, they are three independent queues.
 Publishing to `/orders/created` never falls back to the `/orders` queue.
 
-{% hint style="warning" icon="asterisk" %}
-`PathFinder.searchAll("/orders/*")` is a queue discovery operation that returns
-the queues the pattern matches. The publish path never calls `searchAll`;
-wildcard lookup is not message routing. Do not use a wildcard destination in `SEND` expecting
-broadcast behavior.
-{% endhint %}
+### Sending to a pattern
+
+A `SEND` to `/orders/*` is one message to each destination the pattern matches in
+the group of the `SEND`:
+
+* every destination that has a queue;
+* every destination that has a subscriber but no queue yet. Its queue is created,
+  as it is for a `SEND` to that destination.
+
+A subscription to a pattern does not add a destination, but it receives the
+message of each destination it matches. With queues for `/orders/kr` and
+`/orders/us`, a `SEND` to `/orders/*` gives a subscriber of `/orders/*` two
+`MESSAGE` frames, one naming each destination.
+
+Each queue accepts or refuses its message on its own. If at least one accepts, the
+`SEND` succeeds, and a requested `RECEIPT` does not say that others refused. The
+server logs those refusals and counts them in `titan.message.refused`. If every
+queue refuses, the `SEND` is answered with the `ERROR` of one of them. If nothing
+matches, the message is dropped and the `SEND` succeeds.
+
+The number of destinations is not limited. The connection's event loop fills the
+queues one after another, so a `SEND` to `/**` on a server with many destinations
+holds up the other connections of that event loop.
 
 ## Queue creation and capacity
 

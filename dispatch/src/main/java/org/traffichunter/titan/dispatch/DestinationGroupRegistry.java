@@ -154,6 +154,16 @@ public final class DestinationGroupRegistry implements PathFinder {
         return defaultGroup.searchAll(destination);
     }
 
+    /** Searches inside the named group. An unknown group has no queues and is not created. */
+    @Override
+    public List<DispatcherQueue> searchAll(String group, Destination destination) {
+        if (!DestinationGroups.isValid(group)) {
+            return List.of();
+        }
+        PathFinderDestinationGroup destinationGroup = groups.get(group);
+        return destinationGroup == null ? List.of() : destinationGroup.searchAll(destination);
+    }
+
     @Override
     public boolean exists(Destination destination) {
         return defaultGroup.exists(destination);

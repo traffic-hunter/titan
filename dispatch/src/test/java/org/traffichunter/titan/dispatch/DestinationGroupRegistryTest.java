@@ -127,6 +127,9 @@ class DestinationGroupRegistryTest {
 
         assertThat(market.searchAll(pattern)).containsExactlyInAnyOrder(first, second);
         assertThat(registry.searchAll(pattern)).containsExactly(third);
+        assertThat(registry.searchAll("market", pattern)).containsExactlyInAnyOrder(first, second);
+        assertThat(registry.searchAll("unknown", pattern)).isEmpty();
+        assertThat(registry.containsGroup("unknown")).isFalse();
     }
 
     @Test

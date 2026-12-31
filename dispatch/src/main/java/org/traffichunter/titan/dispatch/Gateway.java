@@ -16,11 +16,13 @@
 package org.traffichunter.titan.dispatch;
 
 import java.io.Closeable;
+import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.message.Message;
+import org.traffichunter.titan.core.util.Destination;
 import org.traffichunter.titan.core.util.Handler;
 
 /**
@@ -62,8 +64,27 @@ public interface Gateway extends Closeable {
      *
      * <p>The returned future completes with {@code null}. Only its completion means
      * anything.</p>
+     *
+     * <p>A message to a pattern goes to the matching queues, as in
+     * {@link #sparkDispatch(Message, Collection)} without subscribed destinations.</p>
      */
     CompletableFuture<@Nullable Void> sparkDispatch(Message message);
+
+    /**
+     * Sends a message to every destination of its group that its pattern matches. The handler
+     * chain runs once for each of them, with a message that names that destination.
+     *
+     * <p>The destinations are those that have a queue and the subscribed ones. A subscribed
+     * destination may have no queue yet, since the first message to it creates the queue.</p>
+     *
+     * <p>The returned future fails only when every destination failed, with the failure of the
+     * first. A message that no destination matches is dropped, and the future completes.</p>
+     *
+     * @param message    message whose destination is a pattern
+     * @param subscribed destinations in the message's group that the pattern matches and that
+     *                   have a subscriber
+     */
+    CompletableFuture<@Nullable Void> sparkDispatch(Message message, Collection<Destination> subscribed);
 
     boolean isOpen();
 

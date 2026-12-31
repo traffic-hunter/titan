@@ -129,6 +129,12 @@ public class TriePathFinder implements PathFinder {
     }
 
     @Override
+    public List<DispatcherQueue> searchAll(String group, Destination destination) {
+        requireOwnGroup(group);
+        return searchAll(destination);
+    }
+
+    @Override
     public boolean exists(final Destination destination) {
         return trie.startsWith(destination.path());
     }

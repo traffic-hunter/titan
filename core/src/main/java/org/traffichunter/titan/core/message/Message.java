@@ -92,8 +92,24 @@ public final class Message {
         this.contentType = contentType;
     }
 
+    // Shares the body, which the constructor above would copy.
+    private Message(final Message source, final Destination destination) {
+        this.group = source.group;
+        this.destination = Objects.requireNonNull(destination, "routingKey");
+        this.createdAt = source.createdAt;
+        this.producerId = source.producerId;
+        this.body = source.body;
+        this.size = source.size;
+        this.contentType = source.contentType;
+    }
+
     public static MessageBuilder builder() {
         return new MessageBuilder();
+    }
+
+    /** A new message with the same content for another destination. Both share one body array. */
+    public Message withDestination(final Destination destination) {
+        return new Message(this, destination);
     }
 
     public String getUniqueId() {

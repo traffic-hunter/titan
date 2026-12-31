@@ -130,6 +130,36 @@ class TitanMessagingSmokeTest {
         assertThat(many.poll(200, TimeUnit.MILLISECONDS)).isNull();
     }
 
+    @ParameterizedTest(name = "send to a pattern, transport={0}")
+    @EnumSource(TitanSmokeTransport.class)
+    void a_send_to_a_pattern_reaches_every_destination_it_matches(
+            TitanSmokeTransport transport,
+            TitanRuntime runtime
+    ) throws Exception {
+        runtime.start(transport);
+        String root = "/topic/" + UUID.randomUUID();
+        LinkedBlockingQueue<StompFrames> kr = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<StompFrames> deeper = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<StompFrames> all = new LinkedBlockingQueue<>();
+        TitanClient subscriber = runtime.client();
+        TitanClient producer = runtime.client();
+        // Creates the queue of /us. Nobody has sent to /kr, so that one has a subscriber only.
+        producer.send(root + "/us", Buffer.heap().alloc("first"), Map.of(RECEIPT, "first")).get(10, TimeUnit.SECONDS);
+        subscriber.subscribe(root + "/kr", Map.of(RECEIPT, "subscribe-kr"), kr::add).get(10, TimeUnit.SECONDS);
+        subscriber.subscribe(root + "/kr/x", Map.of(RECEIPT, "subscribe-deeper"), deeper::add).get(10, TimeUnit.SECONDS);
+
+        producer.send(root + "/*", Buffer.heap().alloc("to all"), Map.of(RECEIPT, "to-pattern")).get(10, TimeUnit.SECONDS);
+        assertThat(destinationsOf(kr, 1)).containsExactly(root + "/kr");
+
+        subscriber.subscribe(root + "/*", Map.of(RECEIPT, "subscribe-all"), all::add).get(10, TimeUnit.SECONDS);
+        producer.send(root + "/*", Buffer.heap().alloc("to all"), Map.of(RECEIPT, "to-pattern-again")).get(10, TimeUnit.SECONDS);
+        assertThat(destinationsOf(all, 2)).containsExactlyInAnyOrder(root + "/kr", root + "/us");
+        assertThat(destinationsOf(kr, 1)).containsExactly(root + "/kr");
+
+        assertThat(all.poll(200, TimeUnit.MILLISECONDS)).isNull();
+        assertThat(deeper.poll(200, TimeUnit.MILLISECONDS)).isNull();
+    }
+
     private static List<String> destinationsOf(LinkedBlockingQueue<StompFrames> messages, int count) throws Exception {
         List<String> destinations = new ArrayList<>();
         for (int i = 0; i < count; i++) {
