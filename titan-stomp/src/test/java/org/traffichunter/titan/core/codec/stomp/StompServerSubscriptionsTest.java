@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
@@ -33,6 +39,84 @@ class StompServerSubscriptionsTest {
         assertThat(subscriptions.findByDestination("notification", destination)).containsExactly(notification);
         assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).containsExactly(plain);
         assertThat(subscriptions.findByDestination("unknown", destination)).isEmpty();
+    }
+
+    @Test
+    void a_pattern_gets_the_destinations_it_matches_in_its_group() {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        StompServerSubscription one = subscription(null, Destination.create("/topic/*"), "session-1", "sub-1");
+        StompServerSubscription market = subscription("market", Destination.create("/**"), "session-2", "sub-1");
+        subscriptions.register(one);
+        subscriptions.register(market);
+
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).containsExactly(one);
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, Destination.create("/topic"))).isEmpty();
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, Destination.create("/topic/price/kr")))
+                .isEmpty();
+        assertThat(subscriptions.findByDestination("market", destination)).containsExactly(market);
+        assertThat(subscriptions.findByDestination("unknown", destination)).isEmpty();
+    }
+
+    @Test
+    void overlapping_subscriptions_of_one_session_are_each_found_once() {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        StompServerSubscription exact = subscription(null, "session-1", "sub-1");
+        StompServerSubscription one = subscription(null, Destination.create("/topic/*"), "session-1", "sub-2");
+        StompServerSubscription many = subscription(null, Destination.create("/**"), "session-1", "sub-3");
+        subscriptions.register(exact);
+        subscriptions.register(one);
+        subscriptions.register(many);
+
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination))
+                .containsExactlyInAnyOrder(exact, one, many);
+        assertThat(subscriptions.size()).isEqualTo(3);
+    }
+
+    @Test
+    void a_pattern_is_matched_until_its_last_subscription_is_gone() {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        Destination pattern = Destination.create("/topic/*");
+        StompServerSubscription first = subscription(null, pattern, "session-1", "sub-1");
+        StompServerSubscription second = subscription(null, pattern, "session-2", "sub-1");
+        subscriptions.register(first);
+        subscriptions.register(second);
+
+        subscriptions.unregister(first.getConnection(), "sub-1");
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).containsExactly(second);
+
+        subscriptions.unregisterAll(second.getConnection());
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).isEmpty();
+
+        subscriptions.register(first);
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).containsExactly(first);
+    }
+
+    @Test
+    void a_pattern_stays_matched_while_other_sessions_come_and_go() throws Exception {
+        StompServerSubscriptions subscriptions = new StompServerSubscriptions();
+        Destination pattern = Destination.create("/topic/*");
+
+        // Each session empties and refills the same route, which must leave it matched at the end.
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            List<Future<?>> sessions = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                StompServerSubscription subscription = subscription(null, pattern, "session-" + i, "sub-1");
+                sessions.add(executor.submit(() -> {
+                    for (int round = 0; round < 5_000; round++) {
+                        subscriptions.register(subscription);
+                        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination))
+                                .contains(subscription);
+                        subscriptions.unregisterAll(subscription.getConnection());
+                    }
+                    subscriptions.register(subscription);
+                }));
+            }
+            for (Future<?> session : sessions) {
+                session.get(30, TimeUnit.SECONDS);
+            }
+        }
+
+        assertThat(subscriptions.findByDestination(DestinationGroups.DEFAULT, destination)).hasSize(4);
     }
 
     @Test

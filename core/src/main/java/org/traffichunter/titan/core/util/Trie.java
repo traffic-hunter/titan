@@ -37,7 +37,15 @@ public interface Trie<T> {
      * <p>A {@code *} segment stands for exactly one segment and {@code **} for zero or more.
      * Either may stand anywhere, but only as a whole segment.</p>
      */
-    List<T> searchAll(String pattern);
+    List<T> findMatchingPaths(String pattern);
+
+    /**
+     * Returns the values stored at the patterns that match the path, each once.
+     *
+     * <p>This is the other direction of {@link #findMatchingPaths(String)}: here the trie holds the
+     * patterns, and a {@code path} with a wildcard is refused.</p>
+     */
+    List<T> findMatchingPatterns(String path);
 
     boolean startsWith(String prefix);
 

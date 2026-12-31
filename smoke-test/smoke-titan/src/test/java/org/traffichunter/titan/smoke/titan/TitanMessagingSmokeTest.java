@@ -38,6 +38,7 @@ import org.traffichunter.titan.core.util.buffer.Buffer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements.CONTENT_LENGTH;
+import static org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements.DESTINATION;
 import static org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements.ID;
 import static org.traffichunter.titan.core.codec.stomp.StompHeaders.Elements.RECEIPT;
 
@@ -100,6 +101,43 @@ class TitanMessagingSmokeTest {
             assertThat(received).containsExactlyInAnyOrderElementsOf(expected);
             assertThat(messages.poll(200, TimeUnit.MILLISECONDS)).as("duplicate delivery").isNull();
         }
+    }
+
+    @ParameterizedTest(name = "pattern subscriber, transport={0}")
+    @EnumSource(TitanSmokeTransport.class)
+    void a_pattern_subscriber_gets_every_destination_it_matches(
+            TitanSmokeTransport transport,
+            TitanRuntime runtime
+    ) throws Exception {
+        runtime.start(transport);
+        String root = "/topic/" + UUID.randomUUID();
+        LinkedBlockingQueue<StompFrames> one = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<StompFrames> many = new LinkedBlockingQueue<>();
+        TitanClient subscriber = runtime.client();
+        TitanClient producer = runtime.client();
+        // The producer has its own connection, so wait for the server's receipt before sending.
+        subscriber.subscribe(root + "/*", Map.of(RECEIPT, "subscribe-one"), one::add).get(10, TimeUnit.SECONDS);
+        subscriber.subscribe(root + "/**", Map.of(RECEIPT, "subscribe-many"), many::add).get(10, TimeUnit.SECONDS);
+
+        List<String> destinations = List.of(root, root + "/a", root + "/b.c", root + "/a/x");
+        for (String destination : destinations) {
+            producer.send(destination, "to " + destination).get(10, TimeUnit.SECONDS);
+        }
+
+        assertThat(destinationsOf(many, 4)).containsExactlyInAnyOrderElementsOf(destinations);
+        assertThat(destinationsOf(one, 2)).containsExactlyInAnyOrder(root + "/a", root + "/b.c");
+        assertThat(one.poll(200, TimeUnit.MILLISECONDS)).isNull();
+        assertThat(many.poll(200, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    private static List<String> destinationsOf(LinkedBlockingQueue<StompFrames> messages, int count) throws Exception {
+        List<String> destinations = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            StompFrames frame = messages.poll(10, TimeUnit.SECONDS);
+            assertThat(frame).as("message %s", i).isNotNull();
+            destinations.add(frame.getHeader(DESTINATION));
+        }
+        return destinations;
     }
 
     @ParameterizedTest(name = "payload boundaries, transport={0}")
