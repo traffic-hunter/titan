@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -84,67 +85,52 @@ class TrieImplTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"/*, 5", "/a/*, 4", "/a/b/*, 4", "/b/*, 1"})
-    void get_all_success_test(String path, int result) {
-        String dq1 = "/b/b/a";
-        String dq2 = "/a/b/b";
-        String dq3 = "/a/b/c";
-        String dq4 = "/a/b/d";
-        String dq5 = "/a/b/e";
-
+    @CsvSource(delimiter = '|', value = {
+            "/orders/a        | /orders/a",
+            "/orders/c        |",
+            "/orders/*        | /orders/a /orders/b",
+            "/orders/**       | /orders /orders/a /orders/b /orders/a/x /orders/a/x/ee",
+            "/*               | /orders /prices",
+            "/queue/*/ee      | /queue/a/ee",
+            "/queue/**/ee     | /queue/ee /queue/a/ee /queue/a/b/ee",
+            "/queue/*/**/ee   | /queue/a/ee /queue/a/b/ee",
+            "/**/ee           | /orders/a/x/ee /queue/ee /queue/a/ee /queue/a/b/ee",
+            "/**/**/ee        | /orders/a/x/ee /queue/ee /queue/a/ee /queue/a/b/ee",
+            "/orders/**/x/**  | /orders/a/x /orders/a/x/ee",
+            "/*/*/*           | /orders/a/x /queue/a/ee /queue/a/b",
+            "/nothing/**      |"
+    })
+    void searchAll_returns_each_path_the_pattern_matches_once(String pattern, @Nullable String expected) {
         Trie<String> trie = new TrieImpl<>();
+        for (String path : List.of(
+                "/orders", "/orders/a", "/orders/b", "/orders/a/x", "/orders/a/x/ee",
+                "/queue/ee", "/queue/a/ee", "/queue/a/b/ee", "/queue/a/b", "/prices")) {
+            trie.insert(path, path);
+        }
 
-        trie.insert(dq1, dq1);
-        trie.insert(dq2, dq2);
-        trie.insert(dq3, dq3);
-        trie.insert(dq4, dq4);
-        trie.insert(dq5, dq5);
+        List<String> paths = expected == null ? List.of() : List.of(expected.split(" "));
 
-        List<String> dqs = trie.searchAll(path);
-
-        assertThat(dqs).hasSize(result);
-        assertThat(dqs).containsExactlyInAnyOrderElementsOf(getExpectedKeys(path));
+        assertThat(trie.searchAll(pattern)).containsExactlyInAnyOrderElementsOf(paths);
     }
 
     @Test
-    void searchAll_with_nested_wildcard_returns_descendants_without_prefix_node() {
-        String parent = "/a/b";
-        String child = "/a/b/c";
-        String grandChild = "/a/b/c/d";
-        String sibling = "/a/c";
-
+    void searchAll_without_a_pattern_returns_every_value() {
         Trie<String> trie = new TrieImpl<>();
+        trie.insert("/a", "a");
+        trie.insert("/a/b/c", "c");
 
-        trie.insert(parent, parent);
-        trie.insert(child, child);
-        trie.insert(grandChild, grandChild);
-        trie.insert(sibling, sibling);
-
-        List<String> queues = trie.searchAll("/a/b/*");
-
-        assertThat(queues).containsExactlyInAnyOrder("/a/b/c", "/a/b/c/d");
+        assertThat(trie.searchAll()).containsExactlyInAnyOrder("a", "c");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/*/a", "/*/*/a", "/a/*/a", "/a/bc*", "abc*"})
-    void getAll_failed_test(String path) {
-        String dq1 = "/a/b/a";
-        String dq2 = "/a/b/b";
-        String dq3 = "/a/b/c";
-        String dq4 = "/a/b/d";
-        String dq5 = "/a/b/e";
-
+    @ValueSource(strings = {"/a/bc*", "/missing/bc*", "/a/***", "abc*", "a/*"})
+    void searchAll_refuses_a_malformed_pattern(String pattern) {
         Trie<String> trie = new TrieImpl<>();
+        trie.insert("/a/b", "b");
 
-        trie.insert(dq1, dq1);
-        trie.insert(dq2, dq2);
-        trie.insert(dq3, dq3);
-        trie.insert(dq4, dq4);
-        trie.insert(dq5, dq5);
-
-        assertThatThrownBy(() -> trie.searchAll(path))
+        assertThatThrownBy(() -> trie.searchAll(pattern))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("prefix must");
+                .hasMessageContaining(pattern);
     }
 
     @Test
@@ -166,7 +152,7 @@ class TrieImplTest {
         trie.remove("/a/b/a");
         trie.remove("/a/b/b");
 
-        List<String> dqs = trie.searchAll("/*");
+        List<String> dqs = trie.searchAll("/**");
         assertThat(dqs).hasSize(3);
         assertThat(dqs).containsExactlyInAnyOrder("/a/b/c", "/a/b/d", "/a/b/e");
     }
@@ -330,15 +316,6 @@ class TrieImplTest {
 
         assertThat(previous).isEqualTo("first");
         assertThat(trie.get("/a/b/c")).isEqualTo("first");
-    }
-
-    private List<String> getExpectedKeys(String path) {
-        return switch (path) {
-            case "/*" -> List.of("/b/b/a", "/a/b/b", "/a/b/c", "/a/b/d", "/a/b/e");
-            case "/a/*", "/a/b/*" -> List.of("/a/b/b", "/a/b/c", "/a/b/d", "/a/b/e");
-            case "/b/*" -> List.of("/b/b/a");
-            default -> List.of();
-        };
     }
 
     @Test

@@ -16,9 +16,11 @@
 package org.traffichunter.titan.core.util;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -88,34 +90,53 @@ public final class TrieImpl<T> implements Trie<T> {
 
     @Override
     public List<T> searchAll() {
-        return searchAll("/*");
+        return searchAll("/**");
     }
 
+    /**
+     * Walks the pattern one segment at a time and keeps every node reached so far. The nodes
+     * are a set, so a node that {@code **} reaches in several ways is visited once.
+     */
     @Override
-    public List<T> searchAll(final String prefix) {
-        if (!prefix.startsWith("/")) {
-            throw new IllegalArgumentException("prefix must be a path ending with '/*'");
+    public List<T> searchAll(final String pattern) {
+        if (!pattern.startsWith(SPLITTER)) {
+            throw new IllegalArgumentException("pattern must start with '/': " + pattern);
         }
 
-        String[] split = prefix.split(SPLITTER);
+        Set<Node<T>> reached = Set.of(root);
 
-        validateWildcard(split);
-
-        Node<T> current = root;
-
-        for (int i = 0; i < split.length - 1; i++) {
-            if (split[i].isEmpty()) {
+        for (String segment : pattern.split(SPLITTER)) {
+            if (segment.isEmpty()) {
                 continue; // Skip empty strings from leading /
             }
-
-            Node<T> child = current.children.get(split[i]);
-            if (child == null) {
-                return List.of();
+            if (segment.contains("*") && !segment.equals(Destination.ANY_ONE) && !segment.equals(Destination.ANY_MANY)) {
+                throw new IllegalArgumentException("a wildcard must be a whole segment: " + pattern);
             }
-            current = child;
+
+            Set<Node<T>> next = new LinkedHashSet<>();
+            for (Node<T> node : reached) {
+                switch (segment) {
+                    case Destination.ANY_MANY -> addWithDescendants(node, next);
+                    case Destination.ANY_ONE -> next.addAll(node.children.values());
+                    default -> {
+                        Node<T> child = node.children.get(segment);
+                        if (child != null) {
+                            next.add(child);
+                        }
+                    }
+                }
+            }
+            reached = next;
         }
 
-        return searchChildren(current);
+        List<T> values = new ArrayList<>();
+        for (Node<T> node : reached) {
+            T value = node.value;
+            if (value != null) {
+                values.add(value);
+            }
+        }
+        return values;
     }
 
     @Override
@@ -226,47 +247,13 @@ public final class TrieImpl<T> implements Trie<T> {
         return root.children.isEmpty();
     }
 
-    private List<T> searchChildren(final Node<T> node) {
-        List<T> list = new ArrayList<>();
-
-        for (Node<T> child : node.children.values()) {
-            tour(child, list);
-        }
-
-        return list;
-    }
-
-    private void validateWildcard(String[] parts) {
-        boolean foundWildcard = false;
-
-        for (int i = 0; i < parts.length; i++) {
-            String part = parts[i];
-
-            if (part.isBlank()) {
-                continue;
-            }
-
-            if (part.contains("*")) {
-                if (!"*".equals(part) || i != parts.length - 1) {
-                    throw new IllegalArgumentException("prefix must end with '/*'");
-                }
-                foundWildcard = true;
-            }
-        }
-
-        if (!foundWildcard) {
-            throw new IllegalArgumentException("prefix must end with '/*'");
-        }
-    }
-
-    private void tour(final Node<T> node, final List<T> list) {
-        T value = node.value;
-        if (value != null) {
-            list.add(value);
+    private void addWithDescendants(final Node<T> node, final Set<Node<T>> nodes) {
+        if (!nodes.add(node)) {
+            return; // Its descendants were added with it
         }
 
         for (Node<T> child : node.children.values()) {
-            tour(child, list);
+            addWithDescendants(child, nodes);
         }
     }
 

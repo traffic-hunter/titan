@@ -31,7 +31,13 @@ public interface Trie<T> {
 
     List<T> searchAll();
 
-    List<T> searchAll(String word);
+    /**
+     * Returns the values at the paths the pattern matches, each once.
+     *
+     * <p>A {@code *} segment stands for exactly one segment and {@code **} for zero or more.
+     * Either may stand anywhere, but only as a whole segment.</p>
+     */
+    List<T> searchAll(String pattern);
 
     boolean startsWith(String prefix);
 

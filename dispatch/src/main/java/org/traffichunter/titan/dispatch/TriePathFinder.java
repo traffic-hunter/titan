@@ -121,12 +121,11 @@ public class TriePathFinder implements PathFinder {
 
     @Override
     public List<DispatcherQueue> searchAll(Destination destination) {
-        String path = destination.path();
-        if (!path.endsWith("/*")) {
+        if (!destination.isPattern()) {
             DispatcherQueue queue = get(destination);
             return queue == null ? List.of() : List.of(queue);
         }
-        return trie.searchAll(path);
+        return trie.searchAll(destination.path());
     }
 
     @Override

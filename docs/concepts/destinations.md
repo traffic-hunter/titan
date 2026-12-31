@@ -14,6 +14,30 @@ All three are ordinary routing keys. `/queue/orders` and `/topic/orders` are
 also valid strings, but `queue` and `topic` have no reserved meaning inside the
 dispatcher.
 
+A destination is one to eight segments, each a `/` followed by letters, digits,
+`_`, `-`, or `.`, and at most 256 characters in all. Only `/` separates
+segments: a dot is a character like any other. The limits keep the cost of
+routing one message small. A `SEND` or `SUBSCRIBE` with any other destination is
+answered with an `ERROR` frame and the connection is closed.
+
+### Patterns
+
+A segment of `*` or `**` makes the destination a pattern. `*` matches exactly
+one segment, and `**` matches zero or more. Either may stand anywhere and more
+than once, but always as a whole segment: `/orders/ord*` is not a destination.
+A wildcard counts toward the eight segments, though `**` matches any number.
+
+| Pattern | Matches | Does not match |
+| --- | --- | --- |
+| `/orders/*` | `/orders/a`, `/orders/b` | `/orders`, `/orders/a/x` |
+| `/orders/**` | `/orders`, `/orders/a`, `/orders/a/x` | `/payments` |
+| `/*` | `/orders`, `/payments` | `/orders/a` |
+| `/**` | every destination of the group | |
+| `/queue/**/ee` | `/queue/ee`, `/queue/a/ee`, `/queue/a/b/ee` | `/queue/a/ee/x` |
+
+Patterns select queues in `PathFinder.searchAll`. `SEND` and `SUBSCRIBE` do not
+expand them yet, as described below.
+
 ## The publish path
 
 When `titan-dispatch` is on the classpath, Titan replaces the STOMP server's
@@ -83,8 +107,8 @@ Publishing to `/orders/created` never falls back to the `/orders` queue.
 
 {% hint style="warning" icon="asterisk" %}
 `PathFinder.searchAll("/orders/*")` is a queue discovery operation that returns
-descendant queues. The publish path never calls `searchAll`; wildcard lookup is
-not message routing. Do not use a wildcard destination in `SEND` expecting
+the queues the pattern matches. The publish path never calls `searchAll`;
+wildcard lookup is not message routing. Do not use a wildcard destination in `SEND` expecting
 broadcast behavior.
 {% endhint %}
 

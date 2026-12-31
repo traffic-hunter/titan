@@ -127,8 +127,9 @@ public interface PathFinder {
     /**
      * Returns queues matching the destination pattern.
      *
-     * <p>Exact destinations return at most one queue. Wildcard destinations such as
-     * {@code /queue/orders/*} return descendant queues under that prefix.</p>
+     * <p>Exact destinations return at most one queue. A pattern returns every queue it matches:
+     * {@code /orders/*} the queues one segment below {@code /orders}, and {@code /orders/**}
+     * the {@code /orders} queue and everything below it.</p>
      */
     List<DispatcherQueue> searchAll(Destination destination);
 
