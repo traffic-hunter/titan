@@ -221,18 +221,30 @@ public final class MonitoringQueueServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Resolves the one queue a request changes. A pattern names many, so it is answered with
+     * {@code 400}.
+     *
+     * @return the destination, or {@code null} once an error response has been written
+     */
     private @Nullable Destination destination(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String raw = request.getParameter("destination");
         if (raw == null || raw.isBlank()) {
             writeJson(response, HttpServletResponse.SC_BAD_REQUEST, new ErrorResponse("destination is required"));
             return null;
         }
+        Destination destination;
         try {
-            return Destination.create(raw);
+            destination = Destination.create(raw);
         } catch (IllegalArgumentException e) {
             writeJson(response, HttpServletResponse.SC_BAD_REQUEST, new ErrorResponse(e.getMessage()));
             return null;
         }
+        if (destination.isPattern()) {
+            writeJson(response, HttpServletResponse.SC_BAD_REQUEST, new ErrorResponse(raw + " is a pattern; name one destination"));
+            return null;
+        }
+        return destination;
     }
 
     private long maxPendingBytes(HttpServletRequest request, HttpServletResponse response) throws IOException {

@@ -92,16 +92,14 @@ public class MapPathFinder implements PathFinder {
 
     @Override
     public List<DispatcherQueue> searchAll(Destination destination) {
-        String path = destination.path();
-        if (!path.endsWith("/*")) {
+        if (!destination.isPattern()) {
             DispatcherQueue queue = get(destination);
             return queue == null ? List.of() : List.of(queue);
         }
 
-        String prefix = path.substring(0, path.length() - 2);
         return map.entrySet()
                 .stream()
-                .filter(entry -> isDescendant(entry.getKey().path(), prefix))
+                .filter(entry -> destination.matches(entry.getKey()))
                 .map(Map.Entry::getValue)
                 .toList();
     }
@@ -139,12 +137,5 @@ public class MapPathFinder implements PathFinder {
     private DispatcherQueue created(DispatcherQueue queue) {
         listener.queueCreated(queue);
         return queue;
-    }
-
-    private boolean isDescendant(String path, String prefix) {
-        if (prefix.isEmpty()) {
-            return path.startsWith("/");
-        }
-        return path.startsWith(prefix + "/");
     }
 }

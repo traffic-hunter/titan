@@ -210,6 +210,23 @@ class MonitoringQueueGroupTest {
         assertThat(manager.queue("market", Destination.create(DESTINATION))).isNotNull();
     }
 
+    @Test
+    void a_change_that_names_a_pattern_is_refused() throws Exception {
+        String pattern = "/queue/*";
+        URI uri = URI.create("http://127.0.0.1:" + port + "/titan" + MonitoringHttpServer.QUEUES_PATH
+                + "?destination=" + URLEncoder.encode(pattern, StandardCharsets.UTF_8));
+        HttpRequest create = authorized(HttpRequest.newBuilder(uri)).POST(HttpRequest.BodyPublishers.noBody()).build();
+        HttpRequest delete = authorized(HttpRequest.newBuilder(uri)).DELETE().build();
+
+        for (HttpRequest request : new HttpRequest[] {create, delete}) {
+            HttpResponse<String> response = send(request);
+
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.body()).contains("is a pattern");
+        }
+        assertThat(manager.queue("default", Destination.create(pattern))).isNull();
+    }
+
     private DispatcherQueue createQueue(String group) {
         return manager.createQueue(group, Destination.create(DESTINATION), 4096);
     }

@@ -88,6 +88,9 @@ the queue to act on. Leaving it out means the `default` group; a name outside
 `^[a-zA-Z0-9_-]{1,64}$` is answered with `400` rather than being replaced by a
 group the caller did not ask for. A change never creates a group it did not
 find, except for creation, which brings the group into existence with the queue.
+The `destination` of a change names one queue; a
+[pattern](../concepts/destinations.md#patterns) such as `/orders/*` is answered
+with `400`.
 
 ## Terminal dashboard
 

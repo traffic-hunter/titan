@@ -116,38 +116,34 @@ class DispatcherQueueManagementTest {
     }
 
     @Test
-    void trie_path_finder_searchAll_routes_wildcard_to_descendant_queues() {
-        PathFinder pathFinder = new TriePathFinder();
-        Destination parent = Destination.create("/queue/orders");
-        Destination created = Destination.create("/queue/orders/created");
-        Destination cancelled = Destination.create("/queue/orders/cancelled");
-        Destination other = Destination.create("/queue/payments");
-
-        pathFinder.getOrPut(parent, 10);
-        DispatcherQueue createdQueue = pathFinder.getOrPut(created, 20);
-        DispatcherQueue cancelledQueue = pathFinder.getOrPut(cancelled, 30);
-        pathFinder.getOrPut(other, 40);
-
-        List<DispatcherQueue> dispatcherQueues = pathFinder.searchAll(Destination.create("/queue/orders/*"));
-        assertThat(dispatcherQueues).hasSize(2);
-        assertThat(dispatcherQueues).containsExactlyInAnyOrder(createdQueue, cancelledQueue);
+    void trie_path_finder_searchAll_returns_the_queues_a_pattern_matches() {
+        assertSearchAllFollowsWildcards(new TriePathFinder());
     }
 
     @Test
-    void map_path_finder_searchAll_routes_wildcard_to_descendant_queues() {
-        PathFinder pathFinder = new MapPathFinder(4);
-        Destination parent = Destination.create("/queue/orders");
-        Destination created = Destination.create("/queue/orders/created");
-        Destination cancelled = Destination.create("/queue/orders/cancelled");
-        Destination other = Destination.create("/queue/payments");
+    void map_path_finder_searchAll_returns_the_queues_a_pattern_matches() {
+        assertSearchAllFollowsWildcards(new MapPathFinder(4));
+    }
 
-        pathFinder.getOrPut(parent, 10);
-        DispatcherQueue createdQueue = pathFinder.getOrPut(created, 20);
-        DispatcherQueue cancelledQueue = pathFinder.getOrPut(cancelled, 30);
-        pathFinder.getOrPut(other, 40);
+    private static void assertSearchAllFollowsWildcards(PathFinder pathFinder) {
+        DispatcherQueue orders = pathFinder.getOrPut(Destination.create("/queue/orders"));
+        DispatcherQueue created = pathFinder.getOrPut(Destination.create("/queue/orders/created"));
+        DispatcherQueue createdKr = pathFinder.getOrPut(Destination.create("/queue/orders/created/kr"));
+        DispatcherQueue payments = pathFinder.getOrPut(Destination.create("/queue/payments"));
 
-        assertThat(pathFinder.searchAll(Destination.create("/queue/orders/*")))
-                .containsExactlyInAnyOrder(createdQueue, cancelledQueue);
+        try {
+            assertThat(pathFinder.searchAll(Destination.create("/queue/orders/*")))
+                    .containsExactly(created);
+            assertThat(pathFinder.searchAll(Destination.create("/queue/orders/**")))
+                    .containsExactlyInAnyOrder(orders, created, createdKr);
+            assertThat(pathFinder.searchAll(Destination.create("/queue/*")))
+                    .containsExactlyInAnyOrder(orders, payments);
+            assertThat(pathFinder.searchAll(Destination.create("/**/kr")))
+                    .containsExactly(createdKr);
+            assertThat(pathFinder.searchAll(Destination.create("/*"))).isEmpty();
+        } finally {
+            List.of(orders, created, createdKr, payments).forEach(pathFinder::remove);
+        }
     }
 
     @Test
