@@ -100,7 +100,7 @@ class TrieImplTest {
             "/*/*/*           | /orders/a/x /queue/a/ee /queue/a/b",
             "/nothing/**      |"
     })
-    void searchAll_returns_each_path_the_pattern_matches_once(String pattern, @Nullable String expected) {
+    void findMatchingPaths_returns_each_path_the_pattern_matches_once(String pattern, @Nullable String expected) {
         Trie<String> trie = new TrieImpl<>();
         for (String path : List.of(
                 "/orders", "/orders/a", "/orders/b", "/orders/a/x", "/orders/a/x/ee",
@@ -110,7 +110,7 @@ class TrieImplTest {
 
         List<String> paths = expected == null ? List.of() : List.of(expected.split(" "));
 
-        assertThat(trie.searchAll(pattern)).containsExactlyInAnyOrderElementsOf(paths);
+        assertThat(trie.findMatchingPaths(pattern)).containsExactlyInAnyOrderElementsOf(paths);
     }
 
     @Test
@@ -124,13 +124,49 @@ class TrieImplTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/a/bc*", "/missing/bc*", "/a/***", "abc*", "a/*"})
-    void searchAll_refuses_a_malformed_pattern(String pattern) {
+    void findMatchingPaths_refuses_a_malformed_pattern(String pattern) {
         Trie<String> trie = new TrieImpl<>();
         trie.insert("/a/b", "b");
 
-        assertThatThrownBy(() -> trie.searchAll(pattern))
+        assertThatThrownBy(() -> trie.findMatchingPaths(pattern))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(pattern);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/orders       | /orders/** /* /**",
+            "/orders/a     | /orders/a /orders/* /orders/** /**",
+            "/orders/a/b   | /orders/** /**",
+            "/queue/ee     | /** /**/ee /queue/**/ee",
+            "/queue/a/ee   | /** /**/ee /queue/*/ee /queue/**/ee",
+            "/queue/a/b/ee | /** /**/ee /queue/**/ee",
+            "/a/b/c        | /** /a/**/b/**/c",
+            "/a/x/b/y/z/c  | /** /a/**/b/**/c",
+            "/a/b/b/c/c    | /** /a/**/b/**/c",
+            "/x/y          | /** /x/**/**/y",
+            "/prices       | /* /**"
+    })
+    void findMatchingPatterns_returns_each_pattern_that_matches_the_path_once(String path, String expected) {
+        Trie<String> trie = new TrieImpl<>();
+        for (String pattern : List.of(
+                "/orders/a", "/orders/*", "/orders/**", "/*", "/**", "/**/ee",
+                "/queue/*/ee", "/queue/**/ee", "/a/**/b/**/c", "/x/**/**/y")) {
+            trie.insert(pattern, pattern);
+        }
+
+        assertThat(trie.findMatchingPatterns(path)).containsExactlyInAnyOrder(expected.split(" "));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/orders/*", "/orders/**", "/*/kr", "/orders/k*"})
+    void findMatchingPatterns_refuses_a_path_with_a_wildcard(String path) {
+        Trie<String> trie = new TrieImpl<>();
+        trie.insert("/orders/*", "orders");
+
+        assertThatThrownBy(() -> trie.findMatchingPatterns(path))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(path);
     }
 
     @Test
@@ -152,7 +188,7 @@ class TrieImplTest {
         trie.remove("/a/b/a");
         trie.remove("/a/b/b");
 
-        List<String> dqs = trie.searchAll("/**");
+        List<String> dqs = trie.findMatchingPaths("/**");
         assertThat(dqs).hasSize(3);
         assertThat(dqs).containsExactlyInAnyOrder("/a/b/c", "/a/b/d", "/a/b/e");
     }
@@ -286,12 +322,12 @@ class TrieImplTest {
                 String churned = trie.get("/a/b/3");
                 assertThat(churned == null || "v".equals(churned)).isTrue();
                 assertThat(trie.get("/a/stable")).isEqualTo("stable");
-                assertThat(trie.searchAll("/a/*"))
+                assertThat(trie.findMatchingPaths("/a/*"))
                         .doesNotContainNull()
                         .contains("stable");
             }
             writer.get(5, TimeUnit.SECONDS);
-            assertThat(trie.searchAll("/a/*")).containsExactly("stable");
+            assertThat(trie.findMatchingPaths("/a/*")).containsExactly("stable");
         } finally {
             executor.shutdownNow();
         }

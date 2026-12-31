@@ -125,7 +125,7 @@ public class TriePathFinder implements PathFinder {
             DispatcherQueue queue = get(destination);
             return queue == null ? List.of() : List.of(queue);
         }
-        return trie.searchAll(destination.path());
+        return trie.findMatchingPaths(destination.path());
     }
 
     @Override

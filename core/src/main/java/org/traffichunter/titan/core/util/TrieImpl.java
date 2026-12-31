@@ -90,7 +90,7 @@ public final class TrieImpl<T> implements Trie<T> {
 
     @Override
     public List<T> searchAll() {
-        return searchAll("/**");
+        return findMatchingPaths("/**");
     }
 
     /**
@@ -98,7 +98,7 @@ public final class TrieImpl<T> implements Trie<T> {
      * are a set, so a node that {@code **} reaches in several ways is visited once.
      */
     @Override
-    public List<T> searchAll(final String pattern) {
+    public List<T> findMatchingPaths(final String pattern) {
         if (!pattern.startsWith(SPLITTER)) {
             throw new IllegalArgumentException("pattern must start with '/': " + pattern);
         }
@@ -129,14 +129,37 @@ public final class TrieImpl<T> implements Trie<T> {
             reached = next;
         }
 
-        List<T> values = new ArrayList<>();
-        for (Node<T> node : reached) {
-            T value = node.value;
-            if (value != null) {
-                values.add(value);
-            }
+        return values(reached);
+    }
+
+    /**
+     * Walks the path one segment at a time and keeps every node reached so far. A {@code **}
+     * node takes any number of segments, so once reached it stays reached.
+     */
+    @Override
+    public List<T> findMatchingPatterns(final String path) {
+        if (path.contains("*")) {
+            throw new IllegalArgumentException("path must not have a wildcard: " + path);
         }
-        return values;
+
+        Set<Node<T>> many = new LinkedHashSet<>();
+        Set<Node<T>> reached = new LinkedHashSet<>();
+        reach(root, reached, many);
+
+        for (String segment : path.split(SPLITTER)) {
+            if (segment.isEmpty()) {
+                continue; // Skip empty strings from leading /
+            }
+
+            Set<Node<T>> next = new LinkedHashSet<>(many);
+            for (Node<T> node : reached) {
+                reach(node.children.get(segment), next, many);
+                reach(node.children.get(Destination.ANY_ONE), next, many);
+            }
+            reached = next;
+        }
+
+        return values(reached);
     }
 
     @Override
@@ -245,6 +268,30 @@ public final class TrieImpl<T> implements Trie<T> {
     @Override
     public boolean isEmpty() {
         return root.children.isEmpty();
+    }
+
+    /** Adds the node, and the {@code **} nodes right below it since they also match no segment. */
+    private void reach(final @Nullable Node<T> node, final Set<Node<T>> reached, final Set<Node<T>> many) {
+        if (node == null || !reached.add(node)) {
+            return;
+        }
+
+        Node<T> child = node.children.get(Destination.ANY_MANY);
+        if (child != null) {
+            many.add(child);
+            reach(child, reached, many);
+        }
+    }
+
+    private List<T> values(final Set<Node<T>> nodes) {
+        List<T> values = new ArrayList<>();
+        for (Node<T> node : nodes) {
+            T value = node.value;
+            if (value != null) {
+                values.add(value);
+            }
+        }
+        return values;
     }
 
     private void addWithDescendants(final Node<T> node, final Set<Node<T>> nodes) {

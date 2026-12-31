@@ -7,7 +7,8 @@ Titan's production focus is real-time STOMP dispatch over TCP and WebSocket.
 * STOMP server and client connections
 * TCP and WebSocket server and client transport
 * TLS-protected transport
-* Exact destination routing through per-destination FIFO dispatcher queues
+* Exact destination routing through per-destination FIFO dispatcher queues, with
+  `*` and `**` patterns in subscriptions
 * In-memory fanout delivery
 * Native Java and Spring Boot clients
 * Local JVM, connection, server, and dispatcher visibility

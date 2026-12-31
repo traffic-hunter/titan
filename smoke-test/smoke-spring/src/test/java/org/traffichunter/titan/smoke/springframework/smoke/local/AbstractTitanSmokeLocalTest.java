@@ -181,6 +181,22 @@ public abstract class AbstractTitanSmokeLocalTest {
     }
 
     @Test
+    void titan_listener_on_a_pattern_receives_message_smoke() {
+        smokeListener.clear();
+
+        // Sent until it arrives, since the listener may subscribe after the first SEND.
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(200))
+                .ignoreExceptions()
+                .untilAsserted(() -> {
+                    titanTemplate.send("/queue/smoke-local/pattern/a", PAYLOAD + "-a");
+                    titanTemplate.send("/queue/smoke-local/pattern/b", PAYLOAD + "-b");
+                    assertThat(smokeListener.matched()).contains(PAYLOAD + "-a", PAYLOAD + "-b");
+                });
+    }
+
+    @Test
     void converted_object_reaches_a_plain_subscriber_with_its_content_type_smoke() throws Exception {
         String destination = destination("content-type");
         BlockingQueue<StompFrames> received = new LinkedBlockingQueue<>();

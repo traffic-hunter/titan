@@ -35,8 +35,9 @@ A wildcard counts toward the eight segments, though `**` matches any number.
 | `/**` | every destination of the group | |
 | `/queue/**/ee` | `/queue/ee`, `/queue/a/ee`, `/queue/a/b/ee` | `/queue/a/ee/x` |
 
-Patterns select queues in `PathFinder.searchAll`. `SEND` and `SUBSCRIBE` do not
-expand them yet, as described below.
+A `SUBSCRIBE` to a pattern gets the messages of every destination it matches, as
+described in [How subscriptions match](#how-subscriptions-match). A `SEND` does
+not expand a pattern yet.
 
 ## The publish path
 
@@ -63,7 +64,7 @@ sequenceDiagram
     C->>Q: dispatch with timeout
     Q-->>C: next FIFO message
     C->>E: export(/orders, payload)
-    E->>E: find subscriptions equal to /orders
+    E->>E: find subscriptions that match /orders
 ```
 
 The gateway's handler chain starts at the queue: `RouteDispatchChainHandler`
@@ -193,22 +194,31 @@ for the complete send, admission, fanout, and reconnect contract.
 ## How subscriptions match
 
 After a message leaves the queue, `StompDispatchExporter` asks the server's
-subscription registry for subscriptions whose `Destination` is exactly equal
-to the message destination.
+subscription registry for the subscriptions in the message's group whose
+destination equals the message destination or is a [pattern](#patterns) that
+matches it.
 
 ```text
 Message destination       Subscription destination       Result
 /orders                    /orders                        match
 /orders/created            /orders                        no match
 /orders                    /orders/*                      no match
+/orders/created            /orders/*                      match
+/orders                    /orders/**                     match
 ```
 
-For every exact match, the exporter creates a separate STOMP `MESSAGE` frame
+For every match, the exporter creates a separate STOMP `MESSAGE` frame
 and copies the subscription id into its headers. This is the fanout step: one
 message drained from one dispatcher queue can be written to multiple matching
 subscriptions.
 
-If there are no exact-match subscriptions, the exporter has no recipients. The
+A pattern subscription also gets messages for destinations first used after it
+subscribed. Each `MESSAGE` names the destination the message was sent to, not
+the pattern. A connection with several subscriptions that match gets the message
+once for each, with the same `message-id`. Messages to one destination arrive in
+order; there is no order between the destinations a pattern matches.
+
+If no subscription matches, the exporter has no recipients. The
 message has already been removed from the in-memory queue; Titan does not retain
 it for a future subscriber.
 
@@ -249,7 +259,7 @@ Rules:
   `ERROR` frame and the connection is closed.
 - `MESSAGE` frames carry `group` only when the message came from a group other
   than `default`. A client that never sends the header never receives it.
-- Subscriptions match on group **and** exact destination. A `market` subscriber
+- Subscriptions match on group **and** destination, also when they name a pattern. A `market` subscriber
   of `/orders` never receives a `default` or `notification` message for
   `/orders`.
 - An exporter that resolves its subscribers by destination alone cannot keep a
@@ -293,7 +303,7 @@ the queue and consumer count as growing with them and watch `queue list`.
 
 The dispatcher-queue path described above is installed whenever the
 `titan-dispatch` module is on the classpath, as it is in the standalone server.
-Without it, Titan's default STOMP `SEND` handler looks up exact-match
+Without it, Titan's default STOMP `SEND` handler looks up the matching
 subscriptions and writes to them directly; it does not pass the frame through
 `Gateway` or a `DispatcherQueue`.
 

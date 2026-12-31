@@ -19,7 +19,10 @@ import org.jspecify.annotations.Nullable;
 import org.traffichunter.titan.core.channel.stomp.StompClientChannel;
 import org.traffichunter.titan.core.channel.stomp.StompConnectionMetrics;
 import org.traffichunter.titan.core.util.Destination;
+import org.traffichunter.titan.core.util.Trie;
+import org.traffichunter.titan.core.util.TrieImpl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,6 +30,9 @@ import java.util.concurrent.ConcurrentMap;
 
 /**
  * Server-side subscription registry keyed by destination group and destination.
+ *
+ * <p>A subscription to a pattern gets the messages of every destination in its group that the
+ * pattern matches.</p>
  *
  * <p>Looking up the subscribers of one destination does not scan other destinations. Lookups by
  * session scan the destinations instead, which stays cheap while there are few destinations.</p>
@@ -39,6 +45,10 @@ public final class StompServerSubscriptions {
     // Subscription ids are unique only within a session.
     private final ConcurrentMap<Route, ConcurrentMap<Key, StompServerSubscription>> subscriptions =
             new ConcurrentHashMap<>();
+
+    // The routes above whose destination is a pattern, by group and path. Changed only while the
+    // map entry of the route is, so the two agree.
+    private final Trie<Route> patterns = new TrieImpl<>();
 
     // session id -> number of subscriptions it holds, so the per-client limit needs no scan.
     private final ConcurrentMap<String, Integer> sessionCounts = new ConcurrentHashMap<>();
@@ -62,6 +72,9 @@ public final class StompServerSubscriptions {
         subscriptions.compute(Route.of(subscription), (route, routeSubscriptions) -> {
             ConcurrentMap<Key, StompServerSubscription> target =
                     routeSubscriptions == null ? new ConcurrentHashMap<>() : routeSubscriptions;
+            if (routeSubscriptions == null && route.destination().isPattern()) {
+                patterns.insert(route.path(), route);
+            }
             target.put(Key.of(subscription), subscription);
             return target;
         });
@@ -78,7 +91,7 @@ public final class StompServerSubscriptions {
 
         subscriptions.computeIfPresent(Route.of(subscription), (route, routeSubscriptions) -> {
             routeSubscriptions.remove(Key.of(subscription), subscription);
-            return routeSubscriptions.isEmpty() ? null : routeSubscriptions;
+            return dropIfEmpty(route, routeSubscriptions);
         });
         // Counted inside the map update so an unregisterAll of the same session cannot count it again.
         sessionCounts.computeIfPresent(connection.session(), (sessionId, count) -> {
@@ -99,8 +112,7 @@ public final class StompServerSubscriptions {
         for (Map.Entry<Route, ConcurrentMap<Key, StompServerSubscription>> entry : subscriptions.entrySet()) {
             if (entry.getValue().keySet().removeIf(key -> key.sessionId().equals(sessionId))) {
                 removed = true;
-                subscriptions.computeIfPresent(entry.getKey(), (route, routeSubscriptions) ->
-                        routeSubscriptions.isEmpty() ? null : routeSubscriptions);
+                subscriptions.computeIfPresent(entry.getKey(), this::dropIfEmpty);
             }
         }
         return removed;
@@ -121,11 +133,27 @@ public final class StompServerSubscriptions {
         return values();
     }
 
-    /** Subscriptions on the destination inside the given group only. */
+    /**
+     * Subscriptions on the destination, or on a pattern that matches it, inside the given group
+     * only.
+     */
     public List<StompServerSubscription> findByDestination(String group, Destination destination) {
         ConcurrentMap<Key, StompServerSubscription> routeSubscriptions =
                 subscriptions.get(new Route(group, destination));
-        return routeSubscriptions == null ? List.of() : List.copyOf(routeSubscriptions.values());
+        List<StompServerSubscription> exact =
+                routeSubscriptions == null ? List.of() : List.copyOf(routeSubscriptions.values());
+        if (patterns.isEmpty() || destination.isPattern()) {
+            return exact;
+        }
+
+        List<StompServerSubscription> found = new ArrayList<>(exact);
+        for (Route pattern : patterns.findMatchingPatterns(Route.path(group, destination))) {
+            ConcurrentMap<Key, StompServerSubscription> patternSubscriptions = subscriptions.get(pattern);
+            if (patternSubscriptions != null) {
+                found.addAll(patternSubscriptions.values());
+            }
+        }
+        return found;
     }
 
     public List<StompServerSubscription> values() {
@@ -144,10 +172,33 @@ public final class StompServerSubscriptions {
                 .sum();
     }
 
+    /** Runs while the map entry of the route is locked. Returning null removes the entry. */
+    private @Nullable ConcurrentMap<Key, StompServerSubscription> dropIfEmpty(
+            Route route,
+            ConcurrentMap<Key, StompServerSubscription> routeSubscriptions
+    ) {
+        if (!routeSubscriptions.isEmpty()) {
+            return routeSubscriptions;
+        }
+        if (route.destination().isPattern()) {
+            patterns.remove(route.path());
+        }
+        return null;
+    }
+
     private record Route(String group, Destination destination) {
 
         static Route of(StompServerSubscription subscription) {
             return new Route(subscription.getGroup(), subscription.destination());
+        }
+
+        /** The destination below its group. A group name has no slash and no wildcard. */
+        static String path(String group, Destination destination) {
+            return "/" + group + destination.path();
+        }
+
+        String path() {
+            return path(group, destination);
         }
     }
 
