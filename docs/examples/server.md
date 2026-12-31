@@ -18,7 +18,7 @@ repositories {
 ```
 
 ```kotlin
-implementation("org.traffichunter.titan:titan-bootstrap:0.9.2")
+implementation("org.traffichunter.titan:titan-bootstrap:0.9.3")
 ```
 
 `titan-bootstrap` brings the whole server with it: `titan-core`, `titan-stomp`,

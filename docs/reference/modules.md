@@ -22,7 +22,7 @@ repositories {
 }
 
 dependencies {
-    implementation("org.traffichunter.titan:titan-client:0.9.2")
+    implementation("org.traffichunter.titan:titan-client:0.9.3")
 }
 ```
 
